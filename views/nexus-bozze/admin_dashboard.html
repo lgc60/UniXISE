@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Learning - Amministrazione</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/home.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <script src="/js/global.js"></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+            <svg class="brand-logo" viewBox="0 0 24 24" fill="none">
+                <path d="M4 19L10 5M10 5L14 19M10 5H20M4 19H14M14 19L20 5"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <circle cx="10" cy="5" r="2.5" fill="currentColor" />
+                <circle cx="14" cy="19" r="2.5" fill="currentColor" />
+            </svg>
+
+            <span>NEXUS</span>
+        </div>
+
+        <ul class="sidebar-menu">
+
+            <li class="menu-item">
+                <a href="home_page_html.html">
+                    <span>← Torna al portale</span>
+                </a>
+            </li>
+
+            <li class="menu-item active">
+                <a href="admin_dashboard.html">
+                    <span>Dashboard</span>
+                </a>
+            </li>
+
+            <li class="menu-item">
+                <a href="admin_users.html">
+                    <span>Utenti</span>
+                </a>
+            </li>
+
+            <li class="menu-item">
+                <a href="admin_subjects.html">
+                    <span>Materie</span>
+                </a>
+            </li>
+
+            <li class="menu-item">
+                <a href="admin_tags.html">
+                    <span>Tag</span>
+                </a>
+            </li>
+
+        </ul>
+
+        <div class="sidebar-footer">
+            &copy; 2026 Nexus Learning
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="navbar">
+
+            <div class="nav-left">
+                <span style="font-weight:700;font-size:1.1rem;color:var(--text-secondary)">
+                    Centro Amministrazione
+                </span>
+            </div>
+
+            <div class="nav-right">
+
+                <button class="theme-toggle-btn" id="themeToggle" title="Cambia tema">
+
+                    <svg id="sunIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none;">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+                    </svg>
+
+                    <svg id="moonIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+
+                </button>
+
+                <div class="user-profile">
+
+                    <div class="user-avatar">
+                        A
+                    </div>
+
+                    <div class="user-info">
+                        <span class="user-name">Amministratore</span>
+                        <span class="user-role">SUPERUSER</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="dashboard-body">
+
+            <div class="welcome-banner">
+
+                <div class="welcome-text">
+                    <h1>Centro Amministrazione Nexus</h1>
+                    <p>
+                        Gestisci utenti, materie, tag, esercizi ed esami della piattaforma.
+                    </p>
+                </div>
+
+                <div class="stats-badge-container">
+
+                    <div class="stat-badge">
+                        <span class="stat-number">154</span>
+                        <span class="stat-label">Utenti</span>
+                    </div>
+
+                    <div class="stat-badge">
+                        <span class="stat-number">391</span>
+                        <span class="stat-label">Esercizi</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <section class="admin-section">
+
+                <div class="section-header">
+                    <h2 class="section-title">Statistiche piattaforma</h2>
+                </div>
+
+                <div class="admin-grid">
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-label">Utenti</div>
+                        <div class="admin-stat-value">154</div>
+                        <div class="admin-stat-desc">
+                            Registrati
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-label">Materie</div>
+                        <div class="admin-stat-value">12</div>
+                        <div class="admin-stat-desc">
+                            Attive
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-label">Tag</div>
+                        <div class="admin-stat-value">58</div>
+                        <div class="admin-stat-desc">
+                            Disponibili
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-label">Esercizi</div>
+                        <div class="admin-stat-value">391</div>
+                        <div class="admin-stat-desc">
+                            Pubblicati
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="admin-table-card">
+
+                <div class="section-header">
+                    <h2 class="section-title">Attività recenti</h2>
+                </div>
+
+                <div class="admin-recent-list">
+
+                    <div class="admin-recent-item">
+
+                        <div>
+                            <div class="admin-recent-title">
+                                Nuovo utente registrato
+                            </div>
+
+                            <div class="admin-recent-subtitle">
+                                mario.rossi@studenti.unipi.it
+                            </div>
+                        </div>
+
+                        <span class="admin-badge">
+                            USER
+                        </span>
+
+                    </div>
+
+                    <div class="admin-recent-item">
+
+                        <div>
+                            <div class="admin-recent-title">
+                                Creato nuovo tag
+                            </div>
+
+                            <div class="admin-recent-subtitle">
+                                Ricorsione
+                            </div>
+                        </div>
+
+                        <span class="admin-badge">
+                            TAG
+                        </span>
+
+                    </div>
+
+                    <div class="admin-recent-item">
+
+                        <div>
+                            <div class="admin-recent-title">
+                                Creato nuovo esame
+                            </div>
+
+                            <div class="admin-recent-subtitle">
+                                Prova in itinere 3
+                            </div>
+                        </div>
+
+                        <span class="admin-badge">
+                            ESAME
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>
+

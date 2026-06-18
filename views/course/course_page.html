@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Learning - Laboratorio I</title>
+    <!-- Font di Base -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Collegamento ai Fogli di Stile Globali -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/home.css">
+    <script src="/js/global.js"></script>
+
+    <style>
+        /* --- STILI SPECIFICI PER LA PAGINA DEL CORSO --- */
+        .course-layout {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        /* Griglia dei contenuti della pagina */
+        .course-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 32px;
+        }
+
+        /* Sezioni interne */
+        .course-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Lista degli Esercizi della Materia */
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .exercise-row-item {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .exercise-row-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .exercise-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .exercise-meta-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .exercise-meta-tags {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Card d'esame specifica */
+        .exam-status-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .exam-status-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background-color: var(--accent-warning);
+        }
+
+        .exam-status-card.active::before {
+            background-color: var(--accent-success);
+        }
+
+        /* Widget Sidebar Custom per Esercitazioni Veloci */
+        .sidebar-widget {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: fit-content;
+            box-shadow: var(--shadow-md);
+        }
+
+        .widget-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        /* --- CONTROLLI QUANTITÀ IN MODALE --- */
+        .modal-quantity-section {
+            margin-top: 20px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .modal-quantity-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-quantity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .modal-quantity-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-primary);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-quantity-tag {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-quantity-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background-color: var(--primary);
+            border-radius: 50%;
+        }
+
+        .modal-counter-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-counter-btn {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            user-select: none;
+            transition: all var(--transition-speed);
+        }
+
+        .modal-counter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .modal-counter-value {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.95rem;
+            width: 16px;
+            text-align: center;
+        }
+
+        .modal-empty-state {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 16px 0;
+            font-style: italic;
+        }
+
+        /* Risoluzione problemi responsive */
+        @media (max-width: 992px) {
+            .course-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- SIDEBAR DI NAVIGAZIONE COMPLETA (Coerente con la Home) --- -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <svg class="brand-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 19L10 5M10 5L14 19M10 5H20M4 19H14M14 19L20 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="10" cy="5" r="2.5" fill="currentColor" />
+                <circle cx="14" cy="19" r="2.5" fill="currentColor" />
+            </svg>
+            <span>NEXUS</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="menu-item active">
+                <a href="">
+                    <span class="material-symbols-outlined">
+exercise
+</span>
+                    <span>Esercitazioni</span>
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>I miei esami</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            &copy; 2026 Nexus Learning<br>Università di Pisa
+        </div>
+    </aside>
+
+    <!-- --- PORTALE DI CONTENUTO PRINCIPALE (con margine per sidebar fissa) --- -->
+    <main class="main-content">
+
+        <!-- NAVBAR DI TESTA -->
+        <header class="navbar">
+            <div class="nav-left">
+                <a href="/home/home.html" class="back-link">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    Torna ai Corsi
+                </a>
+                <div class="breadcrumbs">
+                    <span>Corsi</span>
+                    <span>/</span>
+                    <span class="active" id="course_title">nomecorso</span>
+                </div>
+            </div>
+
+            <div class="nav-right">
+                <!-- Interruttore del Tema (Gestito automaticamente da Nexus.Theme) -->
+                <button class="theme-toggle-btn" id="themeToggle" title="Cambia tema">
+                    <svg id="sunIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+                    </svg>
+                    <svg id="moonIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+
+                <div class="user-profile">
+                    <div class="user-avatar">G</div>
+                    <div class="user-info">
+                        <span class="user-name">Giacomo</span>
+                        <span class="user-role">Studente</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- AREA CORPO DEL CORSO -->
+        <div class="course-layout">
+
+            <!-- Banner di Intestazione della Materia -->
+            <div class="welcome-banner">
+                <div class="welcome-text">
+                    <h1 style="font-size: 2.2rem; font-weight: 800;" id="course_title2">nomecorso</h1>
+                    <p>Responsabile: <span id="prof_name"></span></p>
+                </div>
+                <div class="stats-badge-container">
+                    <div class="stat-badge">
+                        <span class="stat-number">23/84</span>
+                        <span class="stat-label">Risolti</span>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-number">15</span>
+                        <span class="stat-label">Tag Attivi</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Griglia Principale a Due Colonne -->
+            <div class="course-grid">
+                
+                <!-- COLONNA SINISTRA: ESERCITAZIONI ED ESAMI -->
+                <div style="display: flex; flex-direction: column; gap: 40px;">
+                    
+                    <!-- Sezione Esercitazioni -->
+                    <section class="course-section">
+                        <div class="section-header">
+                            <h2 class="section-title">Le mie esercitazioni</h2>
+                        </div>
+
+                        <div class="exercise-list">
+                            <!-- Esercizio 1 -->
+                            <div class="exercise-row-item">
+                                <div class="exercise-meta">
+                                    <span class="exercise-meta-title">esercitazione 02/06/2026</span>
+                                    <div class="exercise-meta-tags">
+                                        <span class="tab-badge success"></span>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin-right: 8px;">Superato</span>
+                                        <span class="exercise-tag" style="background-color: var(--primary-light); color: var(--primary); padding: 2px 10px; border-radius: 50px; font-size: 0.7rem; font-weight: 700;">classi</span>
+                                        <span class="exercise-tag" style="background-color: var(--primary-light); color: var(--primary); padding: 2px 10px; border-radius: 50px; font-size: 0.7rem; font-weight: 700;">eccezioni</span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline" onclick="location.href='../nexus_learning_exercise.html'">Riapri Workspace</button>
+                            </div>
+
+                          
+                        </div>
+                    </section>
+
+                    <!-- Sezione Esami / Prove attive -->
+                    <section class="course-section">
+                        <div class="section-header">
+                            <h2 class="section-title">Prove d'esame</h2>
+                        </div>
+
+                        <!-- Prova da fare -->
+                        <div class="exam-status-card active" style="margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                                <div>
+                                    <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 6px;">Quinta Prova in itinere</h3>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Timer della prova: <strong>90 Minuti</strong> • Disponibile fino al 05 Marzo 2026, ore 13:30</p>
+                                </div>
+                                <span class="admin-badge" style="background-color: var(--accent-success); color: #ffffff;">DISPONIBILE</span>
+                            </div>
+                            <div style="border-top: 1px solid var(--border-color); padding-top: 16px; display: flex; justify-content: flex-end;">
+                                <button class="btn btn-primary" onclick="location.href='nexus_learning_exam_entry.html'">Accedi alla Prova</button>
+                            </div>
+                        </div>
+
+                        <!-- Prova Già Sottomessa (da revisionare) -->
+                        <div class="exam-status-card" style="border-left: 4px solid var(--accent-success);">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                                <div>
+                                    <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 6px;">Quarta Prova in itinere (Scritto Teorico/Pratico)</h3>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Valutazione finale completata • Punteggio conseguito: <strong style="color: var(--accent-success);">27/30</strong></p>
+                                </div>
+                                <span class="admin-badge" style="background-color: var(--primary-light); color: var(--primary);">VALUTATO</span>
+                            </div>
+                            <div style="border-top: 1px solid var(--border-color); padding-top: 16px; display: flex; justify-content: flex-end;">
+                                <button class="btn btn-outline" onclick="location.href='nexus_learning_exam_review.html'">Vedi Revisione Compito</button>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- COLONNA DESTRA: STRUMENTI & CREATORE DINAMICO -->
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    
+                    <!-- Widget Sidebar: Esercitazione Dinamica con Tag -->
+                    <div class="sidebar-widget">
+                        <h3 class="widget-title">Esercitazione Personalizzata</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                            Genera all'istante un set di esercizi d'esame su misura per te, filtrando esclusivamente gli argomenti che desideri ripassare.
+                        </p>
+                        <button class="btn btn-primary" id="openTagsModalBtn" style="width: 100%; padding: 12px;">
+                            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                            </svg>
+                            Seleziona Argomenti (Tag)
+                        </button>
+                    </div>
+
+                    <!-- Widget Informazioni Corso -->
+                    <div class="sidebar-widget" style="background-color: var(--bg-primary); border-style: dashed;">
+                        <h3 class="widget-title" style="font-size: 1rem;">Risorse Utili</h3>
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 0.85rem;">
+                            <li><a href="#" style="color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                Dispensa del corso (PDF)
+                            </a></li>
+                            <li><a href="#" style="color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                                Soluzioni proposte
+                            </a></li>
+                        </ul>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+
+    <script>
+
+        const nomemateria = "";
+
+        // getting query url
+
+        const params = new URLSearchParams(window.location.search);
+
+        const idCorso = params.get("id");
+
+        fetch(`/api/materie/${idCorso}`)
+    .then(r => r.json())
+    .then(corso => {
+        nomemateria = corso.nome_materia;
+        document.getElementById('course_title').textContent = corso.nome_materia;
+        document.getElementById('course_title2').textContent = corso.nome_materia;
+        document.getElementById('prof_name').textContent = corso.nome + " " + corso.cognome;
+
+    });
+
+
+
+
+    // generazione esercitazione
+
+    let availableTags = [];
+
+fetch(`/api/materie/${idCorso}/tags`)
+    .then(r => r.json())
+    .then(tags => {
+
+        availableTags =
+            tags.map(
+                tag => ({
+                    id: tag.id,
+                    nome: tag.nome_tag
+                })
+            );
+
+    });
+
+fetch(`/api/materie/${idCorso}/tags`)
+    .then(r => r.json())
+    .then(tags => {
+
+        availableTags = tags;
+
+        console.log(availableTags);
+
+    });
+
+
+
+
+
+        // Mappa per salvare l'associazione [tag -> quantità]
+        const selectedTagsMap = new Map();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const openModalBtn = document.getElementById('openTagsModalBtn');
+
+            // Funzione helper per rigenerare la lista dei contatori nella modale
+            function updateModalQuantityList() {
+                const quantityList = document.getElementById('modalQuantityList');
+                if (!quantityList) return;
+
+                if (selectedTagsMap.size === 0) {
+                    quantityList.innerHTML = `
+                        <div class="modal-empty-state">
+                            Nessun argomento selezionato. Clicca sui tag sopra per configurarli.
+                        </div>
+                    `;
+                    return;
+                }
+
+                quantityList.innerHTML = '';
+                selectedTagsMap.forEach((qty, tag) => {
+                    quantityList.innerHTML += `
+                        <div class="modal-quantity-row" data-tag-row="${tag}">
+                            <div class="modal-quantity-tag">
+                                ${tag}
+                            </div>
+                            <div class="modal-counter-wrapper">
+                                <button class="modal-counter-btn decrease-qty-btn" data-target-tag="${tag}">-</button>
+                                <span class="modal-counter-value" id="counter-${tag}">${qty}</span>
+                                <button class="modal-counter-btn increase-qty-btn" data-target-tag="${tag}">+</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Apertura Modale Tag Personalizzata
+            openModalBtn.addEventListener('click', () => {
+                // Generazione dinamica dell'HTML della modale (Selettore Tag + Contatori quantità)
+                let tagsHTML = `<p style="margin-bottom: 16px;">Seleziona gli argomenti d'esame e specifica il numero di esercizi desiderato per ciascun tag (Max 5):</p>`;
+                tagsHTML += `<div class="tags-container" id="modalTagsContainer" style="margin-bottom: 20px;">`;
+                
+                availableTags.forEach(tag => {
+
+    tagsHTML += `
+        <span
+            class="tag-pill"
+            data-tag="${tag.id}">
+            ${tag.nome_tag}
+        </span>
+    `;
+
+});
+                
+                tagsHTML += `</div>`;
+
+                // Sezione contatori quantità
+                tagsHTML += `
+                    <div class="modal-quantity-section">
+                        <h4 class="modal-quantity-title">Configura Quantità Esercizi</h4>
+                        <div class="modal-quantity-list" id="modalQuantityList">
+                            <!-- Popolato dinamicamente -->
+                        </div>
+                    </div>
+                `;
+
+                // Apertura della modale globale
+                window.Nexus.Modal.show({
+                    title: "Filtra Argomenti Esercitazione",
+                    body: tagsHTML,
+                    confirmText: "Genera Esercitazione",
+                    cancelText: "Annulla",
+                    onConfirm: () => {
+                        const payload = [];
+
+selectedTagsMap.forEach((qty, tag) => {
+
+    payload.push({
+        tag: tag,
+        quantita: qty
+    });
+
+});
+
+fetch("/api/esercitazioni", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+})
+.then(r => r.json())
+.then(data => {
+
+    console.log(data);
+
+    window.location.href =
+        `/workspace/workspace_page.html?id=${data.idEsercitazione}&nomecorso=${nomemateria}`;
+
+});
+                    }
+                });
+
+                // Forza il primo rendering dei contatori
+                updateModalQuantityList();
+            });
+
+            // Gestione dei click all'interno della modale (delega eventi su document)
+            document.addEventListener('click', (e) => {
+                const modal = document.getElementById('nexusGlobalModal');
+                if (!modal) return;
+
+                // 1. Click su una Tag Pill
+                const pill = e.target.closest('.tag-pill');
+                if (pill && pill.closest('#nexusGlobalModal')) {
+                    const tagValue = pill.getAttribute('data-tag');
+                    
+                    if (selectedTagsMap.has(tagValue)) {
+                        selectedTagsMap.delete(tagValue);
+                        pill.classList.remove('selected');
+                    } else {
+                        // Di default assegna 1 esercizio quando si seleziona il tag
+                        selectedTagsMap.set(tagValue, 1);
+                        pill.classList.add('selected');
+                    }
+                    updateModalQuantityList();
+                    return;
+                }
+
+                // 2. Click sul pulsante Diminuisci (-) quantità
+                const decBtn = e.target.closest('.decrease-qty-btn');
+                if (decBtn) {
+                    const tag = decBtn.getAttribute('data-target-tag');
+                    let currentQty = selectedTagsMap.get(tag) || 1;
+                    if (currentQty > 1) {
+                        selectedTagsMap.set(tag, currentQty - 1);
+                        const counterVal = document.getElementById(`counter-${tag}`);
+                        if (counterVal) counterVal.textContent = currentQty - 1;
+                    }
+                    return;
+                }
+
+                // 3. Click sul pulsante Aumenta (+) quantità
+                const incBtn = e.target.closest('.increase-qty-btn');
+                if (incBtn) {
+                    const tag = incBtn.getAttribute('data-target-tag');
+                    let currentQty = selectedTagsMap.get(tag) || 1;
+                    if (currentQty < 5) { // Limite massimo di 5 esercizi per tag
+                        selectedTagsMap.set(tag, currentQty + 1);
+                        const counterVal = document.getElementById(`counter-${tag}`);
+                        if (counterVal) counterVal.textContent = currentQty + 1;
+                    } else {
+                        window.Nexus.Toast.show("Limite Massimo", "Puoi selezionare massimo 5 esercizi per singolo argomento.", "warning");
+                    }
+                    return;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

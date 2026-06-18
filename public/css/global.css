@@ -1,0 +1,855 @@
+/* import material icons */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+
+
+
+
+/* ==========================================================================
+   1. DESIGN SYSTEM & VARIABILI (TEMA SCURO DI DEFAULT)
+   ========================================================================== */
+:root {
+    --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'Fira Code', monospace;
+    
+    /* Palette Colori - Tema Scuro */
+    --bg-primary: #090d16;
+    --bg-secondary: #111827;
+    --bg-sidebar: #0f172a;
+    --border-color: #1e293b;
+    
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    
+    /* Accenti */
+    --primary: #6366f1;       /* Indaco */
+    --primary-hover: #4f46e5;
+    --primary-light: #1e1b4b;
+    --secondary: #8b5cf6;     /* Viola */
+    --accent-success: #10b981;
+    --accent-warning: #f59e0b;
+    --accent-danger: #ef4444;
+    
+    /* Spaciatura, Ombre e Bordi */
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.2);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,0.3);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+
+    /* logo tema scuro */
+    --logo-url: url('/src/img/logo_dark.png');
+    
+    --transition-speed: 0.25s;
+}
+
+/* --- TEMA CHIARO --- */
+[data-theme="light"] {
+    --bg-primary: #f1f5f9;
+    --bg-secondary: #ffffff;
+    --bg-sidebar: #ffffff;
+    --border-color: #e2e8f0;
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-light: #e0e7ff;
+    --secondary: #7c3aed;
+    
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.08);
+
+    /* logo tema chiaro */
+    --logo-url: url('/src/img/logo_light.png');
+}
+
+/* ==========================================================================
+   2. RESET GENERALE E STRUTTURE BASE
+   ========================================================================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    transition: background-color var(--transition-speed) ease, border-color var(--transition-speed) ease, color var(--transition-speed) ease;
+}
+
+body {
+    font-family: var(--font-main);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Correzione per pagine senza sidebar (Login, Registrazione, Exam Entry, Quiz) */
+body.auth-body-layout,
+body.exam-body-layout,
+body.workspace-body-layout {
+    flex-direction: column !important;
+    overflow-y: auto;
+}
+
+
+/* ==========================================================================
+   3. BOTTONI GLOBALI (STILE BOOTSTRAP-LIKE)
+   ========================================================================== */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    font-family: var(--font-main);
+    gap: 8px;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    color: #ffffff !important;
+    border-color: var(--primary);
+}
+
+.btn-danger {
+    background-color: var(--accent-danger); 
+    border-color: var(--accent-danger);
+    color: #ffffff !important;
+}
+
+.btn-success {
+    background-color: var(--accent-success); 
+    border-color: var(--accent-success);
+    color: #ffffff !important;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.1);
+}
+
+.btn-outline {
+    background-color: transparent;
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+.btn-outline:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* ==========================================================================
+   4. FORM E INPUT GLOBALI
+   ========================================================================== */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-row {
+    display: flex;
+    gap: 16px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+.form-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.form-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    outline: none;
+    font-family: var(--font-main);
+    transition: border-color var(--transition-speed) ease;
+}
+
+.form-input:focus {
+    border-color: var(--primary);
+}
+
+/* ==========================================================================
+   5. COMPONENTI DI STRUTTURA: NAVBAR & SIDEBAR
+   ========================================================================== */
+.navbar {
+    width: 100%;
+    height: 75px;
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    box-shadow: var(--shadow-sm);
+}
+
+.nav-left, .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.navbar .brand-logo {
+    width: 170px;         
+    height: 60px;          /* Consiglio: alza leggermente a 40px, 20px è davvero minuscolo per un logo con testo */
+    color: var(--primary);
+    flex-shrink: 0;
+    display: block;
+    background-image: var(--logo-url);
+    box-shadow: none !important;
+    border: none !important;
+    
+    /* LE TRE PROPRIETÀ CORTOCIRCUITO PER NON FARLO MAI TAGLIARE: */
+    background-size: contain;     /* Costringe l'immagine a rimpicciolirsi finché non entra TUTTA nel box */
+    background-position: center;  /* Se avanza spazio a destra/sinistra o sopra/sotto, lo centra al millimetro */
+    background-repeat: no-repeat; /* Evita che il logo si duplichi se il box è più grande del logo */
+}
+
+.page-brand-logo {
+    width: 250px;         /* Dai più respiro in larghezza */
+    height: 80px;         /* Riduci l'altezza per renderlo rettangolare */
+    color: var(--primary);
+    flex-shrink: 0;
+    display: block;
+    background-image: var(--logo-url);
+    /* LE TRE PROPRIETÀ CORTOCIRCUITO PER NON FARLO MAI TAGLIARE: */
+    background-size: contain;     /* Costringe l'immagine a rimpicciolirsi finché non entra TUTTA nel box */
+    background-position: center;  /* Se avanza spazio a destra/sinistra o sopra/sotto, lo centra al millimetro */
+    background-repeat: no-repeat; /* Evita che il logo si duplichi se il box è più grande del logo */
+}
+
+.navbar .brand-name {
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.back-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    cursor: pointer;
+}
+
+.back-link:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.breadcrumbs {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.breadcrumbs span.active {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.save-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-success);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.sidebar {
+    width: 260px;
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+}
+
+/* logo */
+
+.sidebar-brand {
+    height: 80px;
+    padding: 50px;
+    background-image: var(--logo-url);
+    background-size: cover;      /* crop */
+    background-position: center; /* centra il ritaglio */
+    background-repeat: no-repeat;
+}
+
+
+/* ex logo SVG 
+
+.sidebar-brand {
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+    border-bottom: 1px solid var(--border-color);
+} */
+
+.sidebar-menu {
+    list-style: none;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-grow: 1;
+}
+
+.menu-item a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+}
+
+.menu-item a:hover, .menu-item.active a {
+    background-color: var(--primary-light);
+    color: var(--primary);
+}
+
+.sidebar-footer {
+    padding: 20px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* ==========================================================================
+   6. SCHEDE DI AUTENTICAZIONE (REGISTRAZIONE & LOGIN)
+   ========================================================================== */
+.auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    flex-grow: 1;
+    padding: 40px 20px;
+}
+
+.auth-card {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.auth-header {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.auth-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.auth-subtitle {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.auth-footer {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.auth-link {
+    color: var(--primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   7. MODALE GLOBALE DI CONFERMA (OVERLAY & CARD)
+   ========================================================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(9, 13, 22, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-speed) ease;
+}
+
+.modal-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-card {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 500px;
+    padding: 32px;
+    box-shadow: var(--shadow-lg);
+    transform: scale(0.9);
+    transition: transform var(--transition-speed) cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal-overlay.show .modal-card {
+    transform: scale(1);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.modal-warning-icon {
+    color: var(--accent-warning);
+}
+
+.modal-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.modal-body {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* ==========================================================================
+   8. COMPONENTI DI INTERFACCIA RIUTILIZZABILI: TABELLE & UTILITY
+   ========================================================================== */
+.admin-table-card {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-md);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th {
+    text-align: left;
+    font-size: .8rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-table td {
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-table tr:hover {
+    background-color: var(--bg-primary);
+}
+
+.theme-toggle-btn {
+    background: none;
+    border: 1px solid var(--border-color);
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-toggle-btn:hover {
+    background-color: var(--bg-primary);
+    color: var(--primary);
+}
+
+.theme-toggle-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    border: 2px solid var(--border-color);
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.user-role {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* --- MEDIA QUERY RESPONSIVITÀ GENERALE SIDEBAR --- */
+@media (max-width: 992px) {
+    .sidebar {
+        width: 70px;
+        align-items: center;
+    }
+    .sidebar-brand span, .sidebar-menu span, .sidebar-footer {
+        display: none;
+    }
+    .sidebar-brand {
+        height: 50px;
+        margin-top: 10px;
+        padding: 10px;
+        background-image: url('/src/icon/icon.png');
+        background-size: cover;      /* crop */
+        background-position: center; /* centra il ritaglio */
+        background-repeat: no-repeat;
+    }
+    .sidebar-menu {
+        padding: 16px 8px;
+    }
+    .menu-item a {
+        justify-content: center;
+        padding: 12px;
+    }
+}
+
+.sidebar-brand .brand-logo {
+    width: 40px;
+    height: 40px;
+    color: var(--primary);
+    flex-shrink: 0;
+    display: block;
+}
+
+
+
+/* Container dell'input password */
+.password-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+/* Pulsante con l'icona dell'occhiolino */
+.password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: #94a3b8; /* Un grigio neutro (es. slate-400), cambialo con le tue variabili se vuoi */
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.password-toggle-btn:hover {
+    color: var(--primary); /* Cambia colore al passaggio del mouse usando il tuo colore primario */
+}
+
+/* Opzionale: assicuratevi che le icone abbiano una dimensione armonica */
+.password-toggle-btn .material-symbols-outlined {
+    font-size: 22px;
+    user-select: none; /* Evita che l'icona venga evidenziata per sbaglio facendo doppio click */
+}
+
+
+
+
+
+
+
+
+
+/* -------------------- SEZIONE AVATAR NAVBAR -------------------- */
+
+/* Pannello della tendina (Floating Card) */
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 240px;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    
+    /* Animazione morbida di comparsa (Fade-in + Scale) */
+    transform-origin: top right;
+    animation: dropdownEntrance 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Animazione di ingresso */
+@keyframes dropdownEntrance {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Sezione info testuali dell'utente */
+.profile-dropdown div:nth-child(1) {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
+.profile-dropdown div:nth-child(1) strong {
+    font-weight: 700;
+}
+
+.profile-dropdown div:nth-child(2) {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    word-break: break-all;
+    margin-bottom: 4px;
+}
+
+/* Divisore orizzontale coerente con i bordi del tema */
+.profile-dropdown hr {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: 8px 0;
+    width: 100%;
+}
+
+/* Stile comune per i bottoni interni alla tendina */
+.profile-dropdown button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 12px;
+    font-family: var(--font-main);
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--transition-speed) ease;
+}
+
+/* Bottone 1: Gestisci Account (Stile Outline pulito) */
+.profile-dropdown button:nth-of-type(1) {
+    background-color: transparent;
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.profile-dropdown button:nth-of-type(1):hover {
+    background-color: var(--bg-primary);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* Bottone 2: Logout (Stile Destruttivo / Accento Pericolo) */
+.profile-dropdown button:nth-of-type(2) {
+    background-color: rgba(239, 68, 68, 0.08); /* accent-danger morbido */
+    border-color: rgba(239, 68, 68, 0.2);
+    color: var(--accent-danger);
+}
+
+.profile-dropdown button:nth-of-type(2):hover {
+    background-color: var(--accent-danger);
+    border-color: var(--accent-danger);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+}
+
+
+
+
+
+
+
+
+
+
+
+/* =========================================
+   TOAST NOTIFICATIONS
+   ========================================= */
+
+.toast-notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    min-width: 360px;
+    max-width: 500px;
+
+    padding: 18px 20px;
+
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--accent-success);
+
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+
+    color: var(--text-primary);
+
+    opacity: 0;
+    transform: translateY(20px);
+
+    pointer-events: none;
+
+    transition:
+        opacity var(--transition-speed),
+        transform var(--transition-speed);
+
+    z-index: 9999;
+}
+
+.toast-notification.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.toast-notification svg {
+    flex-shrink: 0;
+    color: var(--accent-success);
+    margin-top: 2px;
+}
+
+.toast-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+}
+
+.toast-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.material-symbols-outlined{vertical-align: middle;}

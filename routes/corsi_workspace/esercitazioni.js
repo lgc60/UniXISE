@@ -1,0 +1,418 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../../conn/db"); 
+
+
+
+
+
+
+// route get per vedere se l'esercitazione è stata consegnata
+router.get("/:id/rec_consegnata", async (req, res) => {
+    
+    try {
+        const idEsercitazione = req.params.id
+
+        const [resp] = await db.execute(
+            'SELECT consegnata FROM esercitazioni WHERE esercitazioni.id = ?', [idEsercitazione]
+        )
+
+        res.json(
+            {
+                consegnata: (resp[0]["consegnata"] === 1) ? true : false
+            }
+        )
+
+    } catch (e){
+        res.status(500).json(e)
+    }
+})
+
+
+
+
+
+
+
+
+
+
+
+
+// =========================================================================
+// ROUTE PER CONSEGNA
+// =========================================================================
+router.post("/:id/consegna", async (req, res) => {
+    const idEsercitazione = req.params.id;
+    const idUtente = req.session.user.id;
+    const risposte = req.body.risposte;
+
+    try {
+        
+        const vociRisposte = Object.entries(risposte);
+        for (const [idEsercizio, valoreRisposta] of vociRisposte) {
+            await db.execute(
+                `
+                INSERT INTO risposte_utente
+                (
+                    id_utente,
+                    id_esercitazione,
+                    id_esercizio,
+                    risposta
+                )
+                VALUES (?, ?, ?, ?)
+
+                ON DUPLICATE KEY UPDATE
+                    risposta = VALUES(risposta),
+                    data_ora = CURRENT_TIMESTAMP
+                `,
+                [
+                    idUtente,
+                    idEsercitazione,
+                    idEsercizio,
+                    JSON.stringify(valoreRisposta)
+                ]
+            );
+        }
+
+        /* CHIUSURA ESERCITAZIONE */
+        await db.execute(
+            `
+            UPDATE esercitazioni
+            SET data_ora_fine = NOW(), consegnata = 1
+            WHERE id = ?
+            `,
+            [idEsercitazione]
+        );
+
+        /* RECUPERO RISPOSTE */
+        const [risultati] = await db.execute(
+            `
+            SELECT
+                risposte_utente.id,
+                risposte_utente.id_esercizio,
+                risposte_utente.risposta,
+                risposte_utente.esito_test_case,
+                esercizi.id_tipo_domanda
+            FROM risposte_utente
+            INNER JOIN esercizi ON risposte_utente.id_esercizio = esercizi.id
+            WHERE risposte_utente.id_esercitazione = ?
+            `,
+            [idEsercitazione]
+        );
+
+        /* CORREZIONE */
+        for (const risposta of risultati) {
+            
+            
+            if (
+                risposta.id_tipo_domanda === 2 ||
+                risposta.id_tipo_domanda === 5 ||
+                risposta.id_tipo_domanda === 7
+            ) { // SCELTA SINGOLA, COMPLETAMENTO, SELECT
+                const [corretta] = await db.execute(
+                    `
+                    SELECT id
+                    FROM opzioni_risposta
+                    WHERE id_esercizio = ? AND corretta = 1
+                    `,
+                    [risposta.id_esercizio]
+                );
+
+                if (corretta.length === 0) {
+                    continue;
+                }
+
+                const idCorretto = Number(corretta[0].id);
+                const idUtenteRisposta = Number(JSON.parse(risposta.risposta));
+
+                let punteggio = 0;
+                if (idUtenteRisposta === idCorretto) {
+                    punteggio = 1;
+                }
+
+                await db.execute(
+                    `
+                    UPDATE risposte_utente
+                    SET punteggio = ?
+                    WHERE id = ?
+                    `,
+                    [
+                        punteggio,
+                        risposta.id
+                    ]
+                );
+            } else if (risposta.id_tipo_domanda === 3) { // SCELTA MULTIPLA
+
+    const [corrette] = await db.execute(
+        `
+        SELECT id
+        FROM opzioni_risposta
+        WHERE id_esercizio = ?
+        AND corretta = 1
+        `,
+        [risposta.id_esercizio]
+    );
+
+    const selezionate =
+        JSON.parse(risposta.risposta)
+            .map(Number);
+
+    const corretteIds =
+        corrette.map(
+            r => Number(r.id)
+        );
+
+    let giuste = 0;
+    let sbagliate = 0;
+
+    for (const id of selezionate) {
+
+        if (
+            corretteIds.includes(id)
+        ) {
+            giuste++;
+        }
+        else {
+            sbagliate++;
+        }
+
+    }
+
+    let punteggio =
+        (giuste - sbagliate)
+        /
+        corretteIds.length;
+
+    if (punteggio < 0) {
+        punteggio = 0;
+    }
+
+    await db.execute(
+        `
+        UPDATE risposte_utente
+        SET punteggio = ?
+        WHERE id = ?
+        `,
+        [
+            punteggio,
+            risposta.id
+        ]
+    );
+
+}         else if (risposta.id_tipo_domanda === 1){ // CODICE
+                    
+                const esiti = JSON.parse(risposta.esito_test_case);
+
+                let superati = 0
+                for(let tc of esiti){
+                    if(tc.passato) superati++
+                }
+
+                const punteggio = superati/esiti.length
+
+                // salvo il punteggio sul db
+                await db.execute(`
+                    UPDATE risposte_utente
+                    SET punteggio = ?
+                    WHERE id = ?
+                    `,
+                    [punteggio, risposta.id]
+                );
+
+
+            }
+        }
+
+        res.json({
+            success: true
+        });
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).json(err);
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+// =========================================================================
+// ROUTE GET PER CARICAMENTO ESERCITAZIONE IN WORKSPACE (Risponde a: GET /api/esercitazioni)
+// =========================================================================
+router.get("/", async (req, res) => {
+    try {
+        const id = req.query.id; 
+        const [results] = await db.execute(
+            `
+            SELECT
+                esercizi.id,
+                esercizi.titolo,
+                esercizi.testo,
+                esercizi.id_tipo_domanda,
+                esercizi.lang
+            FROM esercizi
+            INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
+            WHERE esercizi_esercitazioni.id_esercitazione = ?
+            ORDER BY esercizi_esercitazioni.ordine_esercizio
+            `,
+            [id]
+        );
+        res.json(results);
+    } catch (err) {
+        res.status(500).json(err);
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+// =========================================================================
+// POST PER INIZIO ESERCITAZIONE (POST /api/esercitazioni)
+// =========================================================================
+router.post("/:tipo", async (req, res) => {
+    const idUtente = req.session.user.id
+    const tipoEs = req.params.tipo
+    
+    try {
+
+        const { idMateria, tags } = req.body;
+
+        const tagRichiesti = req.body.tags;
+
+        const [result] = await db.execute(
+            `
+            INSERT INTO esercitazioni (id_utente, id_materia)
+            VALUES (?, ?)
+            `, [idUtente, idMateria]
+        );
+
+        const idEsercitazione = result.insertId;
+
+        console.log("Esercitazione creata:", idEsercitazione);
+        console.log("Tag richiesti:", tagRichiesti);
+
+        // Elimina automaticamente eventuali duplicati
+        const eserciziUnici = new Map();
+
+        for (const tag of tagRichiesti) {
+
+            console.log(
+                `Ricerca esercizi per tag ${tag.tag} (${tag.quantita})`
+            );
+
+            const [esercizi] = await db.execute(
+                `
+                SELECT DISTINCT
+                    esercizi.id,
+                    esercizi.titolo,
+                    esercizi.tipo
+                FROM esercizi
+                INNER JOIN esercizi_tag
+                    ON esercizi.id = esercizi_tag.id_esercizio
+                WHERE esercizi_tag.id_tag = ?
+                AND esercizi.tipo = "PUBBLICO"
+                ORDER BY RAND()
+                LIMIT ?
+                `,
+                [
+                    tag.tag,
+                    tag.quantita
+                ]
+            );
+
+            console.log(
+                `Trovati ${esercizi.length} esercizi per il tag ${tag.tag}`
+            );
+
+            for (const esercizio of esercizi) {
+
+                eserciziUnici.set(
+                    esercizio.id,
+                    esercizio
+                );
+
+            }
+        }
+
+        console.log(
+            "Numero esercizi unici:",
+            eserciziUnici.size
+        );
+
+        let ordine = 1;
+
+        for (const esercizio of eserciziUnici.values()) {
+
+            await db.execute(
+                `
+                INSERT INTO esercizi_esercitazioni
+                (
+                    id_esercitazione,
+                    id_esercizio,
+                    ordine_esercizio
+                )
+                VALUES (?, ?, ?)
+                `,
+                [
+                    idEsercitazione,
+                    esercizio.id,
+                    ordine
+                ]
+            );
+
+            console.log(
+                "Associato esercizio",
+                esercizio.id,
+                "all'esercitazione",
+                idEsercitazione
+            );
+
+            ordine++;
+        }
+
+        res.json({
+            idEsercitazione
+        });
+
+    } catch (err) {
+
+        console.error(err);
+
+        res.status(500).json({
+            errore: "Errore durante la generazione dell'esercitazione"
+        });
+
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+// ESPORTA IL ROUTER
+module.exports = router;

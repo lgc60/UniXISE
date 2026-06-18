@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus UI - Styleguide & Component Playground</title>
+    <!-- Font Istituzionali -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Fogli di Stile Esterni Collegati -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/home.css">
+    <link rel="stylesheet" href="/css/workspace.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/exam_entry.css">
+
+    <style>
+        /* CSS specifico per l'impaginazione della documentazione tecnica */
+        .styleguide-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .styleguide-sidebar {
+            width: 280px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 30px 20px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            overflow-y: auto;
+        }
+        .styleguide-brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 32px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .styleguide-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .styleguide-menu-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin: 16px 0 6px 12px;
+            letter-spacing: 0.5px;
+        }
+        .styleguide-menu-item a {
+            display: block;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .styleguide-menu-item a:hover {
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+        .styleguide-content {
+            margin-left: 280px;
+            flex-grow: 1;
+            padding: 40px 50px;
+            max-width: 1200px;
+        }
+        .playground-section {
+            margin-bottom: 64px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 48px;
+        }
+        .playground-section-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+        .playground-section-desc {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+        .component-demo {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .component-code-block {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+            padding: 20px;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            white-space: pre;
+        }
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .color-swatch {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background-color: var(--bg-secondary);
+        }
+        .color-preview {
+            height: 80px;
+        }
+        .color-info {
+            padding: 12px 16px;
+        }
+        .color-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+        .color-variable {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .badge-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .api-method-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .api-method-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .api-method-name {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="styleguide-layout">
+        <!-- Sidebar di navigazione rapida per la Styleguide -->
+        <aside class="styleguide-sidebar">
+            <div class="styleguide-brand">
+                <svg class="brand-logo" viewBox="0 0 24 24" fill="none" style="width:28px; height:28px;">
+                    <path d="M4 19L10 5M10 5L14 19M10 5H20M4 19H14M14 19L20 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="10" cy="5" r="2.5" fill="currentColor" />
+                    <circle cx="14" cy="19" r="2.5" fill="currentColor" />
+                </svg>
+                <span>NEXUS UI KIT</span>
+            </div>
+            
+            <ul class="styleguide-menu">
+                <li class="styleguide-menu-title">Fondamentali</li>
+                <li class="styleguide-menu-item"><a href="#colors">Tavolozza Colori</a></li>
+                <li class="styleguide-menu-item"><a href="#typography">Tipografia</a></li>
+                
+                <li class="styleguide-menu-title">Componenti HTML</li>
+                <li class="styleguide-menu-item"><a href="#buttons">Pulsanti</a></li>
+                <li class="styleguide-menu-item"><a href="#forms">Moduli & Input</a></li>
+                <li class="styleguide-menu-item"><a href="#tables">Tabelle Admin</a></li>
+                <li class="styleguide-menu-item"><a href="#badges">Badge & Etichette</a></li>
+                <li class="styleguide-menu-item"><a href="#recentItems">Attività Recenti</a></li>
+                
+                <li class="styleguide-menu-title">Motore JS unificato</li>
+                <li class="styleguide-menu-item"><a href="#jsTheme">Gestione Temi</a></li>
+                <li class="styleguide-menu-item"><a href="#jsToast">Notifiche Toast</a></li>
+                <li class="styleguide-menu-item"><a href="#jsModal">Modali & Popup</a></li>
+                <li class="styleguide-menu-item"><a href="#jsTabs">Gestione Tab</a></li>
+            </ul>
+        </aside>
+
+        <!-- Contenitore Centrale Documentazione -->
+        <main class="styleguide-content">
+            
+            <!-- SEZIONE COPERTINA -->
+            <div class="welcome-banner" style="margin-bottom: 40px;">
+                <div class="welcome-text">
+                    <h1>Nexus Playground & UI Kit</h1>
+                    <p>La libreria di classi CSS e metodi JS pronti all'uso per sviluppare in totale autonomia.</p>
+                </div>
+                <div class="stats-badge-container">
+                    <div class="stat-badge">
+                        <span class="stat-number">v1.2</span>
+                        <span class="stat-label">Versione</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE: TAVOLOZZA COLORI -->
+            <section id="colors" class="playground-section">
+                <h2 class="playground-section-title">Tavolozza Colori</h2>
+                <p class="playground-section-desc">Usa le variabili CSS customizzate per garantire la compatibilità con il tema chiaro e scuro.</p>
+                
+                <div class="color-palette">
+                    <div class="color-swatch">
+                        <div class="color-preview" style="background-color: var(--primary);"></div>
+                        <div class="color-info">
+                            <div class="color-name">Colore Primario</div>
+                            <div class="color-variable">var(--primary)</div>
+                        </div>
+                    </div>
+                    <div class="color-swatch">
+                        <div class="color-preview" style="background-color: var(--secondary);"></div>
+                        <div class="color-info">
+                            <div class="color-name">Colore Secondario</div>
+                            <div class="color-variable">var(--secondary)</div>
+                        </div>
+                    </div>
+                    <div class="color-swatch">
+                        <div class="color-preview" style="background-color: var(--bg-secondary);"></div>
+                        <div class="color-info">
+                            <div class="color-name">Sfondo Secondario</div>
+                            <div class="color-variable">var(--bg-secondary)</div>
+                        </div>
+                    </div>
+                    <div class="color-swatch">
+                        <div class="color-preview" style="background-color: var(--accent-success);"></div>
+                        <div class="color-info">
+                            <div class="color-name">Successo (Verde)</div>
+                            <div class="color-variable">var(--accent-success)</div>
+                        </div>
+                    </div>
+                    <div class="color-swatch">
+                        <div class="color-preview" style="background-color: var(--accent-danger);"></div>
+                        <div class="color-info">
+                            <div class="color-name">Pericolo / Errore</div>
+                            <div class="color-variable">var(--accent-danger)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEZIONE: TIPOGRAFIA -->
+            <section id="typography" class="playground-section">
+                <h2 class="playground-section-title">Tipografia</h2>
+                <p class="playground-section-desc">Font di base del sistema ed elementi tipografici.</p>
+                
+                <div class="component-demo" style="gap:16px;">
+                    <h1 class="exam-code-title" style="margin:0; padding-bottom:8px;">Titolo Principale Intestazione (.exam-code-title)</h1>
+                    <h2 class="section-title">Titolo di Sezione (.section-title)</h2>
+                    <h3 class="playground-section-title" style="font-size:1.25rem;">Sotto-titolo di Sezione</h3>
+                    <p style="color:var(--text-secondary); line-height:1.6;">Questo è un paragrafo descrittivo standard che utilizza il colore secondario <code style="font-family:var(--font-mono); color:var(--secondary); background:var(--bg-primary); padding:2px 6px; border-radius:4px;">var(--text-secondary)</code> per una perfetta leggibilità sia su fondo chiaro che su fondo scuro.</p>
+                </div>
+                <div class="component-code-block">&lt;h1 class="exam-code-title"&gt;Titolo Principale&lt;/h1&gt;
+&lt;h2 class="section-title"&gt;Titolo Sezione&lt;/h2&gt;
+&lt;p&gt;Testo descrittivo del corpo pagina...&lt;/p&gt;</div>
+            </section>
+
+            <!-- SEZIONE: PULSANTI -->
+            <section id="buttons" class="playground-section">
+                <h2 class="playground-section-title">Pulsanti (Buttons)</h2>
+                <p class="playground-section-desc">Tutti i tipi di pulsante pre-stilati supportati dal design system.</p>
+                
+                <div class="component-demo" style="flex-direction:row; gap:16px; flex-wrap:wrap;">
+                    <button class="btn btn-primary">Pulsante Primario</button>
+                    <button class="btn btn-outline">Pulsante Outline</button>
+                    <button class="btn-participate">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Pulsante Partecipa Gradiente
+                    </button>
+                    <button class="btn-run">
+                        <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Esegui Esercizio
+                    </button>
+                </div>
+                <div class="component-code-block">&lt;button class="btn btn-primary"&gt;Pulsante Primario&lt;/button&gt;
+&lt;button class="btn btn-outline"&gt;Pulsante Outline&lt;/button&gt;
+&lt;button class="btn-participate"&gt;Pulsante Gradiente&lt;/button&gt;
+&lt;button class="btn-run"&gt;Esegui Esercizio&lt;/button&gt;</div>
+            </section>
+
+            <!-- SEZIONE: MODULI & INPUT -->
+            <section id="forms" class="playground-section">
+                <h2 class="playground-section-title">Moduli di Input (Forms)</h2>
+                <p class="playground-section-desc">Elementi per l'inserimento di dati, form-group strutturati ed input.</p>
+                
+                <div class="component-demo">
+                    <div class="form-group" style="max-width: 400px;">
+                        <label class="form-label" for="exampleInput">Etichetta Input (.form-label)</label>
+                        <input class="form-input" id="exampleInput" placeholder="Inserisci dati nel modulo... (.form-input)">
+                    </div>
+                </div>
+                <div class="component-code-block">&lt;div class="form-group"&gt;
+    &lt;label class="form-label" for="example"&gt;Etichetta&lt;/label&gt;
+    &lt;input class="form-input" id="example" placeholder="Inserisci..."&gt;
+&lt;/div&gt;</div>
+            </section>
+
+            <!-- SEZIONE: TABELLE -->
+            <section id="tables" class="playground-section">
+                <h2 class="playground-section-title">Tabelle Amministrative (Admin Tables)</h2>
+                <p class="playground-section-desc">Struttura per tabelle responsive, con toolbar di ricerca e bottoni d'azione associati.</p>
+                
+                <div class="component-demo">
+                    <div class="admin-table-card" style="width:100%;">
+                        <div class="admin-toolbar">
+                            <div class="admin-search">
+                                <input type="text" placeholder="Filtra e cerca elementi...">
+                            </div>
+                            <div class="admin-actions">
+                                <button class="btn btn-primary">Nuovo Utente</button>
+                            </div>
+                        </div>
+                        
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>Cognome</th>
+                                    <th>Ruolo</th>
+                                    <th>Azioni</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1</td>
+                                    <td>Giacomo</td>
+                                    <td>Pellegrini</td>
+                                    <td><span class="admin-badge">SUPERUSER</span></td>
+                                    <td>
+                                        <div class="table-actions" style="display:flex; gap:8px;">
+                                            <button class="btn btn-outline" style="padding:6px 12px;">Modifica</button>
+                                            <button class="btn btn-primary" style="padding:6px 12px; background-color:var(--accent-danger); border-color:var(--accent-danger);">Elimina</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="component-code-block">&lt;div class="admin-table-card"&gt;
+    &lt;div class="admin-toolbar"&gt;
+        &lt;div class="admin-search"&gt;&lt;input placeholder="Cerca..."&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;table class="admin-table"&gt;
+        &lt;thead&gt;
+            &lt;tr&gt;&lt;th&gt;Intestazione&lt;/th&gt;&lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody&gt;
+            &lt;tr&gt;&lt;td&gt;Dati Tabella&lt;/td&gt;&lt;/tr&gt;
+        &lt;/tbody&gt;
+    &lt;/table&gt;
+&lt;/div&gt;</div>
+            </section>
+
+            <!-- SEZIONE: BADGES -->
+            <section id="badges" class="playground-section">
+                <h2 class="playground-section-title">Badge e Indicatori</h2>
+                <p class="playground-section-desc">Badge di stato colorati e pillole di classificazione.</p>
+                
+                <div class="component-demo">
+                    <div style="display:flex; flex-direction:column; gap:16px;">
+                        <div class="badge-grid">
+                            <span class="admin-badge">RUOLO ADMIN</span>
+                            <span class="exercise-tag">TAG ESERCIZIO</span>
+                            <span class="tag-pill selected">TAG FILTRO ATTIVO</span>
+                            <span class="tag-pill">TAG FILTRO DISATTIVO</span>
+                        </div>
+                        <div class="badge-grid" style="align-items:center;">
+                            <span class="tab-badge success" style="position:static;"></span> Esercizio Superato (.success)
+                            <span class="tab-badge pending" style="position:static;"></span> Esercizio Consegnato (.pending)
+                            <span class="tab-badge unstarted" style="position:static;"></span> Esercizio Non Avviato (.unstarted)
+                        </div>
+                    </div>
+                </div>
+                <div class="component-code-block">&lt;span class="admin-badge"&gt;RUOLO ADMIN&lt;/span&gt;
+&lt;span class="exercise-tag"&gt;TAG&lt;/span&gt;
+&lt;span class="tag-pill selected"&gt;TAG ATTIVO&lt;/span&gt;
+&lt;span class="tab-badge success"&gt;&lt;/span&gt;</div>
+            </section>
+
+            <!-- SEZIONE: RECENT ITEMS -->
+            <section id="recentItems" class="playground-section">
+                <h2 class="playground-section-title">Elementi Lista Attività (.admin-recent-item)</h2>
+                <p class="playground-section-desc">Visualizzazione compatta per cronologia, attività o elenchi rapidi.</p>
+                
+                <div class="component-demo">
+                    <div class="admin-recent-list" style="width:100%;">
+                        <div class="admin-recent-item">
+                            <div>
+                                <div class="admin-recent-title">Notifica di sottomissione codice</div>
+                                <div class="admin-recent-subtitle">Giacomo Pellegrini - Laboratorio I</div>
+                            </div>
+                            <span class="admin-badge">SUCCESSO</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="component-code-block">&lt;div class="admin-recent-list"&gt;
+    &lt;div class="admin-recent-item"&gt;
+        &lt;div&gt;
+            &lt;div class="admin-recent-title"&gt;Titolo&lt;/div&gt;
+            &lt;div class="admin-recent-subtitle"&gt;Sottotitolo&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;span class="admin-badge"&gt;STATO&lt;/span&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</div>
+            </section>
+
+            <!-- SEZIONE: JAVASCRIPT THEME -->
+            <section id="jsTheme" class="playground-section">
+                <h2 class="playground-section-title">JS: Gestione automatica del Tema</h2>
+                <p class="playground-section-desc">Il modulo unificato sincronizza il tema, le icone Sole/Luna e le istanze degli editor.</p>
+                
+                <div class="api-method-card">
+                    <div class="api-method-header">
+                        <span class="api-method-name">Nexus.Theme.init()</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Avvia autonomamente il controllo del tema caricando le impostazioni da <code style="font-family:var(--font-mono)">localStorage</code>. Se la pagina ha un bottone con ID <code style="font-family:var(--font-mono)">themeToggle</code>, ne aggancia automaticamente l'interruttore.</p>
+                </div>
+                <div class="api-method-card">
+                    <div class="api-method-header">
+                        <span class="api-method-name">Nexus.Theme.toggleTheme()</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Inverte il tema corrente salvando lo stato ed eseguendo un aggiornamento dei colori dell'editor e delle icone d'interfaccia.</p>
+                </div>
+            </section>
+
+            <!-- SEZIONE: JAVASCRIPT TOAST -->
+            <section id="jsToast" class="playground-section">
+                <h2 class="playground-section-title">JS: Notifiche Toast Globali</h2>
+                <p class="playground-section-desc">Richiama un messaggio dinamico d'avviso da qualsiasi pagina.</p>
+                
+                <div class="component-demo" style="flex-direction:row; gap:16px;">
+                    <button class="btn btn-outline" onclick="window.Nexus.Toast.show('Successo!', 'Il tuo file è stato salvato.', 'success')">Mostra Successo</button>
+                    <button class="btn btn-outline" onclick="window.Nexus.Toast.show('Attenzione!', 'Ci sono campi vuoti.', 'warning')">Mostra Avviso</button>
+                    <button class="btn btn-outline" onclick="window.Nexus.Toast.show('Errore', 'Connessione persa.', 'error')">Mostra Errore</button>
+                </div>
+                <div class="component-code-block">// API da richiamare
+window.Nexus.Toast.show(titolo, descrizione, tipologia); // tipologie accettate: 'success' | 'warning' | 'error'</div>
+            </section>
+
+            <!-- SEZIONE: JAVASCRIPT MODAL -->
+            <section id="jsModal" class="playground-section">
+                <h2 class="playground-section-title">JS: Popup Modali e Conferme</h2>
+                <p class="playground-section-desc">Crea popup modali dinamici configurandone i pulsanti e le relative funzioni asincrone di risposta (callback).</p>
+                
+                <div class="component-demo" style="flex-direction:row; gap:16px;">
+                    <button class="btn btn-primary" id="demoModalBtn">Esegui Test Modale Globale</button>
+                </div>
+                <div class="component-code-block">// API da richiamare in qualunque script di pagina
+window.Nexus.Modal.show({
+    title: "Titolo Popup",
+    body: "&lt;p&gt;Corpo del popup (supporta codice HTML)&lt;/p&gt;",
+    confirmText: "Salva",
+    cancelText: "Annulla",
+    severity: "danger", // Facoltativo: colora in rosso il bottone d'azione
+    onConfirm: () => {
+        console.log("Confermato!");
+    },
+    onCancel: () => {
+        console.log("Annullato.");
+    }
+});</div>
+            </section>
+
+            <!-- SEZIONE: JAVASCRIPT TABS -->
+            <section id="jsTabs" class="playground-section">
+                <h2 class="playground-section-title">JS: Gestione delle Tab</h2>
+                <p class="playground-section-desc">Aggancia un elenco di bottoni ad un gruppo di schede d'interfaccia.</p>
+                
+                <div class="api-method-card">
+                    <div class="api-method-header">
+                        <span class="api-method-name">Nexus.Tabs.bindTabs(pulsantiSelector, pannelliSelector)</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:12px;">Esegue il binding logico per mostrare e nascondere elementi adiacenti in base alla selezione dell'indice.</p>
+                    <pre style="font-family:var(--font-mono); font-size:0.8rem; background:var(--bg-primary); padding:12px; border-radius:4px; border:1px solid var(--border-color)">// Esempio d'uso
+window.Nexus.Tabs.bindTabs('.mio-bottone-tab', '.mio-pannello-contenuto');</pre>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Caricamento dello Script Globale di Nexus -->
+    <script src="/js/global.js"></script>
+    <script>
+        // Gestione Click demo modale
+        document.getElementById('demoModalBtn').addEventListener('click', () => {
+            window.Nexus.Modal.show({
+                title: "Test Modale unificata",
+                body: "<p>Questa modale è stata creata dinamicamente senza codice HTML statico aggiuntivo. È pronta all'uso!</p>",
+                confirmText: "Funziona!",
+                cancelText: "Chiudi",
+                severity: "success",
+                onConfirm: () => {
+                    window.Nexus.Toast.show("Perfetto!", "Hai confermato la modale globale.", "success");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Learning - Workspace di Esercitazione</title>
+    <!-- Font e Icone -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Fogli di Stile Esterni Indipendenti Richiesti -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/workspace.css">
+</head>
+<body class="workspace-body-layout">
+
+    <!-- --- NAVIGAZIONE SUPERIORE --- -->
+    <header class="navbar">
+        <div class="nav-left">
+            <a href="nexus_learning_home.html" class="back-link">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Torna ai corsi
+            </a>
+            <div class="breadcrumbs">
+                <span>Corsi</span>
+                <span>/</span>
+                <span>Laboratorio I</span>
+                <span>/</span>
+                <span class="active">Esercitazione</span>
+            </div>
+        </div>
+
+        <div class="nav-right">
+            <div class="save-indicator">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                Sincronizzato in Cloud
+            </div>
+            
+            <!-- Bottone gestito automaticamente da Nexus.Theme -->
+            <button class="theme-toggle-btn" id="themeToggle" title="Cambia tema">
+                <svg id="sunIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+                <svg id="moonIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+
+            <div class="user-avatar" title="Giacomo">G</div>
+        </div>
+    </header>
+
+    <!-- --- AREA CONTENUTI FLUTTUANTI --- -->
+    <div class="workspace-wrapper">
+
+
+
+    
+        <nav class="exercise-selector-container">
+    <div class="exercise-tabs" id="exerciseTabsList"></div>
+
+    <div class="quick-navigation">
+        <button
+            class="btn-nav-arrow"
+            id="prevExerciseBtn"
+            disabled
+        >
+            &larr; Precedente
+        </button>
+
+        <button
+            class="btn-nav-arrow"
+            id="nextExerciseBtn"
+        >
+            Successivo &rarr;
+        </button>
+    </div>
+</nav>
+
+
+
+
+        <!-- SCHEDA 1 (TESTO SOPRA - FLUTTUANTE) -->
+        <article class="card-text-exercise">
+            <div class="exercise-header">
+                <h1 class="exercise-title" id="exercise_title">Esercizio 1: Veicoli e Autobus</h1>
+                <div class="exercise-tags" id="exercise_tags">
+                    <span class="exercise-tag">classi</span>
+                    <span class="exercise-tag">provaltinereClasse</span>
+                    <span class="exercise-tag">eccezioni</span>
+                </div>
+            </div>
+            <div class="exercise-description" id="exercise_text">
+                <p>Si implementi una classe <strong>Autobus</strong> che estende la classe <strong>Veicolo</strong>.</p>
+                <p>La classe <strong>Veicolo</strong> è composta da 3 attributi privati: <code>targa</code> (stringa alfanumerica di 7 caratteri), <code>colore</code> (stringa) e <code>n_ruote</code> (intero &gt; 0).</p>
+                <p>Implementare l'eccezione <strong>VeicoloError</strong> che viene sollevata se i parametri passati al costruttore non sono conformi con gli attributi richiesti.</p>
+                <p>Fornire, per ogni attributo, i metodi di accesso in lettura e scrittura (questi ultimi devono, di nuovo, gestire le necessarie eccezioni).</p>
+                <p>Infine, riscrivere il metodo <code>toString()</code> per la classe <strong>Veicolo</strong> che restituisce la stringa che elenca (in ordine) le caratteristiche del veicolo: <em>targa, n_ruote, colore</em>.</p>
+                <p>La classe <strong>Autobus</strong> estende <strong>Veicolo</strong> con l'aggiunta dell'attributo privato <code>n_porte</code> (intero &gt; 0) e fissando l'attributo <code>n_ruote</code> = 4.</p>
+                <p>Fornire il metodo di accesso in lettura e scrittura per l'attributo privato e gestire l'inserimento di un valore non conforme con l'attributo sollevando l'eccezione <strong>VeicoloError</strong>. Sovrascrivere il metodo <code>toString()</code> di Veicolo aggiungendo l'informazione sul numero delle ruote e delle porte.</p>
+            </div>
+        </article>
+
+        <!-- AREA 2 (DUE COLONNE CODING + TAB RISULTATI - FLUTTUANTI) -->
+        <section class="workspace-row" id="workspaceRow">
+            
+            <!-- COLONNA SINISTRA: EDITOR -->
+            <div class="editor-container-card">
+                <div class="editor-header">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                    Editor Principale (JavaScript / TypeScript)
+                </div>
+                <div class="editor-body" id="editor-container"></div>
+                <div class="editor-controls">
+                    <button class="btn-run" id="runBtn">
+                        <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Esegui Codice
+                    </button>
+                </div>
+            </div>
+
+            <!-- COLONNA DESTRA: TABS CON CONSOLE E TEST CASES -->
+            <div class="feedback-container-card">
+                <nav class="tabs-nav">
+                    <button class="tab-button active" id="tabResultBtn">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Risultato (Console)
+                    </button>
+                    <button class="tab-button" id="tabCasesBtn">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        Test case
+                    </button>
+                </nav>
+
+                <div class="tabs-content">
+                    
+                    <!-- TAB 1: RISULTATO CONSOLE -->
+                    <div id="panelResult" style="height: 100%;">
+                        <div class="console-output empty" id="consoleBox">Fai clic su "Esegui Codice" per avviare il motore di valutazione.</div>
+                    </div>
+
+                    <!-- TAB 2: DETTAGLIO TEST CASES -->
+                    <div id="panelCases" style="display: none;">
+                        <div class="testcase-list">
+                            <div class="testcase-item" id="tc1">
+                                <div class="testcase-info">
+                                    <span class="testcase-title">Test 1: Istanza valida Veicolo</span>
+                                    <span class="testcase-desc">Inizializzazione corretta della classe con parametri conformi.</span>
+                                </div>
+                                <span class="testcase-status status-untested" id="tc1-status">Non testato</span>
+                            </div>
+
+                            <div class="testcase-item" id="tc2">
+                                <div class="testcase-info">
+                                    <span class="testcase-title">Test 2: Validazione Targa (7 Caratteri)</span>
+                                    <span class="testcase-desc">Sollevamento corretto di VeicoloError con targa non conforme.</span>
+                                </div>
+                                <span class="testcase-status status-untested" id="tc2-status">Non testato</span>
+                            </div>
+
+                            <div class="testcase-item" id="tc3">
+                                <div class="testcase-info">
+                                    <span class="testcase-title">Test 3: Attributi numerici positivi (&gt; 0)</span>
+                                    <span class="testcase-desc">Inibizione di numeri negativi o nulli per ruote e porte.</span>
+                                </div>
+                                <span class="testcase-status status-untested" id="tc3-status">Non testato</span>
+                            </div>
+
+                            <div class="testcase-item" id="tc4">
+                                <div class="testcase-info">
+                                    <span class="testcase-title">Test 4: Metodo toString() di Veicolo</span>
+                                    <span class="testcase-desc">Controllo della stringa strutturata (targa, n_ruote, colore).</span>
+                                </div>
+                                <span class="testcase-status status-untested" id="tc4-status">Non testato</span>
+                            </div>
+
+                            <div class="testcase-item" id="tc5">
+                                <div class="testcase-info">
+                                    <span class="testcase-title">Test 5: Validazione Classe Autobus</span>
+                                    <span class="testcase-desc">Corretta estensione di Veicolo con n_ruote = 4 e porte private.</span>
+                                </div>
+                                <span class="testcase-status status-untested" id="tc5-status">Non testato</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+        <div
+    id="answerArea"
+    style="display:none;"
+>
+</div>
+
+    </div>
+
+    <!-- Script Globale Unificato di Nexus -->
+    <script src="/js/global.js"></script>
+
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- --- CARICAMENTO MONACO EDITOR (CDN) --- -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
+    <script>
+        // Avvio Monaco Editor
+        require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs' } });
+        
+
+        let exercisesData = [];
+        let currentExercise = 0;
+
+
+
+const params =
+    new URLSearchParams(
+        window.location.search
+    );
+
+const idEsercitazione =
+    params.get("id");
+
+fetch(
+    `/api/esercitazioni/${idEsercitazione}`
+)
+.then(response => response.json())
+.then(data => {
+
+    exercisesData = data;
+
+    loadExercise(0);
+
+});
+
+
+
+function loadExercise(index){
+
+    currentExercise = index;
+
+    document.getElementById(
+        "exercise_title"
+    ).textContent =
+        exercisesData[index].titolo;
+
+    document.getElementById(
+        "exercise_text"
+    ).innerHTML =
+        exercisesData[index].testo;
+
+    MathJax.typesetPromise();
+
+    renderExerciseType(
+    exercisesData[index]
+);
+
+
+    //rendering delle tabs
+    renderExerciseTabs();
+
+}
+
+
+function renderExerciseTabs(){
+
+    const container =
+        document.getElementById(
+            "exerciseTabsList"
+        );
+
+    container.innerHTML = "";
+
+    exercisesData.forEach(
+        (exercise, index) => {
+
+            const btn =
+                document.createElement(
+                    "button"
+                );
+
+            btn.className =
+                "exercise-tab-btn";
+
+            if(index === currentExercise){
+                btn.classList.add(
+                    "active"
+                );
+            }
+
+            btn.textContent =
+                `Esercizio ${index + 1}`;
+
+            btn.onclick = () => {
+                loadExercise(index);
+            };
+
+            container.appendChild(btn);
+
+        }
+    );
+
+    document.getElementById(
+        "prevExerciseBtn"
+    ).disabled =
+        currentExercise === 0;
+
+    document.getElementById(
+        "nextExerciseBtn"
+    ).disabled =
+        currentExercise ===
+        exercisesData.length - 1;
+
+}
+
+
+
+
+
+document.getElementById(
+    "prevExerciseBtn"
+).onclick = () => {
+
+    if(currentExercise > 0){
+
+        loadExercise(
+            currentExercise - 1
+        );
+
+    }
+
+};
+
+document.getElementById(
+    "nextExerciseBtn"
+).onclick = () => {
+
+    if(
+        currentExercise <
+        exercisesData.length - 1
+    ){
+
+        loadExercise(
+            currentExercise + 1
+        );
+
+    }
+
+};
+
+
+function renderExerciseType(exercise){
+
+    const workspaceRow =
+        document.getElementById(
+            "workspaceRow"
+        );
+
+    const answerArea =
+        document.getElementById(
+            "answerArea"
+        );
+
+    if(exercise.id_tipo_domanda == 1){
+
+        workspaceRow.style.display =
+            "flex";
+
+        answerArea.style.display =
+            "none";
+
+        return;
+
+    }
+
+    workspaceRow.style.display =
+        "none";
+
+    answerArea.style.display =
+        "block";
+
+    if(exercise.id_tipo_domanda == 2){
+
+        renderSingleChoice(
+            exercise.id
+        );
+
+    }
+
+    if(exercise.id_tipo_domanda == 3){
+
+        renderMultipleChoice(
+            exercise.id
+        );
+
+    }
+
+    if(exercise.id_tipo_domanda == 4){
+
+        renderOpenAnswer(
+            exercise.id
+        );
+
+    }
+
+}
+
+
+
+
+
+function renderSingleChoice(
+    idEsercizio
+){
+
+    fetch(
+        `/api/esercizi/${idEsercizio}/opzioni`
+    )
+    .then(response =>
+        response.json()
+    )
+    .then(opzioni => {
+
+        const container =
+            document.getElementById(
+                "answerArea"
+            );
+
+        container.innerHTML =
+        `
+        <div
+            class="feedback-container-card"
+        >
+
+            <div class="tabs-nav">
+
+                <div
+                    class="tab-button active"
+                >
+                    Compila risposta
+                </div>
+
+            </div>
+
+            <div class="tabs-content">
+
+                <h2
+                    class="quiz-panel-title"
+                >
+                    Seleziona
+                    una risposta
+                </h2>
+
+                <div
+                    class="quiz-container"
+                    id="quizInteractionArea"
+                >
+                </div>
+
+                <div
+                    class="quiz-actions"
+                >
+
+                    <button
+                        class="btn btn-primary"
+                    >
+                        Salva risposta
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+        `;
+
+        const quizArea =
+            document.getElementById(
+                "quizInteractionArea"
+            );
+
+        opzioni.forEach(
+            opzione => {
+
+                quizArea.innerHTML +=
+                `
+                <div
+                    class="quiz-option"
+                >
+
+                    <input
+                        class="quiz-input-choice"
+                        type="radio"
+                        name="singleChoice"
+                        value="${opzione.id}"
+                    >
+
+                    <span
+                        class="quiz-option-text"
+                    >
+                        ${opzione.testo_opzione}
+                    </span>
+
+                </div>
+                `;
+
+            }
+        );
+
+    });
+
+}
+
+
+
+
+function renderMultipleChoice(
+    idEsercizio
+){
+
+    fetch(
+        `/api/esercizi/${idEsercizio}/opzioni`
+    )
+    .then(response =>
+        response.json()
+    )
+    .then(opzioni => {
+
+        const container =
+            document.getElementById(
+                "answerArea"
+            );
+
+        container.innerHTML =
+        `
+        <div class="feedback-container-card">
+
+            <div class="tabs-nav">
+                <div class="tab-button active">
+                    Compila risposta
+                </div>
+            </div>
+
+            <div class="tabs-content">
+
+                <h2
+                    class="quiz-panel-title"
+                >
+                    Seleziona
+                    una o più risposte
+                </h2>
+
+                <div
+                    class="quiz-container"
+                    id="quizInteractionArea"
+                >
+                </div>
+
+            </div>
+
+        </div>
+        `;
+
+        const quizArea =
+            document.getElementById(
+                "quizInteractionArea"
+            );
+
+        opzioni.forEach(
+            opzione => {
+
+                quizArea.innerHTML +=
+                `
+                <div
+                    class="quiz-option"
+                >
+
+                    <input
+                        class="quiz-input-choice"
+                        type="checkbox"
+                    >
+
+                    <span
+                        class="quiz-option-text"
+                    >
+                        ${opzione.testo_opzione}
+                    </span>
+
+                </div>
+                `;
+
+            }
+        );
+
+    });
+
+}
+
+
+
+
+function renderOpenAnswer(){
+
+    const container =
+        document.getElementById(
+            "answerArea"
+        );
+
+    container.innerHTML =
+    `
+    <div
+        class="feedback-container-card"
+    >
+
+        <div class="tabs-nav">
+
+            <div
+                class="tab-button active"
+            >
+                Compila risposta
+            </div>
+
+        </div>
+
+        <div class="tabs-content">
+
+            <h2
+                class="quiz-panel-title"
+            >
+                Inserisci
+                la risposta
+            </h2>
+
+            <div
+                class="quiz-container"
+            >
+
+                <textarea
+                    class="quiz-fill-input"
+                    rows="8"
+                ></textarea>
+
+            </div>
+
+            <div
+                class="quiz-actions"
+            >
+
+                <button
+                    class="btn btn-primary"
+                >
+                    Salva risposta
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+    `;
+
+}
+
+
+
+
+
+
+
+
+
+
+
+        
+        let editorInstance = null;
+
+        // Struttura iniziale consigliata per lo studente
+        const initialCode = `// Definisco la classe di errore personalizzata
+class VeicoloError extends Error {
+    constructor(messaggio) {
+        super(messaggio);
+        this.name = "VeicoloError";
+    }
+}
+
+// Classe Veicolo
+class Veicolo {
+    #targa;
+    #colore;
+    #n_ruote;
+
+    constructor(targa, colore, n_ruote) {
+        this.#validaParametri(targa, colore, n_ruote);
+        this.#targa = targa;
+        this.#colore = colore;
+        this.#n_ruote = n_ruote;
+    }
+
+    #validaParametri(targa, colore, n_ruote) {
+        const targaRegex = /^[A-Za-z0-9]{7}$/;
+        if (typeof targa !== 'string' || !targaRegex.test(targa)) {
+            throw new VeicoloError("Targa non valida. Deve essere di 7 caratteri alfanumerici.");
+        }
+        if (typeof colore !== 'string' || colore.trim() === '') {
+            throw new VeicoloError("Colore non valido.");
+        }
+        if (typeof n_ruote !== 'number' || n_ruote <= 0 || !Number.isInteger(n_ruote)) {
+            throw new VeicoloError("Il numero di ruote deve essere un intero positivo.");
+        }
+    }
+
+    get targa() { return this.#targa; }
+    set targa(val) {
+        this.#validaParametri(val, this.#colore, this.#n_ruote);
+        this.#targa = val;
+    }
+
+    get colore() { return this.#colore; }
+    set colore(val) {
+        this.#validaParametri(this.#targa, val, this.#n_ruote);
+        this.#colore = val;
+    }
+
+    get n_ruote() { return this.#n_ruote; }
+    set n_ruote(val) {
+        this.#validaParametri(this.#targa, this.#colore, val);
+        this.#n_ruote = val;
+    }
+
+    toString() {
+        return \`Targa: \${this.#targa}, Ruote: \${this.#n_ruote}, Colore: \${this.#colore}\`;
+    }
+}
+
+// Classe Autobus
+class Autobus extends Veicolo {
+    #n_porte;
+
+    constructor(targa, colore, n_porte) {
+        super(targa, colore, 4);
+        this.n_porte = n_porte;
+    }
+
+    get n_porte() { return this.#n_porte; }
+    set n_porte(val) {
+        if (typeof val !== 'number' || val <= 0 || !Number.isInteger(val)) {
+            throw new VeicoloError("Il numero di porte deve essere un intero positivo.");
+        }
+        this.#n_porte = val;
+    }
+
+    toString() {
+        return super.toString() + \`, Porte: \${this.#n_porte}\`;
+    }
+}
+`;
+
+        require(['vs/editor/editor.main'], function() {
+            // Sincronizzazione automatica iniziale del tema dell'editor
+            const currentTheme = window.Nexus.Theme.getSavedTheme() === 'light' ? 'vs' : 'vs-dark';
+            
+            editorInstance = monaco.editor.create(document.getElementById('editor-container'), {
+                value: initialCode,
+                language: 'javascript',
+                theme: currentTheme,
+                fontSize: 14,
+                fontFamily: 'Fira Code, monospace',
+                automaticLayout: true,
+                minimap: { enabled: false },
+                scrollbar: {
+                    vertical: 'visible',
+                    horizontal: 'visible'
+                }
+            });
+
+            // Registriamo l'istanza globale per permettere il cambio tema asincrono
+            window.Nexus.registry.editorInstance = editorInstance;
+        });
+
+        // Configurazione delle schede centralizzate tramite il motore Nexus
+        document.addEventListener('DOMContentLoaded', () => {
+            window.Nexus.Tabs.bindTabs('#tabResultBtn, #tabCasesBtn', '#panelResult, #panelCases');
+        });
+
+        // --- MOTORE CORREZIONE TEST CASE ---
+        const runBtn = document.getElementById('runBtn');
+        const consoleBox = document.getElementById('consoleBox');
+
+        runBtn.addEventListener('click', () => {
+            if (!editorInstance) return;
+
+            const codeToExecute = editorInstance.getValue();
+            consoleBox.classList.remove('empty', 'error');
+            consoleBox.textContent = "Compilazione ed esecuzione in sandbox...\n";
+
+            try {
+                const userScript = new Function(`
+                    ${codeToExecute}
+                    return { Veicolo, Autobus, VeicoloError };
+                `);
+
+                const classes = userScript();
+                const { Veicolo, Autobus, VeicoloError } = classes;
+
+                if (!Veicolo || !Autobus || !VeicoloError) {
+                    throw new Error("Classi richieste non definite globalmente o mancanti.");
+                }
+
+                consoleBox.textContent += "-> Caricamento classi completato.\n";
+                let allPassed = true;
+
+                // --- TEST 1 ---
+                try {
+                    const testV = new Veicolo("AA123BB", "Rosso", 4);
+                    if (testV.targa === "AA123BB" && testV.colore === "Rosso" && testV.n_ruote === 4) {
+                        setTestCaseStatus('tc1', true);
+                    } else {
+                        throw new Error("Campi salvati in modo incoerente.");
+                    }
+                } catch(e) {
+                    allPassed = false;
+                    setTestCaseStatus('tc1', false, e.message);
+                }
+
+                // --- TEST 2 ---
+                try {
+                    let errShort = false;
+                    let errSpecial = false;
+                    try { new Veicolo("AA12", "Rosso", 4); } catch(err) { if (err instanceof VeicoloError) errShort = true; }
+                    try { new Veicolo("AA12*BB", "Rosso", 4); } catch(err) { if (err instanceof VeicoloError) errSpecial = true; }
+
+                    if (errShort && errSpecial) {
+                        setTestCaseStatus('tc2', true);
+                    } else {
+                        throw new Error("VeicoloError non sollevata correttamente per targhe malformate.");
+                    }
+                } catch(e) {
+                    allPassed = false;
+                    setTestCaseStatus('tc2', false, e.message);
+                }
+
+                // --- TEST 3 ---
+                try {
+                    let errNeg = false;
+                    try { new Veicolo("AA123BB", "Rosso", -1); } catch(err) { if (err instanceof VeicoloError) errNeg = true; }
+
+                    if (errNeg) {
+                        setTestCaseStatus('tc3', true);
+                    } else {
+                        throw new Error("Numerazione delle ruote <= 0 non controllata.");
+                    }
+                } catch(e) {
+                    allPassed = false;
+                    setTestCaseStatus('tc3', false, e.message);
+                }
+
+                // --- TEST 4 ---
+                try {
+                    const testV2 = new Veicolo("XY987ZT", "Verde", 6);
+                    const out = testV2.toString().toLowerCase();
+                    if (out.includes("xy987zt") && out.includes("verde") && out.includes("6")) {
+                        setTestCaseStatus('tc4', true);
+                    } else {
+                        throw new Error("La stringa restituita non rispetta il formato ordinato: targa, n_ruote, colore.");
+                    }
+                } catch(e) {
+                    allPassed = false;
+                    setTestCaseStatus('tc4', false, e.message);
+                }
+
+                // --- TEST 5 ---
+                try {
+                    const testBus = new Autobus("CC456DD", "Giallo", 3);
+                    const busString = testBus.toString().toLowerCase();
+                    
+                    if (testBus.n_ruote !== 4) {
+                        throw new Error("L'autobus deve forzare il numero di ruote a 4.");
+                    }
+                    if (testBus.n_porte !== 3) {
+                        throw new Error("Porte non salvate correttamente.");
+                    }
+                    if (!busString.includes("4") || !busString.includes("3")) {
+                        throw new Error("toString() dell'autobus privo di specifiche ruote/porte.");
+                    }
+
+                    setTestCaseStatus('tc5', true);
+                } catch(e) {
+                    allPassed = false;
+                    setTestCaseStatus('tc5', false, e.message);
+                }
+
+                if (allPassed) {
+                    consoleBox.innerHTML = `[SUCCESS] Complimenti Giacomo! Tutti i test case sono stati superati.\n\n` +
+                        `Istantanee d'esecuzione:\n` +
+                        `- Classe Veicolo: Strutturata e incapsulata.\n` +
+                        `- Polimorfismo Autobus: Ereditarietà verificata.\n` +
+                        `- Gestione Errori Custom: VeicoloError intercetta anomalie di input.`;
+                    
+                    window.Nexus.Toast.show("Superato con successo!", "Tutti i test case della sottomissione sono OK.", "success");
+                } else {
+                    consoleBox.classList.add('error');
+                    consoleBox.textContent += `\n[ATTENZIONE]: Alcune asserzioni non sono andate a buon fine. Controlla la tab 'Test case'.`;
+                    window.Nexus.Toast.show("Esito Parziale", "Risolvi gli errori logici identificati.", "error");
+                }
+
+                // Forza il focus sulla tab dei Test Case usando il motore centralizzato
+                document.getElementById('tabCasesBtn').click();
+
+            } catch (runtimeError) {
+                consoleBox.classList.add('error');
+                consoleBox.textContent += `\n[ERRORE DI RUNTIME]: ${runtimeError.message}\n\n` +
+                    `Controlla che:\n` +
+                    `1. Non ci siano errori di sintassi bloccanti.\n` +
+                    `2. I campi privati siano dichiarati correttamente (#campo).\n` +
+                    `3. La classe dell'eccezione VeicoloError sia dichiarata prima del suo utilizzo.`;
+                
+                resetAllTestCases();
+                document.getElementById('tabResultBtn').click();
+                window.Nexus.Toast.show("Errore di compilazione", runtimeError.message, "error");
+            }
+        });
+
+        function setTestCaseStatus(elementId, passed, errorMessage = "") {
+            const el = document.getElementById(elementId + '-status');
+            const item = document.getElementById(elementId);
+            
+            if (passed) {
+                el.className = "testcase-status status-passed";
+                el.innerHTML = `✓ Superato`;
+                item.style.borderLeft = "4px solid var(--accent-success)";
+            } else {
+                el.className = "testcase-status status-failed";
+                el.innerHTML = `✗ Fallito: ${errorMessage}`;
+                item.style.borderLeft = "4px solid var(--accent-danger)";
+            }
+        }
+
+        function resetAllTestCases() {
+            ['tc1', 'tc2', 'tc3', 'tc4', 'tc5'].forEach(id => {
+                const el = document.getElementById(id + '-status');
+                const item = document.getElementById(id);
+                el.className = "testcase-status status-failed";
+                el.innerHTML = `✗ Non superato`;
+                item.style.borderLeft = "4px solid var(--accent-danger)";
+            });
+        }
+    </script>
+</body>
+</html>

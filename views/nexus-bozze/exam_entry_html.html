@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Learning - Accedi alla Prova d'Esame</title>
+    <!-- Font Istituzionali -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Fogli di Stile Esterni Decoppiati -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/exam_entry.css">
+
+    <!-- Stile inline salvagente per prevenire conflitti Flexbox sul body -->
+    <style>
+        body.exam-body-layout {
+            display: flex !important;
+            flex-direction: column !important;
+            overflow-y: auto !important;
+        }
+    </style>
+</head>
+<body class="exam-body-layout">
+
+    <!-- --- NAVIGAZIONE SUPERIORE (NAVBAR) --- -->
+    <header class="navbar">
+        <div class="nav-left">
+            <a href="nexus_learning_home.html" class="back-link">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Torna alla Dashboard
+            </a>
+            <div class="breadcrumbs">
+                <span>Corsi</span>
+                <span>/</span>
+                <span>Laboratorio I</span>
+                <span>/</span>
+                <span class="active">Esame</span>
+            </div>
+        </div>
+
+        <div class="nav-right">
+            <button class="theme-toggle-btn" id="themeToggle" title="Cambia tema">
+                <svg id="sunIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+                </svg>
+                <svg id="moonIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+
+            <div class="user-avatar" title="Giacomo">G</div>
+        </div>
+    </header>
+
+    <!-- --- CONTENUTO DELLA PROVA (SCHEDA FLUTTUANTE) --- -->
+    <main class="exam-entry-wrapper">
+        
+        <article class="card-exam-detail">
+            <h1 class="exam-code-title">2526 Quinta Prova in itinere</h1>
+            
+            <div class="exam-info-text">
+                <p>L'esame è composto da <strong>3 esercizi da risolvere in 90 minuti</strong>. Durante lo svolgimento, è possibile spostarsi liberamente fra gli esercizi tramite le apposite schede del workspace.</p>
+                <p>La prova deve essere svolta in maniera <strong>strettamente individuale</strong>. <span style="text-decoration: underline; font-weight: 600;">Non è ammessa alcuna forma di comunicazione e/o collaborazione</span> (né con utenti umani né con l'ausilio di assistenti di intelligenza artificiale virtuale).</p>
+                <p>Nello svolgimento della prova si consiglia caldamente di utilizzare unicamente i costrutti e le tecniche algoritmiche affrontati a lezione durante l'anno accademico, così da evitare qualsiasi ambiguità in fase di correzione manuale.</p>
+                <p>Chiudere e confermare la sottomissione solo per consegnare definitivamente il compito. Si può sottomettere la prova <strong>UNA E UNA SOLA VOLTA</strong>.</p>
+            </div>
+
+            <!-- Griglia dei Dettagli Temporali -->
+            <section class="exam-time-grid">
+                <div class="time-item">
+                    <span class="time-label">Data e ora di inizio</span>
+                    <span class="time-value">05 Marzo 2026, ore 11:00</span>
+                </div>
+                <div class="time-item">
+                    <span class="time-label">Data e ora di fine</span>
+                    <span class="time-value">05 Marzo 2026, ore 13:30</span>
+                </div>
+            </section>
+
+            <!-- Banner di Avviso Limite di Tempo (Orologio) -->
+            <div class="warning-box">
+                <div class="warning-icon-wrapper">
+                    <!-- Icona Orologio / Timer -->
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="warning-content">
+                    <h3 class="warning-title">Limite di tempo: 90 minuti</h3>
+                    <p class="warning-desc">I minuti inizieranno a decorrere dal momento esatto in cui confermerai la partecipazione. Una volta avviato, il timer non potrà essere messo in pausa o fermato in alcun modo. Tutte le risposte verranno salvate automaticamente in cloud allo scadere del tempo.</p>
+                </div>
+            </div>
+
+            <!-- Pulsante Partecipa -->
+            <div class="exam-actions">
+                <button class="btn-participate" id="participateBtn">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                    Partecipa all'esame
+                </button>
+            </div>
+        </article>
+
+    </main>
+
+    <!-- 
+        Nota: Il markup statico di ".modal-overlay" è stato rimosso. 
+        Ora la modale viene iniettata e rimossa dinamicamente dal file globale "nexus_global.js".
+    -->
+
+    <!-- Caricamento dello Script Globale Unificato -->
+    <script src="/js/global.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const participateBtn = document.getElementById('participateBtn');
+
+            // Richiamo del popup modale globale centralizzato
+            participateBtn.addEventListener('click', () => {
+                window.Nexus.Modal.show({
+                    title: "Avviare la prova?",
+                    body: `<p>Facendo clic su "Avvia", il timer di <strong>90 minuti</strong> inizierà a decorrere immediatamente sul server di Nexus Learning. Non potrai più fermare la prova o riavviarla.</p>`,
+                    confirmText: "Avvia prova d'esame",
+                    cancelText: "Annulla",
+                    severity: "danger", // Applica lo stile distruttivo/rosso al pulsante di conferma
+                    onConfirm: () => {
+                        window.location.href = 'nexus_learning_exercise.html';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

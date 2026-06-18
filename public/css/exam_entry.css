@@ -1,0 +1,163 @@
+/* --- STILI SPECIFICI PER LA PAGINA DI ACCESSO ALL'ESAME --- */
+
+/* --- WRAPPER CENTRALE DELL'ESAME --- */
+.exam-entry-wrapper {
+    max-width: 90%;
+    width: 100%;
+    margin: 40px auto;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Scheda Principale dell'Esame */
+.card-exam-detail {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    box-shadow: var(--shadow-md);
+}
+
+.exam-code-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 16px;
+}
+
+/* Testo descrittivo istituzionale */
+.exam-info-text {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    margin-bottom: 24px;
+}
+
+.exam-info-text p {
+    margin-bottom: 16px;
+}
+
+.exam-info-text strong {
+    color: var(--text-primary);
+}
+
+.exam-info-text ul {
+    margin-left: 20px;
+    margin-bottom: 16px;
+}
+
+.exam-info-text li {
+    margin-bottom: 8px;
+}
+
+/* --- SCHEDA DETTAGLIO DATE E ORARI --- */
+.exam-time-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 20px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.time-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.time-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+}
+
+.time-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* --- BANNER DI AVVISO (WARNING CARD CON ICONA OROLOGIO) --- */
+.warning-box {
+    display: flex;
+    gap: 20px;
+    background-color: var(--primary-light);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    margin-bottom: 32px;
+}
+
+/* Colore e stile di contrasto se in modalità chiara o scura */
+[data-theme="dark"] .warning-box {
+    background-color: rgba(99, 102, 241, 0.08);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.warning-icon-wrapper {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.warning-icon-wrapper svg {
+    width: 28px;
+    height: 28px;
+}
+
+.warning-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.warning-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.warning-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* --- PULSANTI DI AZIONE --- */
+.exam-actions {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.btn-participate {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: #ffffff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.1s ease, filter var(--transition-speed);
+}
+
+.btn-participate:hover {
+    filter: brightness(1.1);
+}
+
+.btn-participate:active {
+    transform: scale(0.98);
+}
