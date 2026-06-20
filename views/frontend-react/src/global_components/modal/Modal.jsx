@@ -120,26 +120,18 @@ const closeModal = () => {
                     </button>
 
                     <button
-                        className={`btn ${modalBtn}`}
-                        onClick={() => {
-
-                            if (
-                                modal.onConfirm
-                            ) {
-
-                                modal.onConfirm();
-
-                            }
-
-                            closeModal();
-
-                        }}
-                    >
-                        {
-                            modal.confirmText ||
-                            "Conferma"
-                        }
-                    </button>
+    className={`btn ${modalBtn}`}
+    onClick={() => {
+        // Se onConfirm restituisce "preventClose", non chiudiamo la modale
+        const shouldPreventClose = modal.onConfirm ? modal.onConfirm() : false;
+        
+        if (shouldPreventClose !== "preventClose") {
+            closeModal();
+        }
+    }}
+>
+    {modal.confirmText || "Conferma"}
+</button>
 
                 </div>
 

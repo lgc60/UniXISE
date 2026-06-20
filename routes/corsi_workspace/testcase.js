@@ -27,6 +27,13 @@ router.get("/", async (req, res) => {
                 `,
                 [idEsercizio]
             );
+        
+        // se il test case è settato come non visibile, imposta il codice a null prima di inviare la risposta al client
+        for(let testcase of rows){
+            if(testcase["visibile"] === 0){
+                testcase["codice_test"] = null
+            }
+        }
 
         res.json(rows);
 

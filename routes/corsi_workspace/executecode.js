@@ -30,15 +30,13 @@ router.post("/", async (req, res) => {
         SELECT
             id,
             nome_test,
-            codice_test,
-            visibile
+            codice_test
         FROM test_case
         WHERE id_esercizio = ?
         `,
         [idEsercizio]
     );
 
-    console.log(lang)
     
     // se il linguaggio è js, esegue normalmente l'esecuzione in VM
     // se il linguaggio è ts, deve prima passare dal transpiler e poi eseguire normalmente in VM
@@ -116,7 +114,42 @@ function executeJS(testCases, codice){
 
 function executeTS(testCases, codice){
 
-       
+    const diagnostics = checkTypeScript(codice);
+
+const relevantDiagnostics =
+diagnostics.filter(
+    d => d.file && d.file.fileName === "solution.ts"
+);
+
+    // se ci sono errori di tipo
+    if(relevantDiagnostics.length > 0){
+
+    const errore = relevantDiagnostics
+    .map(d => {
+
+        const pos =
+        d.file.getLineAndCharacterOfPosition(
+            d.start
+        );
+
+        return `(on line ${pos.line + 1}, at position ${pos.character + 1}): ${
+            ts.flattenDiagnosticMessageText(
+                d.messageText,
+                "\n"
+            )
+        }`;
+    })
+    .join("\n");
+
+    return testCases.map(tc => ({
+        id: tc["id"],
+        titolo: tc["nome_test"],
+        passato: false,
+        risultato: errore
+    }));
+}
+
+    // altrimenti esegui normalmente testcase
     const risultati = []
 
     for(let tc of testCases){
@@ -176,6 +209,48 @@ function executeTS(testCases, codice){
     }
 
     return risultati
+}
+
+
+
+function checkTypeScript(codice){
+
+    const fileName = "solution.ts";
+
+    const sourceFile = ts.createSourceFile(
+        fileName,
+        codice,
+        ts.ScriptTarget.ES2020,
+        true
+    );
+
+    const compilerHost = ts.createCompilerHost({
+        target: ts.ScriptTarget.ES2020
+    });
+
+    const originalGetSourceFile = compilerHost.getSourceFile;
+
+    compilerHost.getSourceFile = (name, languageVersion) => {
+
+        if(name === fileName){
+            return sourceFile;
+        }
+
+        return originalGetSourceFile(
+            name,
+            languageVersion
+        );
+    };
+
+    const program = ts.createProgram(
+        [fileName],
+        {
+            target: ts.ScriptTarget.ES2020
+        },
+        compilerHost
+    );
+
+    return ts.getPreEmitDiagnostics(program);
 }
 
 

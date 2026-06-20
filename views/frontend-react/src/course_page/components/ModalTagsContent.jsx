@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 
 
 // componente interno per il contenuto dinamico del Modal.
-export default function ModalTagsContent({ availableTags, selectedTagsMap, onChange, triggerNotification }) {
+export default function ModalTagsContent({ exam = false, availableTags, selectedTagsMap, onChange, triggerNotification }) {
   const handleToggleTag = (tagId) => {
     const nextMap = new Map(selectedTagsMap);
     if (nextMap.has(tagId)) {
@@ -46,7 +46,15 @@ export default function ModalTagsContent({ availableTags, selectedTagsMap, onCha
   return (
     <div>
       <p style={{ marginBottom: "16px" }}>
-        Seleziona gli argomenti d'esame e specifica il numero di esercizi desiderato per ciascun tag (Max 5):
+        Seleziona gli argomenti d'esame e specifica il numero di esercizi desiderato per ciascun tag.
+        {
+          exam && (
+            <>
+            <br></br>
+            <i>Puoi selezionare fino a 4 esercizi.</i>
+            </>
+          )
+        }
       </p>
 
       {/* Contenitore Pillole Tag */}

@@ -152,8 +152,9 @@ useEffect(() => {
       });
     });
 
+    if(tipo === "PUBBLICO"){
 
-    fetch("/api/esercitazioni/"+tipo, {
+      fetch("/api/esercitazioni/PUBBLICO", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -178,6 +179,21 @@ useEffect(() => {
           "error"
         );
       });
+
+    } else if (tipo === "ESAME"){
+
+
+
+    } else {
+      triggerNotification(
+          "Errore di creazione",
+          "Specificare un tipo coerente.",
+          "error"
+        );
+    }
+
+
+
   };
 
 
@@ -185,7 +201,8 @@ useEffect(() => {
 
   //#region APERTURA MODAL CON SELEZIONE TAG (PUBBLICI E D'ESAME)
 
-  // Apertura modale ricorsiva per aggiornare lo stato interno in tempo reale nel modulo globale
+
+/* COSTRUZIONE MAPPA ESERCIZI-TAG ESERCITAZIONE */
   const showTagsModal = (currentMap) => {
     openModal({
       title: "Filtra argomenti esercitazione",
@@ -208,6 +225,13 @@ useEffect(() => {
             "warning"
           );
           return;
+        } else if (currentMap.size >= 11) {
+          triggerNotification(
+            "Troppi esercizi",
+            "Devi scegliere massimo 11 esercizi per continuare.",
+            "warning"
+          );
+          return;
         }
         handleGenerate(currentMap, "PUBBLICO");
       }
@@ -216,12 +240,13 @@ useEffect(() => {
 
 
 
-
+/* COSTRUZIONE MAPPA ESERCIZI-TAG ESAME */
   const showTagsModal_Exam = (currentMap) => {
     openModal({
       title: "Filtra argomenti esame",
       content: (
         <ModalTagsContent
+          exam={true}
           availableTags={availableTagsExam}
           selectedTagsMap={currentMap}
           onChange={(newMap) => showTagsModal_Exam(newMap)}
@@ -230,7 +255,6 @@ useEffect(() => {
       ),
       confirmText: "Avvia esame",
       cancelText: "Annulla",
-      style: "danger",
       onConfirm: () => {
         if (currentMap.size === 0) {
           triggerNotification(
@@ -239,11 +263,43 @@ useEffect(() => {
             "warning"
           );
           return;
+        } else if (currentMap.size >= 4) {
+          triggerNotification(
+            "Troppi esercizi",
+            "Devi scegliere massimo 4 esercizi per continuare.",
+            "warning"
+          );
+          return;
         }
+        
+        setTimeout(() => {
+          showExamAlertModal(currentMap);
+        }, 50);
+
+        return "preventClose"
+      }
+    });
+  };
+
+
+
+
+/* AVVISO ESAME */
+  const showExamAlertModal = (currentMap) => {
+    openModal({
+      title: "Esame",
+      content: (
+        <p>Un esame è composto da un massimo di 4 esercizi. Per ogni esercizio, verranno assegnati <b>20 minuti</b>. Al termine dello scadere del timer, l'esame verrà <b>automaticamente consegnato</b>. Se non vengono salvate le modifiche, l'esame verrà consegnato vuoto. E' comunque possibile spostarsi tra gli esercizie uscire lasciando l'esame in bozza, ma il tempo continuerà a scorrere.</p>
+      ),
+      confirmText: <><span className="material-symbols-outlined">timer_play</span> Avvia esame</>,
+      cancelText: "Annulla",
+      style: "warning",
+      onConfirm: () => {
         handleGenerate(currentMap, "ESAME");
       }
     });
   };
+
 
 
 

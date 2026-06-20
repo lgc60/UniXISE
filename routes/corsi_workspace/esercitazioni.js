@@ -287,9 +287,8 @@ router.get("/", async (req, res) => {
 // =========================================================================
 // POST PER INIZIO ESERCITAZIONE (POST /api/esercitazioni)
 // =========================================================================
-router.post("/:tipo", async (req, res) => {
+router.post("/PUBBLICO", async (req, res) => {
     const idUtente = req.session.user.id
-    const tipoEs = req.params.tipo
     
     try {
 
