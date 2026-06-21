@@ -10,6 +10,7 @@ export default function Modal({
     }
 
     if(!modal.style) modal.style = "normal"
+    if(!modal.max_width) modal.max_width = "35rem"
 
 
 
@@ -86,7 +87,7 @@ const closeModal = () => {
     return (
         <div className={`modal-overlay ${show ? "show" : ""}`}>
 
-            <div className="modal-card">
+            <div className="modal-card" style={{maxWidth: modal.max_width}}>
 
                 <div className="modal-header">
                     <div className={modal.style === "warning" && "modal-warning-icon"}>

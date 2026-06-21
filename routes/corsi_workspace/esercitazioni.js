@@ -241,49 +241,6 @@ router.post("/:id/consegna", async (req, res) => {
 
 
 
-
-
-
-
-// =========================================================================
-// ROUTE GET PER CARICAMENTO ESERCITAZIONE IN WORKSPACE (Risponde a: GET /api/esercitazioni)
-// =========================================================================
-router.get("/", async (req, res) => {
-    try {
-        const id = req.query.id; 
-        const [results] = await db.execute(
-            `
-            SELECT
-                esercizi.id,
-                esercizi.titolo,
-                esercizi.testo,
-                esercizi.id_tipo_domanda,
-                esercizi.lang
-            FROM esercizi
-            INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
-            WHERE esercizi_esercitazioni.id_esercitazione = ?
-            ORDER BY esercizi_esercitazioni.ordine_esercizio
-            `,
-            [id]
-        );
-        res.json(results);
-    } catch (err) {
-        res.status(500).json(err);
-    }
-});
-
-
-
-
-
-
-
-
-
-
-
-
-
 // =========================================================================
 // POST PER INIZIO ESERCITAZIONE (POST /api/esercitazioni)
 // =========================================================================
@@ -399,6 +356,44 @@ router.post("/PUBBLICO", async (req, res) => {
             errore: "Errore durante la generazione dell'esercitazione"
         });
 
+    }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+// =========================================================================
+// ROUTE GET PER CARICAMENTO ESERCITAZIONE IN WORKSPACE (Risponde a: GET /api/esercitazioni)
+// =========================================================================
+router.get("/", async (req, res) => {
+    try {
+        const id = req.query.id; 
+        const [results] = await db.execute(
+            `
+            SELECT
+                esercizi.id,
+                esercizi.titolo,
+                esercizi.testo,
+                esercizi.id_tipo_domanda,
+                esercizi.lang
+            FROM esercizi
+            INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
+            WHERE esercizi_esercitazioni.id_esercitazione = ?
+            ORDER BY esercizi_esercitazioni.ordine_esercizio
+            `,
+            [id]
+        );
+        res.json(results);
+    } catch (err) {
+        res.status(500).json(err);
     }
 });
 

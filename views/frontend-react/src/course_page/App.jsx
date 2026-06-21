@@ -12,16 +12,17 @@ export default function App() {
 
   // Stati della pagina
   const [idCorso, setIdCorso] = useState(""); // id corso
-  const [materia, setMateria] = useState({ // info materia
-    id_materia: 0,
-    nome_materia: ""
+  const [materia, setMateria] = useState({ // info materia, responsabili del corso da mostrare nel banner
+    info_materia: {},
+    responsabili_materia: []
   });
+
   const [statCorso, setStatCorso] = useState({ // statistiche corso da mostrare nel banner
     q_tags: 0,
     q_esercizi_non_esame: 0,
     q_esercizi_esame: 0
   })
-  const [responsabiliCorso, setResponsabiliCorso] = useState([]) // responsabili del corso da mostrare nel banner
+  
 
 
   const [availableTagsExercise, setAvailableTagsExercise] = useState([]); // esercizi pubblici
@@ -67,27 +68,19 @@ useEffect(() => {
 
 
 
-  // Recupera informazioni materia
+  // Recupera informazioni materia e responsabili
     fetch(`/api/materie/${idCorso}`)
       .then((r) => r.json())
       .then((corso) => {
-        setMateria({
-          id_materia: corso.id,
-          nome_materia: corso.nome_materia
-        });
+        setMateria(
+          {
+            info_materia: corso.info_materia,
+            responsabili_materia: corso.elenco_responsabili
+      });
       })
       .catch((err) => console.error("Errore nel recupero della materia:", err));
 
 
-
-
-      // Recupera responsabili materia
-    fetch(`/api/materie/responsabili/${idCorso}`)
-      .then((r) => r.json())
-      .then((responsabili) => {
-        setResponsabiliCorso(responsabili)
-      })
-      .catch((err) => console.error("Errore nel recupero dei responsabili:", err));
 
 
 
@@ -141,7 +134,7 @@ useEffect(() => {
   const handleGenerate = (selectedTagsMap, tipo) => {
 
     const payload = {
-      idMateria: materia.id_materia,
+      idMateria: materia.info_materia.id,
       tags: []
     }
 
@@ -169,7 +162,7 @@ useEffect(() => {
           "success"
         );
 
-        window.location.href = `../workspace/?id=${data.idEsercitazione}&idcorso=${materia.id_materia}`;
+        window.location.href = `../workspace/?id=${data.idEsercitazione}&idcorso=${materia.info_materia.id}`;
       })
       .catch((err) => {
         console.error(err);
@@ -198,16 +191,17 @@ useEffect(() => {
 
 
 
-
   //#region APERTURA MODAL CON SELEZIONE TAG (PUBBLICI E D'ESAME)
 
 
 /* COSTRUZIONE MAPPA ESERCIZI-TAG ESERCITAZIONE */
   const showTagsModal = (currentMap) => {
+
     openModal({
       title: "Filtra argomenti esercitazione",
       content: (
         <ModalTagsContent
+          max_esercizi_tot={materia.info_materia.max_esercizi_esercitazione}
           availableTags={availableTagsExercise}
           selectedTagsMap={currentMap}
           onChange={(newMap) => showTagsModal(newMap)}
@@ -218,6 +212,7 @@ useEffect(() => {
       cancelText: "Annulla",
       style: "primary",
       onConfirm: () => {
+        const totalEsercizi = [...currentMap.values()].reduce((sum, value) => sum + value, 0);
         if (currentMap.size === 0) {
           triggerNotification(
             "Seleziona Argomenti",
@@ -225,28 +220,30 @@ useEffect(() => {
             "warning"
           );
           return;
-        } else if (currentMap.size >= 11) {
+        } else if (totalEsercizi >= materia.info_materia.max_esercizi_esercitazione) {
           triggerNotification(
             "Troppi esercizi",
-            "Devi scegliere massimo 11 esercizi per continuare.",
+            "Devi scegliere massimo " + materia.info_materia.max_esercizi_esercitazione + " esercizi per continuare.",
             "warning"
           );
           return;
         }
-        handleGenerate(currentMap, "PUBBLICO");
-      }
+        //handleGenerate(currentMap, "PUBBLICO");
+      },
+      max_width: "80%"
     });
   };
 
 
 
 /* COSTRUZIONE MAPPA ESERCIZI-TAG ESAME */
-  const showTagsModal_Exam = (currentMap) => {
+  const showTagsModal_Exam = (currentMap) => {    
     openModal({
       title: "Filtra argomenti esame",
       content: (
         <ModalTagsContent
           exam={true}
+          max_esercizi_tot={materia.info_materia.max_esercizi_esame}
           availableTags={availableTagsExam}
           selectedTagsMap={currentMap}
           onChange={(newMap) => showTagsModal_Exam(newMap)}
@@ -256,6 +253,7 @@ useEffect(() => {
       confirmText: "Avvia esame",
       cancelText: "Annulla",
       onConfirm: () => {
+        const totalEsercizi = [...currentMap.values()].reduce((sum, value) => sum + value, 0);
         if (currentMap.size === 0) {
           triggerNotification(
             "Seleziona Argomenti",
@@ -263,10 +261,10 @@ useEffect(() => {
             "warning"
           );
           return;
-        } else if (currentMap.size >= 4) {
+        } else if (totalEsercizi >= materia.info_materia.max_esercizi_esame) {
           triggerNotification(
             "Troppi esercizi",
-            "Devi scegliere massimo 4 esercizi per continuare.",
+            "Devi scegliere massimo " + materia.info_materia.max_esercizi_esame + " esercizi per continuare.",
             "warning"
           );
           return;
@@ -277,7 +275,8 @@ useEffect(() => {
         }, 50);
 
         return "preventClose"
-      }
+      },
+      max_width: "80%"
     });
   };
 
@@ -323,17 +322,17 @@ useEffect(() => {
 //#region Recupero lista esercitazioni (consegnate e non)
 useEffect(() => {
 
-  if (!materia.id_materia) return;
+  if (!materia.info_materia.id) return;
 
   fetch(
-    '/api/materie/esercitazioni_lista?idMateria=' + materia.id_materia
+    '/api/materie/esercitazioni_lista?idMateria=' + materia.info_materia.id
   )
     .then(res => res.json())
     .then(data => {
       setEsercitazioniLista(data);
     });
 
-}, [materia.id_materia]);
+}, [materia.info_materia.id]);
 //#endregion
 
 
@@ -381,7 +380,7 @@ useEffect(() => {
             <div className="breadcrumbs">
               <span>Corsi</span>
               <span>/</span>
-              <span className="active" id="course_title">{materia.nome_materia || "idcorso"}</span>
+              <span className="active" id="course_title">{materia.info_materia.nome_materia || "mat_ERR_name"}</span>
             </div>
           </div>
 
@@ -408,10 +407,15 @@ useEffect(() => {
           {/* Banner di Intestazione della Materia */}
           <div className="welcome-banner">
             <div className="welcome-text">
-              <h1 style={{ fontSize: "2.2rem", fontWeight: 800 }} id="course_title2">{materia.nome_materia || "idcorso"}</h1>
+              <h1 style={{ fontSize: "2.2rem", fontWeight: 800 }} id="course_title2">{materia.info_materia.nome_materia || "mat_ERR_name"}</h1>
+              <p style={{fontStyle: 'italic'}}>
+                {
+                  materia.info_materia.descrizione
+                }
+                </p>
               <p>
                 {
-                  responsabiliCorso.map((item, i) => (
+                  materia.responsabili_materia.map((item, i) => (
                     <>
                     <br></br>
                     <span key={i}>{item.nome + " " + item.cognome}</span>
@@ -467,9 +471,9 @@ useEffect(() => {
                     </div>
                     {
                       (item.consegnata === 1) ? (
-                        <a className="btn btn-outline" href={"../workspace/rev/?idcorso=" + materia.id_materia + "&id=" + item.id}>Revisione</a>
+                        <a className="btn btn-outline" href={"../workspace/rev/?idcorso=" + materia.info_materia.id + "&id=" + item.id}>Revisione</a>
                       ) : (
-                        <a className="btn btn-primary" href={"../workspace/?idcorso=" + materia.id_materia + "&id=" + item.id}>Riapri Workspace</a>
+                        <a className="btn btn-primary" href={"../workspace/?idcorso=" + materia.info_materia.id + "&id=" + item.id}>Riapri Workspace</a>
                       )
                     }
                   </div>

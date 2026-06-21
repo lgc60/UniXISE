@@ -105,7 +105,7 @@ useEffect(() => {
 // get nome materia
   fetch('/api/materie/'+idCorso)
   .then(r => r.json())
-  .then(r => setNomeMateria(r["nome_materia"]))
+  .then(r => setNomeMateria(r["info_materia"]["nome_materia"]))
 
 
 

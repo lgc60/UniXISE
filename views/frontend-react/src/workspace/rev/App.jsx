@@ -108,7 +108,7 @@ useEffect(() => {
     if (!r.ok) throw new Error("Errore nel caricamento della materia.");
     return r.json();
   })
-  .then(r => setNomeMateria(r["nome_materia"]))
+  .then(r => setNomeMateria(r["info_materia"]["nome_materia"]))
   .catch(e => console.error(e));
 
 
