@@ -5,6 +5,11 @@ import ModalTagsContent from "./components/ModalTagsContent";
 
 import UserProfile from "../global_components/userProfile/UserProfile";
 
+import { Helmet } from 'react-helmet-async'
+
+
+
+
 export default function App() {
   // Uso dei contesti globali predefiniti
   const { openModal } = useContext(ModalContext);
@@ -46,9 +51,14 @@ export default function App() {
 
 
 
+  // stato per controllo se una simulazione oggi è già stato eseguita
+  const [esameFatto, setEsameFatto] = useState(false)
 
 
-  //#region Fetch informazioni corso (materia e statistiche), e tag pubblici e d'esame
+
+
+
+  //#region Fetch informazioni corso (materia e statistiche), e tag pubblici e d'esame, simulazione già fatta
 
 useEffect(() => {
     if (!idCorso) return;
@@ -79,6 +89,16 @@ useEffect(() => {
       });
       })
       .catch((err) => console.error("Errore nel recupero della materia:", err));
+
+
+
+
+
+      // Recupera informazioni se l'esame oggi è già stato fatto
+    fetch(`/api/simulazioni_esami/esame_fatto_oggi`)
+      .then((r) => r.json())
+      .then(data => setEsameFatto(data))
+      .catch((err) => console.error("Errore nel recupero delle informazioni se la simulazione odierna è già stata fatta:", err));
 
 
 
@@ -175,7 +195,31 @@ useEffect(() => {
 
     } else if (tipo === "ESAME"){
 
+        fetch("/api/simulazioni_esami/ESAME", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        triggerNotification(
+          "Simulazione generata",
+          "La tua simulazione è pronta.",
+          "success"
+        );
 
+        window.location.href = `../workspace/?id=${data.idEsercitazione}&idcorso=${materia.info_materia.id}`;
+      })
+      .catch((err) => {
+        console.error(err);
+        triggerNotification(
+          "Errore di creazione",
+          err.errore,
+          "error"
+        );
+      });
 
     } else {
       triggerNotification(
@@ -237,7 +281,18 @@ useEffect(() => {
 
 
 /* COSTRUZIONE MAPPA ESERCIZI-TAG ESAME */
-  const showTagsModal_Exam = (currentMap) => {    
+  const showTagsModal_Exam = (currentMap) => { 
+
+    // se oggi è già stata fatta una simulazione, non permettere di farne un'altra
+    if(esameFatto) {
+      triggerNotification(
+        "Simulazione già eseguita",
+        "E' già stata eseguita una simulazione oggi. Riprova domani.",
+        "error"
+      );
+      return
+    }
+
     openModal({
       title: "Filtra argomenti esame",
       content: (
@@ -288,7 +343,7 @@ useEffect(() => {
     openModal({
       title: "Esame",
       content: (
-        <p>Un esame è composto da un massimo di 4 esercizi. Per ogni esercizio, verranno assegnati <b>20 minuti</b>. Al termine dello scadere del timer, l'esame verrà <b>automaticamente consegnato</b>. Se non vengono salvate le modifiche, l'esame verrà consegnato vuoto. E' comunque possibile spostarsi tra gli esercizie uscire lasciando l'esame in bozza, ma il tempo continuerà a scorrere.</p>
+        <p>Un esame è composto da un massimo di 4 esercizi. Per ogni esercizio, verranno assegnati <b>30 minuti</b>. Al termine dello scadere del timer, l'esame verrà <b>automaticamente consegnato</b>. Se non vengono salvate le modifiche, l'esame verrà consegnato vuoto. E' comunque possibile spostarsi tra gli esercizie uscire lasciando l'esame in bozza, ma il tempo continuerà a scorrere.</p>
       ),
       confirmText: <><span className="material-symbols-outlined">timer_play</span> Avvia esame</>,
       cancelText: "Annulla",
@@ -304,7 +359,7 @@ useEffect(() => {
 
 
   const handleOpenTagsModal = () => {
-    // Inizializza una nuova mappa vuota all'apertura del modal
+
     showTagsModal(new Map());
   };
 
@@ -341,6 +396,10 @@ useEffect(() => {
 
   return (
     <>
+    <Helmet>
+        <title>{`UniXISE - ${materia?.info_materia?.nome_materia || ''}`}</title>
+      </Helmet>
+
       {/* SIDEBAR DI NAVIGAZIONE COMPLETA */}
       <aside className="sidebar">
         <img className="sidebar-brand" />
@@ -361,9 +420,7 @@ useEffect(() => {
             </a>
           </li>
         </ul>
-        <div className="sidebar-footer">
-          &copy; 2026 Nexus Learning<br />Università di Pisa
-        </div>
+        
       </aside>
 
       {/* PORTALE DI CONTENUTO PRINCIPALE */}
@@ -371,7 +428,7 @@ useEffect(() => {
         {/* NAVBAR DI TESTA */}
         <header className="navbar">
           <div className="nav-left">
-            <a href="/home/home.html" className="back-link">
+            <a href="../home/" className="back-link">
               <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
               </svg>
@@ -456,8 +513,16 @@ useEffect(() => {
                 <div className="exercise-list">
 
                   {
-                    esercitazioniLista.map((item, index) => (
-                      <div key={index} className="exercise-row-item">
+                    ((esercitazioniLista.filter(item => item.tipo==="ESERCITAZIONE").length === 0)) ? (<p>Nessuna esercitazione disponibile. Eseguine una ora.</p>) :
+
+                    esercitazioniLista.map((item, index) => {
+                      // Verifichiamo se la scadenza è passata (se il valore esiste)
+                 const isEsercitazione = (item.tipo === "ESAME") ? false : true
+
+                  if(!isEsercitazione) return null
+
+                   return (
+                   <div key={index} className="exercise-row-item">
                     <div className="exercise-meta">
                       <span className="exercise-meta-title">Esercitazione {formattaData(item.data_ora_inizio)}</span>
                       <div className="exercise-meta-tags">
@@ -477,7 +542,8 @@ useEffect(() => {
                       )
                     }
                   </div>
-                    ))
+                  )
+                    })
                   }
 
 
@@ -490,36 +556,61 @@ useEffect(() => {
               {/* Sezione Esami / Prove attive */}
               <section className="course-section">
                 <div className="section-header">
-                  <h2 className="section-title">Prove d'esame</h2>
+                  <h2 className="section-title">Le mie simulazioni</h2>
                 </div>
+                
 
-                {/* Prova da fare */}
-                <div className="exam-status-card active" style={{ marginBottom: "16px" }}>
+
+                {
+                  ((esercitazioniLista.filter(item => item.tipo==="ESAME").length === 0)) ? (<p>Nessuna simulazione disponibile. Eseguine una ora.</p>) :
+
+                    esercitazioniLista.map((item, index) => {
+                      // Verifichiamo se la scadenza è passata (se il valore esiste)
+                 const scadenzaPassata = item.data_ora_scadenza_revisione 
+                      ? new Date(item.data_ora_scadenza_revisione) < new Date() 
+                      : false;
+
+                  const isEsame = (item.tipo === "ESAME") ? true : false
+
+                  if(scadenzaPassata || !isEsame) return null
+
+                   return (
+
+
+                    <div className={`exam-status-card ${item.consegnata === 1 ? 'active' : ''}`} style={{ marginBottom: "16px" }} key={index}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px" }}>
                     <div>
-                      <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "6px" }}>Quinta Prova in itinere</h3>
-                      <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>Timer della prova: <strong>90 Minuti</strong> • Disponibile fino al 05 Marzo 2026, ore 13:30</p>
+                      <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "6px" }}>Simulazione {formattaData(item.data_ora_inizio)}</h3>
+                      <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+
+                        {(item.consegnata === 0) && "Scadenza della prova <strong>" + formattaData(item.data_ora_scadenza) +"</strong> • "}Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
+                        </p>
                     </div>
-                    <span className="admin-badge" style={{ backgroundColor: "var(--accent-success)", color: "#ffffff" }}>DISPONIBILE</span>
                   </div>
+                  <div className="exercise-meta-tags">
+                        <span className="tab-badge success"></span>
+                        {
+                          item["tags"].map((tag, index) => (
+                            <span key={index} className="exercise-tag" style={{ backgroundColor: "var(--primary-light)", color: "var(--primary)", padding: "2px 10px", borderRadius: "50px", fontSize: "0.7rem", fontWeight: 700 }}>{tag}</span>
+                          ))
+                        }
+                       </div>
                   <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "16px", display: "flex", justifyContent: "flex-end" }}>
-                    <button className="btn btn-primary" onClick={() => { window.location.href = "nexus_learning_exam_entry.html"; }}>Accedi alla Prova</button>
+                    {
+                      (item.consegnata === 1) ? (
+                        <a className="btn btn-outline" href={"../workspace/rev/?idcorso=" + materia.info_materia.id + "&id=" + item.id}>Revisione</a>
+                      ) : (
+                        <a className="btn btn-primary" href={"../workspace/?idcorso=" + materia.info_materia.id + "&id=" + item.id}>Riapri Workspace</a>
+                      )
+                    }
                   </div>
                 </div>
 
-                {/* Prova Già Sottomessa */}
-                <div className="exam-status-card" style={{ borderLeft: "4px solid var(--accent-success)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px" }}>
-                    <div>
-                      <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "6px" }}>Quarta Prova in itinere (Scritto Teorico/Pratico)</h3>
-                      <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>Valutazione finale completata • Punteggio conseguito: <strong style={{ color: "var(--accent-success)" }}>27/30</strong></p>
-                    </div>
-                    <span className="admin-badge" style={{ backgroundColor: "var(--primary-light)", color: "var(--primary)" }}>VALUTATO</span>
-                  </div>
-                  <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "16px", display: "flex", justifyContent: "flex-end" }}>
-                    <button className="btn btn-outline" onClick={() => { window.location.href = "nexus_learning_exam_review.html"; }}>Vedi Revisione Compito</button>
-                  </div>
-                </div>
+                  )
+                    })
+                  }
+
+
               </section>
             </div>
 
@@ -527,9 +618,9 @@ useEffect(() => {
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
               {/* Widget Sidebar: Esercitazione Dinamica con Tag */}
               <div className="sidebar-widget">
-                <h3 className="widget-title">Esercitazione Personalizzata</h3>
+                <h3 className="widget-title">Esercitazioni</h3>
                 <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                  Genera all'istante un set di esercizi d'esame su misura per te, filtrando esclusivamente gli argomenti che desideri ripassare.
+                  Genera un set di esercizi filtrando gli argomenti che desideri.
                 </p>
                 <button className="btn btn-primary" onClick={handleOpenTagsModal} style={{ width: "100%", padding: "12px" }}>
                   <span class="material-symbols-outlined">filter_alt</span>

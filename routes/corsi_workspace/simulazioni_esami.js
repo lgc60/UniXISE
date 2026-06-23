@@ -1,0 +1,185 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../../conn/db"); 
+
+
+
+
+
+
+
+// route get per vedere se l'esame è già stato sottomesso oggi
+router.get("/esame_fatto_oggi", async (req, res) => {
+    const idUtente = req.session.user.id
+    try {
+        const [resp] = await db.execute(
+            'SELECT * FROM esercitazioni WHERE tipo = "ESAME" AND DATE(data_ora_inizio) = CURDATE() AND id_utente = ?', [idUtente]
+        )
+
+        if(resp.length === 0) res.json(false)
+        else res.json(true)
+
+    } catch (e){
+        res.status(500).json(e)
+    }
+})
+
+
+
+
+
+
+// =========================================================================
+// POST PER INIZIO SIMULAZIONE ESAME (POST /api/simulazioni_esami)
+// =========================================================================
+router.post("/ESAME", async (req, res) => {
+    const idUtente = req.session.user.id
+    
+    try {
+
+        const [esamiOggi] =
+    await db.execute(
+        `
+        SELECT id
+        FROM esercitazioni
+        WHERE id_utente = ?
+        AND tipo = 'ESAME'
+        AND DATE(data_ora_inizio) = CURDATE()
+        `,
+        [idUtente]
+    );
+
+    // se è già stato sottomesso un esame, ritorna l'errore al client
+if (esamiOggi.length > 0) {
+
+    return res.status(400).json({errore: "Hai già eseguito un esame oggi" });
+
+}
+
+        const { idMateria, tags } = req.body;
+
+        const tagRichiesti = req.body.tags;
+
+
+        // Elimina automaticamente eventuali duplicati
+        const eserciziUnici = new Map();
+
+        for (const tag of tagRichiesti) {
+
+            console.log(
+                `Ricerca esercizi per tag ${tag.tag} (${tag.quantita})`
+            );
+
+            const [esercizi] = await db.execute(
+                `
+                SELECT DISTINCT
+                    esercizi.id,
+                    esercizi.titolo,
+                    esercizi.tipo
+                FROM esercizi
+                INNER JOIN esercizi_tag
+                    ON esercizi.id = esercizi_tag.id_esercizio
+                WHERE esercizi_tag.id_tag = ?
+                AND esercizi.tipo = "PUBBLICO"
+                ORDER BY RAND()
+                LIMIT ?
+                `,
+                [
+                    tag.tag,
+                    tag.quantita
+                ]
+            );
+
+            console.log(
+                `Trovati ${esercizi.length} esercizi per il tag ${tag.tag}`
+            );
+
+            for (const esercizio of esercizi) {
+
+                eserciziUnici.set(
+                    esercizio.id,
+                    esercizio
+                );
+
+            }
+        }
+
+        console.log(
+            "Numero esercizi unici:",
+            eserciziUnici.size
+        );
+
+        const durataMinuti = eserciziUnici.size * 30;
+        const dataScadenza = new Date(Date.now() + durataMinuti * 60 * 1000);
+        const dataScadenzaRevisione = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+        const [result] = await db.execute(
+            `
+            INSERT INTO esercitazioni (id_utente, id_materia, tipo, data_ora_scadenza, data_ora_scadenza_revisione)
+            VALUES (?, ?, "ESAME", ?, ?)
+            `, [idUtente, idMateria, dataScadenza, dataScadenzaRevisione]
+        );
+
+        const idEsercitazione = result.insertId;
+
+        console.log("Esercitazione creata:", idEsercitazione);
+        console.log("Tag richiesti:", tagRichiesti);
+
+
+
+        let ordine = 1;
+
+        for (const esercizio of eserciziUnici.values()) {
+
+            await db.execute(
+                `
+                INSERT INTO esercizi_esercitazioni
+                (
+                    id_esercitazione,
+                    id_esercizio,
+                    ordine_esercizio
+                )
+                VALUES (?, ?, ?)
+                `,
+                [
+                    idEsercitazione,
+                    esercizio.id,
+                    ordine
+                ]
+            );
+
+            console.log(
+                "Associato esercizio",
+                esercizio.id,
+                "all'esercitazione",
+                idEsercitazione
+            );
+
+            ordine++;
+        }
+
+        res.json({
+            idEsercitazione
+        });
+
+    } catch (err) {
+
+        console.error(err);
+
+        res.status(500).json({
+            errore: "Errore durante la generazione dell'esercitazione"
+        });
+
+    }
+});
+
+
+
+
+
+
+
+
+
+// ESPORTA IL ROUTER
+module.exports = router;

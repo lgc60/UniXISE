@@ -65,7 +65,7 @@ export default function App() {
 
         }
 
-        window.location = "http://localhost:3000/home/home.html";
+        window.location = "../home/";
 
     }
     catch (err) {

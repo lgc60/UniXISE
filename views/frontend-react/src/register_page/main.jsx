@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 
 import TriggerNotificationProvider from "../global_components/triggerNotification/TriggerNotificationProvider";
-import App from './App.jsx'
+import App from './Register.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

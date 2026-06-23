@@ -15,12 +15,12 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
         const [results] = await db.execute(
             `
             SELECT
-                id_esercizio,
-                risposta,
-                esito_test_case,
-                punteggio
-            FROM risposte_utente
-            WHERE id_utente = ? AND id_esercitazione = ?
+                risposte_utente.id_esercizio,
+                risposte_utente.risposta,
+                risposte_utente.esito_test_case,
+                risposte_utente.punteggio
+            FROM risposte_utente, esercitazioni
+            WHERE risposte_utente.id_utente = ? AND risposte_utente.id_esercitazione = ? AND esercitazioni.consegnata = 1
             `,
             [
                 idUtente,
@@ -54,36 +54,6 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
 
 
 
-// =========================================================================
-// ROUTE GET PER CARICARE INFORMAZIONI ESERCITAZIONE
-// =========================================================================
-router.get("/:id_esercitazione", async (req, res) => {
-    try {
-        const idUtente = req.session.user.id;
-        const idEsercitazione = req.params.id_esercitazione;
-
-        const [results] = await db.execute(
-            `
-            SELECT DISTINCT esercitazioni.*
-            FROM esercitazioni, utenti, materie
-            WHERE esercitazioni.id_utente = utenti.id
-            AND esercitazioni.id_materia = materie.id
-            AND esercitazioni.id_utente = ?
-            AND esercitazioni.id = ?
-            `,
-            [idUtente, idEsercitazione]
-        );
-
-        if (results.length === 0) {
-            return res.status(403).json({ errore: "Esercitazione non trovata o non autorizzata" });
-        }
-
-        res.json(results);
-    } catch (err) {
-        console.log(err.message)
-        res.status(500).json(err);
-    }
-});
 
 
 

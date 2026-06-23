@@ -258,4 +258,8 @@ function checkTypeScript(codice){
 
 
 
-module.exports = router;
+module.exports = {
+    router,
+    executeJS,
+    executeTS
+};

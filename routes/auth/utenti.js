@@ -3,19 +3,7 @@ const router = express.Router();
 const db = require("../../conn/db");
 const bcrypt = require("bcrypt");
 
-
-
-function requireAuth(req, res, next) {
-
-    if (!req.session.user) {
-        return res.status(401).json({
-            errore: "Non autenticato"
-        });
-    }
-
-    next();
-
-}
+const { requireAuth } = require("../middleware/authorization");
 
 
 
@@ -133,10 +121,7 @@ router.post("/login", async (req, res) => {
 
 
 // proteggo route successive
-router.use(requireAuth)
-
-
-
+router.use(requireAuth())
 
 
 

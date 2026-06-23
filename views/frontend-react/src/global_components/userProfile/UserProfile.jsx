@@ -103,3 +103,15 @@ export default function UserProfile() {
     );
 
 }
+
+
+// ESPORTAZIONE DELLA FUNZIONE HELPER (named export)
+export async function getUserInfo() {
+    try {
+        const r = await fetch("/api/utenti/me");
+        const data = await r.json();
+        return data.user; // Ritorna l'oggetto utente
+    } catch {
+        return null;
+    }
+}

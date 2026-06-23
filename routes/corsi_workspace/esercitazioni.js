@@ -3,25 +3,21 @@ const router = express.Router();
 const db = require("../../conn/db"); 
 
 
+const { executeJS, executeTS } = require("./executecode");
 
 
 
-
-// route get per vedere se l'esercitazione è stata consegnata
-router.get("/:id/rec_consegnata", async (req, res) => {
-    
+// route get per info esercitazione
+router.get("/:id/info", async (req, res) => {
     try {
         const idEsercitazione = req.params.id
+        const idUtente = req.session.user.id
 
         const [resp] = await db.execute(
-            'SELECT consegnata FROM esercitazioni WHERE esercitazioni.id = ?', [idEsercitazione]
+            'SELECT * FROM esercitazioni WHERE id = ? AND id_utente = ?', [idEsercitazione, idUtente]
         )
 
-        res.json(
-            {
-                consegnata: (resp[0]["consegnata"] === 1) ? true : false
-            }
-        )
+        res.json(resp[0])
 
     } catch (e){
         res.status(500).json(e)
@@ -33,23 +29,47 @@ router.get("/:id/rec_consegnata", async (req, res) => {
 
 
 
+// FUNZIONE PER CONSEGNA
+
+async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null) {
 
 
+    // prima salva le risposte, se ci sono
+    if (risposte) {
 
-
-
-
-// =========================================================================
-// ROUTE PER CONSEGNA
-// =========================================================================
-router.post("/:id/consegna", async (req, res) => {
-    const idEsercitazione = req.params.id;
-    const idUtente = req.session.user.id;
-    const risposte = req.body.risposte;
-
-    try {
-        
         const vociRisposte = Object.entries(risposte);
+
+        for (const [idEsercizio, valoreRisposta] of vociRisposte) {
+
+            await db.execute(
+                `
+                INSERT INTO risposte_utente
+                (
+                    id_utente,
+                    id_esercitazione,
+                    id_esercizio,
+                    risposta
+                )
+                VALUES (?, ?, ?, ?)
+
+                ON DUPLICATE KEY UPDATE
+                    risposta = VALUES(risposta),
+                    data_ora = CURRENT_TIMESTAMP
+                `,
+                [
+                    idUtente,
+                    idEsercitazione,
+                    idEsercizio,
+                    JSON.stringify(valoreRisposta)
+                ]
+            );
+
+        }
+
+    }
+
+
+    const vociRisposte = Object.entries(risposte);
         for (const [idEsercizio, valoreRisposta] of vociRisposte) {
             await db.execute(
                 `
@@ -100,6 +120,52 @@ router.post("/:id/consegna", async (req, res) => {
             `,
             [idEsercitazione]
         );
+
+        // ESECUZIONE TEST CASE
+
+        for (const risposta of risultati) {
+
+    if (risposta.id_tipo_domanda !== 1)
+        continue;
+
+    const [testCases] = await db.execute(
+        `
+        SELECT
+            id,
+            nome_test,
+            codice_test
+        FROM test_case
+        WHERE id_esercizio = ?
+        `,
+        [risposta.id_esercizio]
+    );
+
+    const codice =
+        JSON.parse(risposta.risposta);
+
+    const esiti =
+        executeJS(
+            testCases,
+            codice
+        );
+
+    await db.execute(
+        `
+        UPDATE risposte_utente
+        SET esito_test_case = ?
+        WHERE id = ?
+        `,
+        [
+            JSON.stringify(esiti),
+            risposta.id
+        ]
+    );
+
+    risposta.esito_test_case =
+        JSON.stringify(esiti);
+}
+
+
 
         /* CORREZIONE */
         for (const risposta of risultati) {
@@ -223,6 +289,26 @@ router.post("/:id/consegna", async (req, res) => {
 
             }
         }
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+// ROUTE PER CONSEGNA
+// =========================================================================
+router.post("/:id/consegna", async (req, res) => {
+    const idEsercitazione = req.params.id;
+    const idUtente = req.session.user.id;
+    const risposte = req.body.risposte;
+
+    try {
+        
+        await consegnaEsercitazione(idEsercitazione, idUtente, risposte);
 
         res.json({
             success: true
@@ -368,14 +454,13 @@ router.post("/PUBBLICO", async (req, res) => {
 
 
 
-
-
 // =========================================================================
 // ROUTE GET PER CARICAMENTO ESERCITAZIONE IN WORKSPACE (Risponde a: GET /api/esercitazioni)
 // =========================================================================
 router.get("/", async (req, res) => {
     try {
         const id = req.query.id; 
+        const idUtente = req.session.user.id
         const [results] = await db.execute(
             `
             SELECT
@@ -386,11 +471,30 @@ router.get("/", async (req, res) => {
                 esercizi.lang
             FROM esercizi
             INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
+            INNER JOIN esercitazioni ON esercizi_esercitazioni.id_esercitazione = esercitazioni.id
             WHERE esercizi_esercitazioni.id_esercitazione = ?
+              AND esercitazioni.id_utente = ?
             ORDER BY esercizi_esercitazioni.ordine_esercizio
             `,
-            [id]
+            [id, idUtente]
         );
+
+        const [esame_params] = await db.execute(
+            'SELECT esercitazioni.data_ora_scadenza, esercitazioni.tipo, esercitazioni.consegnata FROM esercitazioni, utenti WHERE esercitazioni.id_utente = utenti.id AND utenti.id = ? AND esercitazioni.id = ?',
+            [idUtente, id]
+        )
+
+        const scadenza_esercitazione = new Date(esame_params[0].data_ora_scadenza)
+        const tipo_esercitazione = esame_params[0].tipo
+        const consegnata = esame_params[0].consegnata
+
+
+        // se il tempo è già scaduto per la simulazione d'esame, consegna automaticamente
+        if(tipo_esercitazione === "ESAME" && new Date() > scadenza_esercitazione && !consegnata) {
+            await consegnaEsercitazione(id, idUtente)
+        }
+
+
         res.json(results);
     } catch (err) {
         res.status(500).json(err);

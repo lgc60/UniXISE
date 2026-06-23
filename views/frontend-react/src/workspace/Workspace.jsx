@@ -9,12 +9,13 @@ import OpenAnswerPanel from './components/OpenAnswerPanel.jsx';
 import CompletionPanel from './components/CompletionPanel.jsx';
 import SelectChoicePanel from './components/SelectChoicePanel.jsx';
 import MathText from './components/MathText.jsx';
+import Timer from "./components/Timer.jsx";
 
 // context
-import ModalContext from "../global_components/modal/ModalContext";
-import TriggerNotificationContext from "../global_components/triggerNotification/TriggerNotificationContext";
+import ModalContext from "../global_components/modal/ModalContext.jsx";
+import TriggerNotificationContext from "../global_components/triggerNotification/TriggerNotificationContext.jsx";
 
-import UserProfile from "../global_components/userProfile/UserProfile";
+import UserProfile from "../global_components/userProfile/UserProfile.jsx";
 
 
 /**
@@ -44,7 +45,7 @@ export default function App() {
   const { triggerNotification } = useContext(TriggerNotificationContext);
 
 
-  const [ESERCITAZIONE_CONSEGNATA, setESERCITAZIONE_CONSEGNATA] = useState(false)
+  const [infoEsercitazione, setInfoEsercitazione] = useState({})
 
 
 
@@ -60,11 +61,11 @@ export default function App() {
 
 
 
-  //#region VERIFICA ESERCITAZIONE CONSEGNATA
+  //#region GET INFORMAZIONI ESERCITAZIONE/ESAME
 useEffect(() => {
   if (!idEsercitazione) return;
-
-  fetch(`/api/esercitazioni/${idEsercitazione}/rec_consegnata`)
+ 
+  fetch(`/api/esercitazioni/${idEsercitazione}/info`)
     .then((res) => {
       if (!res.ok) {
         throw new Error("Errore nel caricamento dell'esercitazione.");
@@ -72,12 +73,20 @@ useEffect(() => {
       return res.json();
     })
     .then((data) => {
-      if (data["consegnata"]) setESERCITAZIONE_CONSEGNATA(true);
+      setInfoEsercitazione(data)
+ 
+      // se è già stata consegnata, vado subito alla revisione:
+      // controllo qui, appena arrivano i dati, invece di aspettare
+      // il render successivo (evita che il Timer si monti su un
+      // esame già scaduto/consegnato e richiami onExpire di nuovo)
+      if (data.consegnata === true) {
+        window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
+      }
     })
     .catch((err) => {
       console.error(err);
     });
-
+ 
 }, []);
   //#endregion
 
@@ -469,7 +478,13 @@ const consegna = async () => {
             "La consegna è avvenuta con successo.",
             "success"
         );
-        window.location.reload(true)
+        
+        // navigo direttamente alla revisione invece di fare reload:
+        // un reload rilancerebbe il fetch di /info, e se nel frattempo
+        // il Timer (già scaduto) si rimontasse prima che arrivi la
+        // risposta con consegnata:true, richiamerebbe di nuovo onExpire
+        // -> consegna() -> reload, creando un loop
+        window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
     }
 
 };
@@ -573,7 +588,7 @@ const handleRunCode = async () => {
 
 
   // se l'esercitazione è già stata consegnata, reindirizza automaticamente alla revisione
-if(ESERCITAZIONE_CONSEGNATA){
+if(infoEsercitazione.consegnata === true){
     window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
   }
 
@@ -645,6 +660,27 @@ if(ESERCITAZIONE_CONSEGNATA){
     }
 
 </div>
+
+
+
+{(infoEsercitazione.tipo === "ESAME" && infoEsercitazione.data_ora_scadenza != null && infoEsercitazione.consegnata !== true) && 
+
+    <Timer
+    dataInizio={infoEsercitazione.data_ora_inizio}
+    dataScadenza={infoEsercitazione.data_ora_scadenza}
+    onExpire={() => {
+      triggerNotification(
+            "Tempo scaduto",
+            "L'esame è stato consegnato automaticamente.",
+            "warning"
+        );
+
+        consegna()
+    }}
+  />
+}
+
+
 
 <button
     className="theme-toggle-btn"

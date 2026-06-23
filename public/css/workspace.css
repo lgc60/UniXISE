@@ -34,6 +34,10 @@
     --ws-neutral-bg: rgba(255, 255, 255, 0.05); 
     --ws-neutral-text: var(--text-primary);       /* Bianco f8fafc */
     --ws-neutral-border: var(--border-color);     /* Grigio/bluastro 1e293b */
+
+    /* timer */
+    --timer-danger-bg: #7d0000;
+    --timer-danger-text: #ffffff;
 }
 
 [data-theme="light"] {
@@ -69,6 +73,11 @@
     --ws-neutral-bg: rgba(15, 23, 42, 0.05);
     --ws-neutral-text: var(--text-primary);       /* Scuro 0f172a */
     --ws-neutral-border: var(--border-color);     /* Grigio e2e8f0 */
+
+
+    /* timer */
+    --timer-danger-bg: #ff8282;
+    --timer-danger-text: #323232;
 }
 
 
@@ -650,3 +659,16 @@
     border-color: var(--ws-uncorrect-border);
 }
 
+
+
+.timer {
+    padding: .5rem; 
+    border-color: var(--ws-neutral-border); 
+    border-radius: .4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.timer.timer-danger {color: var(--timer-danger-text); background-color: var(--timer-danger-bg);}

@@ -11,10 +11,10 @@ import SelectChoicePanel from '../components/SelectChoicePanel.jsx';
 import MathText from '../components/MathText.jsx';
 
 // context
-import ModalContext from "../../global_components/modal/ModalContext";
-import TriggerNotificationContext from "../../global_components/triggerNotification/TriggerNotificationContext";
+import ModalContext from "../../global_components/modal/ModalContext.jsx";
+import TriggerNotificationContext from "../../global_components/triggerNotification/TriggerNotificationContext.jsx";
 
-import UserProfile from "../../global_components/userProfile/UserProfile";
+import UserProfile from "../../global_components/userProfile/UserProfile.jsx";
 
 /**
  * COMPONENTE MASTER / ENTRY POINT: App (Rev_WorkspacePage)
@@ -43,7 +43,7 @@ export default function App() {
   const { triggerNotification } = useContext(TriggerNotificationContext);
 
   
-  const [ESERCITAZIONE_CONSEGNATA, setESERCITAZIONE_CONSEGNATA] = useState(false)
+  const [infoEsercitazione, setInfoEsercitazione] = useState({})
 
 
 
@@ -56,15 +56,14 @@ export default function App() {
 
   const [nomeMateria, setNomeMateria] = useState("")
 
-  const [infoEsercitazione, setInfoEsercitazione] = useState([])
 
 
 
-    //#region VERIFICA ESERCITAZIONE CONSEGNATA
+    //#region GET INFO ESERCITAZIONE
 useEffect(() => {
   if (!idEsercitazione) return;
 
-  fetch(`/api/esercitazioni/${idEsercitazione}/rec_consegnata`)
+  fetch(`/api/esercitazioni/${idEsercitazione}/info`)
     .then((res) => {
       if (!res.ok) {
         throw new Error("Errore nel caricamento dell'esercitazione.");
@@ -72,7 +71,7 @@ useEffect(() => {
       return res.json();
     })
     .then((data) => {
-      if (data["consegnata"]) setESERCITAZIONE_CONSEGNATA(true);
+      setInfoEsercitazione(data)
     })
     .catch((err) => {
       console.error(err);
@@ -111,19 +110,6 @@ useEffect(() => {
   .then(r => setNomeMateria(r["info_materia"]["nome_materia"]))
   .catch(e => console.error(e));
 
-
-  // info esercitazione
-fetch('/api/revisione_esercitazione/' + idEsercitazione)
-  .then(r => {
-    if (!r.ok) throw new Error("Esercitazione non trovata o non autorizzata.");
-    return r.json();
-  })
-  .then(r => setInfoEsercitazione(r))
-  .catch(e => {
-    console.error(e);
-    setErrorMsg(e.message);
-    setLoading(false);
-  });
 
   // get esercizi
   fetch(`/api/esercitazioni/?id=${idEsercitazione}`)
@@ -288,7 +274,7 @@ fetch('/api/revisione_esercitazione/' + idEsercitazione)
 
 
 // mostra la pagina solo se l'esercitazione è stata consegnata
-if(!ESERCITAZIONE_CONSEGNATA){
+if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0 && infoEsercitazione.constructor === Object)){
     return (
       <div className="workspace-wrapper" style={{ padding: '100px 24px', textAlign: 'center' }}>
         <h2 style={{ color: 'var(--accent-danger)' }}>Impossibile accedere alla pagina selezionata</h2>
@@ -356,8 +342,8 @@ if(!ESERCITAZIONE_CONSEGNATA){
 
       {/* NAVBAR DI TESTA */}
       <header className="navbar">
-        <div class="nav-left">
-          <a href={"../../course_page/?id=" + idCorso} class="back-link">
+        <div className="nav-left">
+          <a href={"../../course_page/?id=" + idCorso} className="back-link">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
@@ -368,7 +354,7 @@ if(!ESERCITAZIONE_CONSEGNATA){
             <span>/</span>
             <span>{nomeMateria}</span>
             <span>/</span>
-            <span className="active">Revisione esercitazione</span>
+            <span className="active">Revisione</span>
           </div>
         </div>
 
@@ -397,7 +383,7 @@ if(!ESERCITAZIONE_CONSEGNATA){
 
 
 
-<div className="banner-success"><span class="material-symbols-outlined">check_circle</span> Revisione esercitazione {formattaData(infoEsercitazione[0]?.["data_ora_inizio"])}</div>
+<div className="banner-success"><span className="material-symbols-outlined">check_circle</span> Revisione {(infoEsercitazione.tipo === "ESAME") ? "simulazione" : "esercitazione"} {formattaData(infoEsercitazione.data_ora_inizio)}</div>
 
 
 

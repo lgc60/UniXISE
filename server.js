@@ -92,7 +92,7 @@ app.use("/api/testcase", testcase_router);
 // ESERCIZI CODICE: esecuzione codice in sandbox
 // =========================================================================
 const exec_router = require('./routes/corsi_workspace/executecode');
-app.use("/api/execute", exec_router);
+app.use("/api/execute", exec_router.router);
 
 
 
@@ -102,6 +102,14 @@ app.use("/api/execute", exec_router);
 // =========================================================================
 const rev_router = require('./routes/corsi_workspace/revisione_esercitazione');
 app.use("/api/revisione_esercitazione", rev_router);
+
+
+
+// =========================================================================
+// ESAMI
+// =========================================================================
+const exam_simulation_router = require('./routes/corsi_workspace/simulazioni_esami');
+app.use("/api/simulazioni_esami", exam_simulation_router);
 
 
 

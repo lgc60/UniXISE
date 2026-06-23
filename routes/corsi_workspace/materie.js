@@ -2,6 +2,12 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db");
 
+const { requireAuth } = require("../middleware/authorization");
+
+
+
+// protezione route sottostanti
+router.use(requireAuth())
 
 
 
@@ -23,11 +29,10 @@ router.get("/:idMateria/:tipoTag/tags", async (req, res) => {
             WHERE tag.id = esercizi_tag.id_tag
             AND esercizi.id = esercizi_tag.id_esercizio
             AND esercizi.tipo = ?
-            AND tag.tipo = ?
             AND tag.id_materia = ?
             GROUP BY tag.id, tag.nome_tag
             `,
-            [tipoTag, tipoTag, idMateria]
+            [tipoTag, idMateria]
         );
         res.json(results);
     } catch (err) {
@@ -87,6 +92,8 @@ router.get("/esercitazioni_lista", async (req, res) => {
     esercitazioni.id,
     esercitazioni.data_ora_inizio,
     esercitazioni.consegnata,
+    esercitazioni.tipo,
+    esercitazioni.data_ora_scadenza_revisione,
     GROUP_CONCAT(DISTINCT tag.nome_tag) AS tags
 FROM esercitazioni
 INNER JOIN utenti
@@ -201,10 +208,38 @@ router.get("/:idMateria", async (req, res) => {
 // =========================================================================
 router.get("/", async (req, res) => {
     try {
-        const [results] = await db.execute(
-            "SELECT materie.id AS id_materia, materie.nome_materia, materie.descrizione, utenti.nome, utenti.cognome FROM materie INNER JOIN utenti ON materie.id_responsabile = utenti.id"
+
+        const [elenco_materie] = await db.execute(
+            `
+            SELECT DISTINCT
+                materie.id,
+                materie.nome_materia,
+                materie.descrizione
+            FROM materie
+            `
         );
-        res.json(results);
+
+        for(let materia of elenco_materie){
+            // seleziona tutti i responsabili della materia
+            const [elenco_responsabili_materia] = await db.execute(
+            `
+            SELECT DISTINCT
+                utenti.id,
+                utenti.nome,
+                utenti.cognome
+            FROM materie, utenti, permessi_ruoli_utenti
+            WHERE utenti.id = permessi_ruoli_utenti.id_utente
+            AND ((materie.id = permessi_ruoli_utenti.id_materia) OR (permessi_ruoli_utenti.id_materia IS NULL AND permessi_ruoli_utenti.id_ruolo = 3))
+            AND materie.id = ?
+            `, [materia.id]
+            );
+
+            materia["elenco_responsabili"] = elenco_responsabili_materia
+        }
+
+
+
+        res.json(elenco_materie);
     } catch (err) {
         res.status(500).json(err);
     }
