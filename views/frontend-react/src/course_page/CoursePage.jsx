@@ -17,29 +17,22 @@ export default function App() {
   const { triggerNotification } = useContext(TriggerNotificationContext);
 
   // Stati della pagina
-  const [idCorso, setIdCorso] = useState(""); // id corso
-  const [materia, setMateria] = useState({ // info materia, responsabili del corso da mostrare nel banner
-    info_materia: {},
-    responsabili_materia: []
-  });
+  const [idCorso, setIdCorso] = useState(null); // id corso
+  const [materia, setMateria] = useState(null) // info materia, responsabili del corso da mostrare nel banner
+
 
   // statistiche corso da mostrare nel banner
-  const [statCorso, setStatCorso] = useState({ // statistiche corso da mostrare nel banner
-    q_tags: 0,
-    q_esercizi_non_esame: 0,
-    q_esercizi_esame: 0
-  })
-
+  const [statCorso, setStatCorso] = useState(null) // statistiche corso da mostrare nel banner
 
   
 
 
-  const [availableTagsExercise, setAvailableTagsExercise] = useState([]); // esercizi pubblici
-  const [availableTagsExam, setAvailableTagsExam] = useState([]); // esercizi esame
+  const [availableTagsExercise, setAvailableTagsExercise] = useState(null); // esercizi pubblici
+  const [availableTagsExam, setAvailableTagsExam] = useState(null); // esercizi esame
 
 
   // stato per mostrare esercitazioni non completate
-  const [esercitazioniLista, setEsercitazioniLista] = useState([])
+  const [esercitazioniLista, setEsercitazioniLista] = useState(null)
 
   //stato per cambio tema
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
@@ -57,6 +50,16 @@ export default function App() {
 
   // stato per controllo se una simulazione oggi è già stato eseguita
   const [esameFatto, setEsameFatto] = useState(false)
+
+
+
+
+
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if(idCorso!==null && materia!==null && statCorso!==null && availableTagsExam!==null && availableTagsExercise!==null && esercitazioniLista!==null) setLoading(false)
+  }, [idCorso, materia, statCorso, availableTagsExam, availableTagsExercise, esercitazioniLista])
 
 
 
@@ -381,7 +384,7 @@ useEffect(() => {
 //#region Recupero lista esercitazioni (consegnate e non)
 useEffect(() => {
 
-  if (!materia.info_materia.id) return;
+  if (!materia?.info_materia?.id) return;
 
   fetch(
     '/api/materie/esercitazioni_lista?idMateria=' + materia.info_materia.id
@@ -391,11 +394,11 @@ useEffect(() => {
       setEsercitazioniLista(data);
     });
 
-}, [materia.info_materia.id]);
+}, [materia?.info_materia?.id]);
 //#endregion
 
 
-
+if (loading) return <Loader />
 
 
   return (
@@ -417,7 +420,7 @@ useEffect(() => {
           </li>
           <li className="menu-item">
             <a href={"classification/?id="+idCorso}>
-              <span class="material-symbols-outlined">workspace_premium</span>
+              <span className="material-symbols-outlined">workspace_premium</span>
               <span>Classifica del corso</span>
             </a>
           </li>
@@ -625,12 +628,12 @@ useEffect(() => {
                   Genera un set di esercizi filtrando gli argomenti che desideri.
                 </p>
                 <button className="btn btn-primary" onClick={handleOpenTagsModal} style={{ width: "100%", padding: "12px" }}>
-                  <span class="material-symbols-outlined">filter_alt</span>
+                  <span className="material-symbols-outlined">filter_alt</span>
                   Esercitazione
                 </button>
 
                 <button className="btn btn-danger" onClick={handleOpenTagsModal_Exam} style={{ width: "100%", padding: "12px" }}>
-                  <span class="material-symbols-outlined">timer</span>
+                  <span className="material-symbols-outlined">timer</span>
                   Simulazione d'esame
                 </button>
               </div>

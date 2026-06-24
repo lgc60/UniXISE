@@ -135,7 +135,7 @@ const { openModal } = useContext(ModalContext);
             </a>
           </li>
             {
-              (user.ruolo === "MANAGER" || user.ruolo === "SUPERUSER") && (
+              (user.ruolo === "SUPERUSER") && (
                 <li className="menu-item">
                 <a href="#">
                   <span className="material-symbols-outlined">admin_panel_settings</span>

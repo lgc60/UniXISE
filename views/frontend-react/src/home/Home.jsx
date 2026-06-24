@@ -48,7 +48,7 @@ export default function App() {
       .catch(err => console.error("Errore nel recupero delle materie:", err));
   }, []);
 
-
+  
 
   // STATO per statistiche utente
 
@@ -92,7 +92,7 @@ export default function App() {
             </a>
           </li>
             {
-              (user.ruolo === "MANAGER" || user.ruolo === "SUPERUSER") && (
+              (user.ruolo === "SUPERUSER") && (
                 <li className="menu-item">
                 <a href="#">
                   <span class="material-symbols-outlined">admin_panel_settings</span>
@@ -185,6 +185,15 @@ export default function App() {
                       Accedi al corso →
                     </a>
                   </div>
+                    {
+                      ((user.ruolo === "MANAGER" && user.corsi.some(corso => corso.id === materia.id)) || user.ruolo === "SUPERUSER") && (
+                        <div className="course-footer">
+                        <a className="btn-course" href={`../admin/course_manage/?id=${materia.id}`}>
+                          <span class="material-symbols-outlined">settings</span> Gestione corso
+                        </a>
+                        </div>
+                      )
+                    }
                 </div>
               ))}
             </div>
