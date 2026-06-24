@@ -166,6 +166,14 @@ body.workspace-body-layout {
 
 .form-row .form-group {
     flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 576px) {
+    .form-row {
+        flex-direction: column;
+        gap: 12px;
+    }
 }
 
 .form-label {
@@ -196,13 +204,15 @@ body.workspace-body-layout {
    ========================================================================== */
 .navbar {
     width: 100%;
-    height: 75px;
+    min-height: 75px;
     background-color: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
-    padding: 0 32px;
+    padding: 12px clamp(16px, 4vw, 32px);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
     position: sticky;
     top: 0;
     z-index: 90;
@@ -212,12 +222,13 @@ body.workspace-body-layout {
 .nav-left, .nav-right {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: clamp(8px, 2vw, 16px);
+    min-width: 0;
 }
 
 .navbar .brand-logo {
-    width: 170px;         
-    height: 60px;          /* Consiglio: alza leggermente a 40px, 20px è davvero minuscolo per un logo con testo */
+    width: clamp(110px, 22vw, 170px);
+    height: clamp(40px, 8vw, 60px);
     color: var(--primary);
     flex-shrink: 0;
     display: block;
@@ -232,8 +243,8 @@ body.workspace-body-layout {
 }
 
 .page-brand-logo {
-    width: 250px;         /* Dai più respiro in larghezza */
-    height: 80px;         /* Riduci l'altezza per renderlo rettangolare */
+    width: clamp(160px, 30vw, 250px);
+    height: clamp(56px, 10vw, 80px);
     color: var(--primary);
     flex-shrink: 0;
     display: block;
@@ -246,11 +257,14 @@ body.workspace-body-layout {
 
 .navbar .brand-name {
     font-weight: 800;
-    font-size: 1.25rem;
+    font-size: clamp(1rem, 3vw, 1.25rem);
     letter-spacing: -0.5px;
     color: var(--text-primary);
     line-height: 1;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 40vw;
 }
 
 .back-link {
@@ -310,10 +324,10 @@ body.workspace-body-layout {
 /* logo */
 
 .sidebar-brand {
-    height: 80px;
-    padding: 50px;
+    height: 5rem;
+    padding: 3.125rem;
     background-image: var(--logo-url);
-    background-size: cover;      /* crop */
+    background-size: 90%;      /* crop */
     background-position: center; /* centra il ritaglio */
     background-repeat: no-repeat;
 }
@@ -375,20 +389,20 @@ body.workspace-body-layout {
     justify-content: center;
     width: 100%;
     flex-grow: 1;
-    padding: 40px 20px;
+    padding: clamp(20px, 6vw, 40px) 20px;
 }
 
 .auth-card {
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 40px;
+    padding: clamp(24px, 6vw, 40px);
     max-width: 480px;
     width: 100%;
     box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: clamp(20px, 4vw, 28px);
 }
 
 .auth-header {
@@ -400,7 +414,7 @@ body.workspace-body-layout {
 }
 
 .auth-title {
-    font-size: 1.6rem;
+    font-size: clamp(1.3rem, 4vw, 1.6rem);
     font-weight: 800;
     letter-spacing: -0.5px;
 }
@@ -449,6 +463,7 @@ body.workspace-body-layout {
     z-index: 200;
     opacity: 0;
     pointer-events: none;
+    padding: 20px;
     transition: opacity var(--transition-speed) ease;
 }
 
@@ -464,7 +479,7 @@ body.workspace-body-layout {
     width: 100%;
     max-width: 30rem;
     max-height: 90%;
-    padding: 32px;
+    padding: clamp(20px, 5vw, 32px);
     box-shadow: var(--shadow-lg);
     transform: scale(0.9);
     transition: transform var(--transition-speed) cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -503,6 +518,7 @@ body.workspace-body-layout {
 .modal-actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -513,12 +529,14 @@ body.workspace-body-layout {
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 24px;
+    padding: clamp(16px, 4vw, 24px);
     box-shadow: var(--shadow-md);
+    overflow-x: auto;
 }
 
 .admin-table {
     width: 100%;
+    min-width: 560px;
     border-collapse: collapse;
 }
 
@@ -604,17 +622,19 @@ body.workspace-body-layout {
         width: 70px;
         align-items: center;
     }
-    .sidebar-brand span, .sidebar-menu span, .sidebar-footer {
+    .sidebar-brand span,
+    .sidebar-menu span:not(.material-symbols-outlined),
+    .sidebar-footer {
         display: none;
     }
     .sidebar-brand {
-        height: 50px;
-        margin-top: 10px;
-        padding: 10px;
-        background-image: url('/src/icon/icon.png');
-        background-size: cover;      /* crop */
-        background-position: center; /* centra il ritaglio */
-        background-repeat: no-repeat;
+        height: 3rem;
+    padding: 1.125rem;
+    margin-top: 1rem;
+    background-image: url('/src/icon/icon.png');
+    background-size: cover;      /* crop */
+    background-position: center; /* centra il ritaglio */
+    background-repeat: no-repeat;
     }
     .sidebar-menu {
         padding: 16px 8px;
@@ -622,6 +642,23 @@ body.workspace-body-layout {
     .menu-item a {
         justify-content: center;
         padding: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sidebar {
+        width: 56px;
+    }
+    .sidebar-brand {
+        height: 40px;
+        padding: 8px;
+    }
+    .menu-item a {
+        padding: 10px;
+    }
+    .menu-item a svg {
+        width: 18px;
+        height: 18px;
     }
 }
 
@@ -685,6 +722,7 @@ body.workspace-body-layout {
     top: calc(100% + 12px);
     right: 0;
     width: 240px;
+    max-width: calc(100vw - 32px);
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
@@ -799,13 +837,15 @@ body.workspace-body-layout {
     position: fixed;
     bottom: 24px;
     right: 24px;
+    left: 24px;
 
     display: flex;
     align-items: flex-start;
     gap: 14px;
 
-    min-width: 360px;
+    width: auto;
     max-width: 500px;
+    margin-left: auto;
 
     padding: 18px 20px;
 
@@ -828,6 +868,15 @@ body.workspace-body-layout {
         transform var(--transition-speed);
 
     z-index: 9999;
+}
+
+@media (max-width: 480px) {
+    .toast-notification {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: none;
+    }
 }
 
 .toast-notification.show {

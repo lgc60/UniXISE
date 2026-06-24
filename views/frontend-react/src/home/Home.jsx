@@ -3,6 +3,7 @@ import ModalContext from "../global_components/modal/ModalContext";
 import TriggerNotificationContext from "../global_components/triggerNotification/TriggerNotificationContext";
 
 import UserProfile, {getUserInfo} from "../global_components/userProfile/UserProfile";
+import Loader from "../global_components/loader/Loader"
 
 
 
@@ -10,6 +11,7 @@ export default function App() {
 
   const { openModal } = useContext(ModalContext);
   const { triggerNotification } = useContext(TriggerNotificationContext);
+
 
 
   // --- STATO PER IL TEMA ---
@@ -28,7 +30,7 @@ export default function App() {
 
 
   // stato utente
-  const [user, setUser] = useState({})
+  const [user, setUser] = useState(null)
 
   useEffect(() => {
         getUserInfo().then(user => setUser(user));
@@ -37,7 +39,7 @@ export default function App() {
 
 
   // --- STATO PER I CORSI (MATERIE) ---
-  const [materie, setMaterie] = useState([]);
+  const [materie, setMaterie] = useState(null);
 
   useEffect(() => {
     fetch("/api/materie")
@@ -45,6 +47,29 @@ export default function App() {
       .then(data => setMaterie(data))
       .catch(err => console.error("Errore nel recupero delle materie:", err));
   }, []);
+
+
+
+  // STATO per statistiche utente
+
+  const [statUtente, setStatUtente] = useState(null)
+
+  useEffect(() => {
+    fetch("/api/utenti/stat_utente")
+      .then(response => response.json())
+      .then(data => setStatUtente(data))
+      .catch(err => console.error("Errore nel recupero delle statistiche utente:", err));
+  }, []);
+
+
+
+    const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if(user && materie && statUtente) setLoading(false)
+  }, [user, materie, statUtente])
+
+    if (loading) return <Loader />
 
 
 
@@ -56,12 +81,20 @@ export default function App() {
         <ul className="sidebar-menu">
           <li className="menu-item active">
             <a href="#">
-              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-              </svg>
+              <span class="material-symbols-outlined">home</span>
               <span>Corsi</span>
             </a>
           </li>
+            {
+              (user.ruolo === "MANAGER" || user.ruolo === "SUPERUSER") && (
+                <li className="menu-item">
+                <a href="#">
+                  <span class="material-symbols-outlined">admin_panel_settings</span>
+                  <span>Amministrazione</span>
+                </a>
+                </li>
+              )
+            }
         </ul>
         
       </aside>
@@ -102,15 +135,15 @@ export default function App() {
             </div>
             <div className="stats-badge-container">
               <div className="stat-badge">
-                <span className="stat-number">_NUM_</span>
+                <span className="stat-number">{statUtente.numero_esercitazioni}</span>
                 <span className="stat-label">Esercitazioni</span>
               </div>
               <div className="stat-badge">
-                <span className="stat-number">_NUM_</span>
+                <span className="stat-number">{statUtente.numero_simulazioni}</span>
                 <span className="stat-label">Simulazioni</span>
               </div>
               <div className="stat-badge">
-                <span className="stat-number">_NUM_</span>
+                <span className="stat-number">{statUtente?.punti?.saldo ?? 0}</span>
                 <span className="stat-label">Punti</span>
               </div>
             </div>

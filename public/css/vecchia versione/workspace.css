@@ -1,0 +1,674 @@
+/* --- STILI SPECIFICI PER L'AMBIENTE DI ESERCIZIO (IDE) --- */
+
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap');
+
+:root {
+    --testcase-bg-code: #1e1e1e;
+
+    /* === VARIABILI BANNER (TEMA SCURO) === */
+    /* Sfondo verde trasparente usando il tuo accent-success (10b981 in RGBA è 16, 185, 129) */
+    --banner-success-bg: rgba(16, 185, 129, 0.15);
+    /* Verde brillante/pastello per massima leggibilità sul nero */
+    --banner-success-text: #34d399; 
+    /* Bordino sottile per dare stacco sullo sfondo scuro */
+    --banner-success-border: rgba(16, 185, 129, 0.3);
+
+
+    /* === NUOVE VARIABILI WORKSPACE (TEMA SCURO - DEFAULT) === */
+    /* Correct (Success) */
+    --ws-correct-bg: rgba(16, 185, 129, 0.15);
+    --ws-correct-text: #34d399;
+    --ws-correct-border: rgba(16, 185, 129, 0.25);
+
+    /* Partially Correct (Warning) */
+    --ws-pcorrect-bg: rgba(245, 158, 11, 0.12);
+    --ws-pcorrect-text: #fbbf24;
+    --ws-pcorrect-border: rgba(245, 158, 11, 0.25);
+
+    /* Uncorrect (Danger) */
+    --ws-uncorrect-bg: rgba(239, 68, 68, 0.12);
+    --ws-uncorrect-text: #f87171;
+    --ws-uncorrect-border: rgba(239, 68, 68, 0.25);
+
+    /* Non valutabile (grigio) */
+    --ws-neutral-bg: rgba(255, 255, 255, 0.05); 
+    --ws-neutral-text: var(--text-primary);       /* Bianco f8fafc */
+    --ws-neutral-border: var(--border-color);     /* Grigio/bluastro 1e293b */
+
+    /* timer */
+    --timer-danger-bg: #7d0000;
+    --timer-danger-text: #ffffff;
+}
+
+[data-theme="light"] {
+    --testcase-bg-code: #fcfcfc;
+
+
+    /* === VARIABILI BANNER (TEMA CHIARO) === */
+    /* Sfondo verde molto tenue */
+    --banner-success-bg: rgba(16, 185, 129, 0.1);
+    /* Verde foresta scuro per contrasto AAA su sfondo bianco/grigio */
+    --banner-success-text: #064e3b;
+    /* Nel tema chiaro il bordo può essere trasparente perché lo sfondo fa già contrasto */
+    --banner-success-border: transparent;
+
+
+    /* === NUOVE VARIABILI WORKSPACE (TEMA CHIARO) === */
+    /* Correct (Success) */
+    --ws-correct-bg: rgba(16, 185, 129, 0.08);
+    --ws-correct-text: #064e3b;
+    --ws-correct-border: transparent;
+
+    /* Partially Correct (Warning) */
+    --ws-pcorrect-bg: rgba(245, 158, 11, 0.08);
+    --ws-pcorrect-text: #78350f;
+    --ws-pcorrect-border: transparent;
+
+    /* Uncorrect (Danger) */
+    --ws-uncorrect-bg: rgba(239, 68, 68, 0.08);
+    --ws-uncorrect-text: #7f1d1d;
+    --ws-uncorrect-border: transparent;
+
+    /* Non valutabile (grigio) */
+    --ws-neutral-bg: rgba(15, 23, 42, 0.05);
+    --ws-neutral-text: var(--text-primary);       /* Scuro 0f172a */
+    --ws-neutral-border: var(--border-color);     /* Grigio e2e8f0 */
+
+
+    /* timer */
+    --timer-danger-bg: #ff8282;
+    --timer-danger-text: #323232;
+}
+
+
+
+
+/* --- CONTENITORE PRINCIPALE CON LOOK FLUTTUANTE --- */
+.workspace-wrapper {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* --- SELETTORE MULTI-ESERCIZIO (TABS FLUTTUANTI) --- */
+.exercise-selector-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 20px;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.exercise-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.exercise-tab-btn {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-main);
+}
+
+.exercise-tab-btn:hover {
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.exercise-tab-btn.active {
+    background-color: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* Badge di stato colorati per ogni esercizio */
+.tab-badge {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.tab-badge.unstarted { 
+    background-color: var(--text-muted); 
+}
+.tab-badge.unsuccess { 
+    background-color: var(--accent-danger); 
+}
+.tab-badge.pending { 
+    background-color: var(--accent-warning); 
+}
+.tab-badge.success { 
+    background-color: var(--accent-success); 
+}
+
+/* Navigazione Rapida (Precedente / Successivo) */
+.quick-navigation {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-nav-arrow {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-main);
+    transition: all var(--transition-speed) ease;
+}
+
+.btn-nav-arrow:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.btn-nav-arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* --- SCHEDA FLUTTUANTE: TESTO DELL'ESERCIZIO --- */
+.card-text-exercise {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-md);
+}
+
+.exercise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.exercise-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    display: block;
+    width: 100%;
+}
+
+.exercise-tags {
+    display: flex;
+    gap: 8px;
+}
+
+.exercise-tag {
+    background-color: var(--primary-light);
+    color: var(--primary);
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.exercise-description {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+
+.exercise-description p {
+    margin-bottom: 12px;
+}
+
+.exercise-description code {
+    font-family: var(--font-mono);
+    background-color: var(--bg-primary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: var(--secondary);
+    border: 1px solid var(--border-color);
+}
+
+.exercise-description strong {
+    color: var(--text-primary);
+}
+
+/* Formule LaTeX caricate con MathJax */
+.mjx-chtml {
+    font-size: 105% !important;
+    color: var(--text-primary);
+}
+
+/* --- BLOCCO INTERFACCIA: COLONNE SPLIT --- */
+.workspace-row {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+    min-height: 580px;
+}
+
+/* Colonna Sinistra: Editor */
+.editor-container-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.editor-header {
+    height: 50px;
+    background-color: var(--bg-primary);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    gap: 8px;
+}
+
+.editor-header svg {
+    color: var(--primary);
+}
+
+.editor-body {
+    flex-grow: 1;
+    height: 460px;
+    width: 100%;
+}
+
+.editor-controls {
+    height: 65px;
+    background-color: var(--bg-primary);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+}
+
+.btn-run {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    border: none;
+    padding: 11px 24px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.1s ease, filter var(--transition-speed);
+}
+
+.btn-run:hover {
+    filter: brightness(1.1);
+}
+
+.btn-run:active {
+    transform: scale(0.97);
+}
+
+/* Colonna Destra: Feedback (Tab Risultati e Test case) */
+.feedback-container-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.tabs-nav {
+    display: flex;
+    background-color: var(--bg-primary);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 16px;
+    height: 50px;
+    align-items: flex-end;
+}
+
+.tab-button {
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+}
+
+.tab-button:hover {
+    color: var(--text-primary);
+}
+
+.tab-button.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.tabs-content {
+    padding: 24px;
+    flex-grow: 1;
+    overflow-y: auto;
+    height: 515px;
+}
+
+/* Console Output */
+.console-output {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    padding: 20px;
+    height: 100%;
+    overflow-y: auto;
+    color: #10b981;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.console-output.error {
+    color: var(--accent-danger);
+}
+
+.console-output.empty {
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-style: italic;
+}
+
+/* Lista Test Cases */
+.testcase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.testcase-item {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 4px solid var(--text-muted);
+}
+
+.testcase-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.testcase-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.testcase-desc {
+    font-family: 'Fira Code', 'Courier New', Courier, monospace;
+    font-size: 0.85rem; /* Leggermente aumentato per migliorare la leggibilità del monospace */
+    color: var(--text-code, #e06c75); /* Un colore che spicchi, o mantieni var(--text-muted) */
+    background-color: var(--testcase-bg-code, #1e1e1e); /* Sfondo scuro stile IDE (o chiaro, a seconda del tema) */
+    padding: 0.2rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-code, #333);
+    display: inline-block; /* O 'block' se vuoi che occupi l'intera riga */
+    white-space: pre-wrap; /* Mantiene gli spazi vuoti e va a capo automaticamente */
+}
+
+.testcase-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.status-untested {
+    color: var(--text-muted);
+}
+
+.status-passed {
+    color: var(--accent-success);
+}
+
+.status-failed {
+    color: var(--accent-danger);
+}
+
+/* --- RESPONSIVITÀ ROW --- */
+@media (max-width: 1024px) {
+    .workspace-row {
+        flex-direction: column;
+        min-height: auto;
+    }
+    .editor-container-card, .feedback-container-card {
+        width: 100%;
+    }
+    .tabs-content {
+        height: 400px;
+    }
+}
+
+/* --- ESTENSIONI PER QUIZ & DOMANDE A RISPOSTA MULTIPLA/COMPLETAMENTO --- */
+.quiz-panel-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin-bottom: 16px;
+    color: var(--text-primary);
+}
+.quiz-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+}
+.quiz-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: all var(--transition-speed) ease;
+}
+.quiz-option:hover {
+    border-color: var(--primary);
+}
+.quiz-option.selected {
+    border-color: var(--primary);
+    background-color: var(--primary-light);
+}
+.quiz-input-choice {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+.quiz-option-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.quiz-fill-input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color var(--transition-speed);
+}
+.quiz-fill-input:focus {
+    border-color: var(--primary);
+}
+.quiz-actions {
+    margin-top: auto;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
+}
+
+.quiz-completion-input {
+                display: inline-block;
+                width: 200px;
+                margin: 0 8px;
+                padding: 6px 12px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background-color: var(--bg-secondary);
+                color: var(--text-primary);
+                font-size: 15px;
+                vertical-align: middle;
+                outline: none;
+}
+
+
+.quiz-select-input {
+    display: inline-block;
+    width: auto;
+    min-width: 180px;
+    margin: 0 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    vertical-align: middle;
+    cursor: pointer;
+    outline: none;
+}
+
+
+/* BANNER REVISIONE */
+.banner-success {
+    margin: 2rem;
+    max-width: 90%;
+    border-radius: .25rem;
+    padding: .875rem .625rem; /* Sintassi contratta (sopra/sotto - destra/sinistra) */
+    
+    /* Applicazione delle variabili dinamiche */
+    background-color: var(--banner-success-bg);
+    color: var(--banner-success-text);
+    border: 1px solid var(--banner-success-border);
+    
+    /* Sfrutta la transizione globale che hai definito in :root */
+    transition: background-color var(--transition-speed) ease, 
+                color var(--transition-speed) ease, 
+                border-color var(--transition-speed) ease;
+}
+
+
+
+
+
+/* BANNER PUNTEGGI REVISIONE */
+
+.workspace-correct-bn, 
+.workspace-pcorrect-bn, 
+.workspace-uncorrect-bn,
+.workspace-neutral-bn {
+    margin: 0.75rem 0;
+    max-width: 100%;
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;     
+    font-size: 0.875rem;         
+    line-height: 1.25rem;
+    border: 1px solid transparent;
+    
+    transition: background-color var(--transition-speed) ease, 
+                color var(--transition-speed) ease, 
+                border-color var(--transition-speed) ease;
+}
+
+/* 1. Stile Success (Corretta) */
+.workspace-correct-bn {
+    background-color: var(--ws-correct-bg);
+    color: var(--ws-correct-text);
+    border-color: var(--ws-correct-border);
+}
+
+/* 2. Stile Giallo Warning (Parzialmente Corretta) */
+.workspace-pcorrect-bn {
+    background-color: var(--ws-pcorrect-bg);
+    color: var(--ws-pcorrect-text);
+    border-color: var(--ws-pcorrect-border);
+}
+
+/* 3. Stile Danger (Non Corretta) */
+.workspace-uncorrect-bn {
+    background-color: var(--ws-uncorrect-bg);
+    color: var(--ws-uncorrect-text);
+    border-color: var(--ws-uncorrect-border);
+}
+
+
+
+.timer {
+    padding: .5rem; 
+    border-color: var(--ws-neutral-border); 
+    border-radius: .4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.timer.timer-danger {color: var(--timer-danger-text); background-color: var(--timer-danger-bg);}

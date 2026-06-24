@@ -88,7 +88,7 @@
     max-width: 1400px;
     width: 100%;
     margin: 0 auto;
-    padding: 32px 24px;
+    padding: clamp(16px, 4vw, 32px) clamp(12px, 3vw, 24px);
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -197,7 +197,7 @@
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 28px;
+    padding: clamp(18px, 4vw, 28px);
     box-shadow: var(--shadow-md);
 }
 
@@ -226,6 +226,7 @@
 
 .exercise-tags {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -295,7 +296,7 @@
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
-    padding: 0 20px;
+    padding: 0 clamp(12px, 3vw, 20px);
     font-size: 0.85rem;
     font-weight: 700;
     color: var(--text-secondary);
@@ -310,6 +311,7 @@
     flex-grow: 1;
     height: 460px;
     width: 100%;
+    min-height: 280px;
 }
 
 .editor-controls {
@@ -319,7 +321,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    padding: 0 20px;
+    padding: 0 clamp(12px, 3vw, 20px);
 }
 
 .btn-run {
@@ -365,6 +367,12 @@
     padding: 0 16px;
     height: 50px;
     align-items: flex-end;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tabs-nav .tab-button {
+    flex-shrink: 0;
 }
 
 .tab-button {
@@ -392,7 +400,7 @@
 }
 
 .tabs-content {
-    padding: 24px;
+    padding: clamp(14px, 3vw, 24px);
     flex-grow: 1;
     overflow-y: auto;
     height: 515px;
@@ -438,8 +446,10 @@
     border-radius: var(--radius-sm);
     padding: 16px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     border-left: 4px solid var(--text-muted);
 }
 
@@ -497,6 +507,25 @@
     }
     .tabs-content {
         height: 400px;
+    }
+}
+
+@media (max-width: 600px) {
+    .editor-body {
+        height: 320px;
+    }
+    .tabs-content {
+        height: 320px;
+    }
+    .exercise-selector-container {
+        padding: 12px 14px;
+    }
+    .exercise-tabs {
+        flex-wrap: wrap;
+    }
+    .quick-navigation {
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
@@ -568,7 +597,7 @@
 
 .quiz-completion-input {
                 display: inline-block;
-                width: 200px;
+                width: min(200px, 100%);
                 margin: 0 8px;
                 padding: 6px 12px;
                 border-radius: 6px;
@@ -585,6 +614,7 @@
     display: inline-block;
     width: auto;
     min-width: 180px;
+    max-width: 100%;
     margin: 0 8px;
     padding: 6px 10px;
     border-radius: 6px;
@@ -599,7 +629,7 @@
 
 /* BANNER REVISIONE */
 .banner-success {
-    margin: 2rem;
+    margin: clamp(0.75rem, 3vw, 2rem);
     max-width: 90%;
     border-radius: .25rem;
     padding: .875rem .625rem; /* Sintassi contratta (sopra/sotto - destra/sinistra) */

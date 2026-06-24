@@ -24,7 +24,7 @@ export default function UserProfile() {
             }
         );
 
-        window.location = "/login";
+        window.location = "../login_page/";
 
     };
 
@@ -81,7 +81,7 @@ export default function UserProfile() {
                         <button
                             onClick={() =>
                                 window.location =
-                                "/account"
+                                "../manage_account/"
                             }
                         >
                             Gestisci account

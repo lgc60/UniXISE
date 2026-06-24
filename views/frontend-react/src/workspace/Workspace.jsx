@@ -17,6 +17,8 @@ import TriggerNotificationContext from "../global_components/triggerNotification
 
 import UserProfile from "../global_components/userProfile/UserProfile.jsx";
 
+import Loader from "../global_components/loader/Loader"
+
 
 /**
  * COMPONENTE MASTER / ENTRY POINT: App (WorkspacePage)
@@ -578,11 +580,7 @@ const handleRunCode = async () => {
   }
 
   if (loading) {
-    return (
-      <div className="workspace-wrapper" style={{ padding: '100px 24px', textAlign: 'center' }}>
-        <div className="console-output empty">Caricamento dell'esercitazione in corso...</div>
-      </div>
-    );
+    return <Loader />
   }
 
 

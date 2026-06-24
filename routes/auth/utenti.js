@@ -226,6 +226,93 @@ router.get("/me", async (req, res) => {
 
 
 
+// GET STATISTICHE UTENTE (NUMERO ESERCITAZIONI, SIMULAZIONI E PUNTI)
+
+router.get("/stat_utente", async (req, res) => {
+    try {
+        // 1. Controllo se l'utente ha una sessione attiva
+        if (!req.session.user) {
+            return res.status(401).json({
+                authenticated: false
+            });
+        }
+
+        const idUtente = req.session.user.id;
+
+        // NUMERO ESERCITAZIONI
+        const [numero_esercitazioni] = await db.query(
+            `
+            SELECT COUNT(esercitazioni.id) AS numero_esercitazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESERCITAZIONE"
+            `,
+            [idUtente]
+        );
+
+
+        // NUMERO SIMULAZIONI
+        const [numero_simulazioni] = await db.query(
+            `
+            SELECT COUNT(esercitazioni.id) AS numero_simulazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESAME"
+            `,
+            [idUtente]
+        );
+
+
+        //#region SALDO PUNTI
+
+        // 1. Recuperiamo tutto lo storico delle operazioni per l'utente specifico
+const [storico] = await db.query(
+    `
+    SELECT id, tipo, denominazione_evento, punti, data_ora_operazione 
+    FROM storico_punti 
+    WHERE id_utente = ?
+    ORDER BY data_ora_operazione DESC
+    `,
+    [idUtente]
+);
+
+// 2. Recuperiamo il saldo calcolando la differenza tra AGGIUNTA e RIMOZIONE direttamente dal DB
+const [[{ saldo }]] = await db.query(
+    `
+    SELECT SUM(
+        CASE 
+            WHEN tipo = 'AGGIUNTA' THEN punti 
+            WHEN tipo = 'RIMOZIONE' THEN -punti 
+            ELSE 0 
+        END
+    ) AS saldo 
+    FROM storico_punti 
+    WHERE id_utente = ?
+    `,
+    [idUtente]
+);
+
+// 3. Componiamo l'oggetto finale richiesto (gestendo il caso in cui il saldo sia NULL se non ci sono record)
+const risultato_punti = {
+    saldo: saldo || 0,
+    storico: storico
+};
+
+        //#endregion
+
+        
+
+        
+        res.json({
+                numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
+                numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
+                punti: risultato_punti
+        });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json(err);
+    }
+});
+
+
+
+
+
 // get utenti
 
 router.get("/", async (req, res) => {

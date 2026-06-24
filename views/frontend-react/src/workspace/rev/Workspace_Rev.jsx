@@ -16,6 +16,9 @@ import TriggerNotificationContext from "../../global_components/triggerNotificat
 
 import UserProfile from "../../global_components/userProfile/UserProfile.jsx";
 
+
+import Loader from "../../global_components/loader/Loader"
+
 /**
  * COMPONENTE MASTER / ENTRY POINT: App (Rev_WorkspacePage)
  */
@@ -265,11 +268,7 @@ useEffect(() => {
 
 
   if (loading || exercises.length === 0) {
-  return (
-    <div style={{ padding: '100px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-      <h3>Caricamento dell'esercitazione in corso...</h3>
-    </div>
-  );
+  return <Loader />
 }
 
 

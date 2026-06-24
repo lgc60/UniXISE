@@ -4,6 +4,7 @@ import TriggerNotificationContext from "../global_components/triggerNotification
 import ModalTagsContent from "./components/ModalTagsContent";
 
 import UserProfile from "../global_components/userProfile/UserProfile";
+import Loader from "../global_components/loader/Loader"
 
 import { Helmet } from 'react-helmet-async'
 
@@ -22,11 +23,14 @@ export default function App() {
     responsabili_materia: []
   });
 
+  // statistiche corso da mostrare nel banner
   const [statCorso, setStatCorso] = useState({ // statistiche corso da mostrare nel banner
     q_tags: 0,
     q_esercizi_non_esame: 0,
     q_esercizi_esame: 0
   })
+
+
   
 
 
@@ -413,10 +417,8 @@ useEffect(() => {
           </li>
           <li className="menu-item">
             <a href="#">
-              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-              <span>I miei esami</span>
+              <span class="material-symbols-outlined">workspace_premium</span>
+              <span>Classifica del corso</span>
             </a>
           </li>
         </ul>
