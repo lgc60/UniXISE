@@ -31,6 +31,13 @@ const db = require("./conn/db");
 
 
 
+//#region HOME
+
+const home_router = require("./routes/home/home");
+app.use("/api/home", home_router);
+
+//#endregion
+
 
 //#region COURSE PAGE
 
