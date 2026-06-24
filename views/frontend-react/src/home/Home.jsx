@@ -85,6 +85,12 @@ export default function App() {
               <span>Corsi</span>
             </a>
           </li>
+          <li className="menu-item">
+            <a href="#">
+              <span class="material-symbols-outlined">trophy</span>
+              <span>Classifica generale</span>
+            </a>
+          </li>
             {
               (user.ruolo === "MANAGER" || user.ruolo === "SUPERUSER") && (
                 <li className="menu-item">
