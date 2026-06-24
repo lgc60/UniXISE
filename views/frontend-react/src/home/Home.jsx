@@ -86,7 +86,7 @@ export default function App() {
             </a>
           </li>
           <li className="menu-item">
-            <a href="#">
+            <a href="classification/">
               <span class="material-symbols-outlined">trophy</span>
               <span>Classifica generale</span>
             </a>

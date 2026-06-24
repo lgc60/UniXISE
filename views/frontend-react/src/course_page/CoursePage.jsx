@@ -416,7 +416,7 @@ useEffect(() => {
             </a>
           </li>
           <li className="menu-item">
-            <a href="#">
+            <a href={"classification/?id="+idCorso}>
               <span class="material-symbols-outlined">workspace_premium</span>
               <span>Classifica del corso</span>
             </a>

@@ -90,7 +90,7 @@ const closeModal = () => {
             <div className="modal-card" style={{maxWidth: modal.max_width}}>
 
                 <div className="modal-header">
-                    <div className={modal.style === "warning" && "modal-warning-icon"}>
+                    <div className={modal.style === "warning" ? "modal-warning-icon" : ""}>
                         {modalIcon}   
                     </div>
 
