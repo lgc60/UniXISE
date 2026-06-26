@@ -173,6 +173,7 @@ router.get("/esercitazioni_lista", async (req, res) => {
     esercitazioni.data_ora_inizio,
     esercitazioni.consegnata,
     esercitazioni.tipo,
+    esercitazioni.data_ora_scadenza,
     esercitazioni.data_ora_scadenza_revisione,
     GROUP_CONCAT(DISTINCT tag.nome_tag) AS tags
 FROM esercitazioni

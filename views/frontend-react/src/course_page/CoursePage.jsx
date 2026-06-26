@@ -279,7 +279,7 @@ useEffect(() => {
           );
           return;
         }
-        //handleGenerate(currentMap, "PUBBLICO");
+        handleGenerate(currentMap, "PUBBLICO");
       },
       max_width: "80%"
     });
@@ -570,6 +570,7 @@ if (loading) return <Loader />
                   ((esercitazioniLista.filter(item => item.tipo==="ESAME").length === 0)) ? (<p>Nessuna simulazione disponibile. Eseguine una ora.</p>) :
 
                     esercitazioniLista.map((item, index) => {
+                      
                       // Verifichiamo se la scadenza è passata (se il valore esiste)
                  const scadenzaPassata = item.data_ora_scadenza_revisione 
                       ? new Date(item.data_ora_scadenza_revisione) < new Date() 
@@ -588,7 +589,12 @@ if (loading) return <Loader />
                       <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "6px" }}>Simulazione {formattaData(item.data_ora_inizio)}</h3>
                       <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
 
-                        {(item.consegnata === 0) && "Scadenza della prova <strong>" + formattaData(item.data_ora_scadenza) +"</strong> • "}Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
+                        {item.consegnata === 0 && (
+  <>
+    Scadenza della prova <b>{formattaData(item.data_ora_scadenza)}</b> •{" "}
+  </>
+)}
+Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
                         </p>
                     </div>
                   </div>

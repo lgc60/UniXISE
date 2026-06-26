@@ -143,6 +143,7 @@ useEffect(() => {
 
     const initialAnswers = {};
 
+
     const parsedExercises =
       data.map(ex => {
 

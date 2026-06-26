@@ -79,7 +79,10 @@ useEffect(() => {
 <div className="editor-controls">
   {
             // se la revisione non è attivata, attiva il bottone per esecuzione codice
-            (!rev) && (<button className="btn-run" onClick={onRunCode}>
+            (!rev) && (<button className="btn-run" onClick={() => {
+              setActiveTab('console');
+              onRunCode();
+              }}>
             <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
               <path d="M8 5v14l11-7z" />
             </svg>

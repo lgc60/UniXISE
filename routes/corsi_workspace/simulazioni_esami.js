@@ -80,7 +80,7 @@ if (esamiOggi.length > 0) {
                 INNER JOIN esercizi_tag
                     ON esercizi.id = esercizi_tag.id_esercizio
                 WHERE esercizi_tag.id_tag = ?
-                AND esercizi.tipo = "PUBBLICO"
+                AND esercizi.tipo = "ESAME"
                 ORDER BY RAND()
                 LIMIT ?
                 `,
