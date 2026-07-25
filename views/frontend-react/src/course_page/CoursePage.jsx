@@ -271,7 +271,7 @@ useEffect(() => {
             "warning"
           );
           return;
-        } else if (totalEsercizi >= materia.info_materia.max_esercizi_esercitazione) {
+        } else if (totalEsercizi > materia.info_materia.max_esercizi_esercitazione) {
           triggerNotification(
             "Troppi esercizi",
             "Devi scegliere massimo " + materia.info_materia.max_esercizi_esercitazione + " esercizi per continuare.",
@@ -323,7 +323,7 @@ useEffect(() => {
             "warning"
           );
           return;
-        } else if (totalEsercizi >= materia.info_materia.max_esercizi_esame) {
+        } else if (totalEsercizi > materia.info_materia.max_esercizi_esame) {
           triggerNotification(
             "Troppi esercizi",
             "Devi scegliere massimo " + materia.info_materia.max_esercizi_esame + " esercizi per continuare.",

@@ -909,3 +909,12 @@ tr.myplace {
 }
 
 .material-symbols-outlined{vertical-align: middle;}
+
+
+
+
+pre {
+  white-space: pre-wrap;       /* Mantiene gli spazi/a capo ma va a capo se necessario */
+  overflow-wrap: break-word;   /* Spezza le stringhe/variabili molto lunghe se superano il margine */
+  max-width: 100%;             /* Impedisce di superare il contenitore */
+}
