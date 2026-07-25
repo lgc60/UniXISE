@@ -274,11 +274,7 @@ useEffect(() => {
 
 // mostra la pagina solo se l'esercitazione è stata consegnata
 if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0 && infoEsercitazione.constructor === Object)){
-    return (
-      <div className="workspace-wrapper" style={{ padding: '100px 24px', textAlign: 'center' }}>
-        <h2 style={{ color: 'var(--accent-danger)' }}>Impossibile accedere alla pagina selezionata</h2>
-      </div>
-    );
+    window.location.href = '/src/error_page/index.html';
   }
 
 
