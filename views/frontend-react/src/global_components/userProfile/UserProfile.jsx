@@ -81,7 +81,7 @@ export default function UserProfile() {
                         <button
                             onClick={() =>
                                 window.location =
-                                "../manage_account/"
+                                "/src/user_manage/"
                             }
                         >
                             Gestisci account
