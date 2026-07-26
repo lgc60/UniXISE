@@ -243,7 +243,7 @@ const { openModal } = useContext(ModalContext);
                                       )
                                   .map((item, index) => (
                                     <tr className={(item.id_utente === user.id) ? "myplace" : ""} key={index}>
-                                    <td>{index+1}</td>
+                                    <td>{item.posizione_classifica}</td>
                                     <td>{item.nome}</td>
                                     <td>{item.numero_esercitazioni}</td>
                                     <td>{item.numero_simulazioni}</td>

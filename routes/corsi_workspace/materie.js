@@ -11,82 +11,89 @@ router.use(requireAuth())
 
 
 
-// GET STATISTICHE GENERALI UTENTI (NUMERO ESERCITAZIONI, SIMULAZIONI E PUNTI)
+// GET STATISTICHE UTENTI PER MATERIA (ORDINATE PER SALDO PUNTI CON POSIZIONE IN CLASSIFICA)
 
 router.get("/stats/:idMateria", async (req, res) => {
     try {
-    const idMateria = req.params.idMateria;
+        const idMateria = req.params.idMateria;
 
-    // 1. Prendiamo solo gli utenti che hanno registrato attività (esercitazioni o punti) in QUESTA materia
-    const [listaUtenti] = await db.query(`
-        SELECT DISTINCT utenti.id, utenti.nome 
-        FROM utenti
-        WHERE utenti.id IN (
-            SELECT id_utente FROM esercitazioni WHERE id_materia = ?
-        ) OR utenti.id IN (
-            SELECT id_utente FROM storico_punti WHERE id_materia = ?
-        )
-    `, [idMateria, idMateria]);
+        // 1. Prendiamo gli utenti con attività (esercitazioni o punti) in questa materia
+        const [listaUtenti] = await db.query(`
+            SELECT DISTINCT utenti.id, utenti.nome 
+            FROM utenti
+            WHERE utenti.id IN (
+                SELECT id_utente FROM esercitazioni WHERE id_materia = ?
+            ) OR utenti.id IN (
+                SELECT id_utente FROM storico_punti WHERE id_materia = ?
+            )
+        `, [idMateria, idMateria]);
 
-    // 2. Contiamo le esercitazioni per ogni utente filtrate per materia
-    const [conteggioEsercitazioni] = await db.query(`
-        SELECT utenti.id AS id_utente, esercitazioni.tipo, COUNT(esercitazioni.id) AS quantita
-        FROM utenti, esercitazioni
-        WHERE utenti.id = esercitazioni.id_utente 
-          AND esercitazioni.id_materia = ?
-        GROUP BY utenti.id, esercitazioni.tipo
-    `, [idMateria]);
+        // 2. Contiamo le esercitazioni per utente filtrate per materia
+        const [conteggioEsercitazioni] = await db.query(`
+            SELECT id_utente, tipo, COUNT(id) AS quantita
+            FROM esercitazioni
+            WHERE id_materia = ?
+            GROUP BY id_utente, tipo
+        `, [idMateria]);
 
-    // 3. Prendiamo lo storico punti di tutti gli utenti filtrato per materia
-    const [tuttiIStorici] = await db.query(`
-        SELECT storico_punti.id, storico_punti.id_utente, storico_punti.tipo, 
-               storico_punti.denominazione_evento, storico_punti.punti, storico_punti.data_ora_operazione 
-        FROM utenti, storico_punti
-        WHERE utenti.id = storico_punti.id_utente 
-          AND storico_punti.id_materia = ?
-        ORDER BY storico_punti.data_ora_operazione DESC
-    `, [idMateria]);
+        // 3. Storico punti per utente filtrato per materia
+        const [tuttiIStorici] = await db.query(`
+            SELECT id, id_utente, tipo, 
+                   denominazione_evento, punti, data_ora_operazione 
+            FROM storico_punti
+            WHERE id_materia = ?
+            ORDER BY data_ora_operazione DESC
+        `, [idMateria]);
 
-    // 4. Uniamo i dati in JavaScript per mappare la risposta finale
-    const rispostaFinale = listaUtenti.map(utente => {
-        
-        // Cerca i conteggi di questo utente nella query delle esercitazioni
-        const esercitazioniUtente = conteggioEsercitazioni.filter(e => e.id_utente === utente.id);
-        
-        const esameRow = esercitazioniUtente.find(e => e.tipo === 'ESAME');
-        const esercitazioneRow = esercitazioniUtente.find(e => e.tipo === 'ESERCITAZIONE');
-        
-        const numero_simulazioni = esameRow ? esameRow.quantita : 0;
-        const numero_esercitazioni = esercitazioneRow ? esercitazioneRow.quantita : 0;
+        // 4. Mappiamo i dati e calcoliamo i saldi
+        const utentiElaborati = listaUtenti.map(utente => {
+            
+            // Cerca i conteggi dell'utente per la materia
+            const esercitazioniUtente = conteggioEsercitazioni.filter(e => e.id_utente === utente.id);
+            
+            const esameRow = esercitazioniUtente.find(e => e.tipo === 'ESAME');
+            const esercitazioneRow = esercitazioniUtente.find(e => e.tipo === 'ESERCITAZIONE');
+            
+            const numero_simulazioni = esameRow ? Number(esameRow.quantita) : 0;
+            const numero_esercitazioni = esercitazioneRow ? Number(esercitazioneRow.quantita) : 0;
 
-        const storicoUtente = tuttiIStorici.filter(log => log.id_utente === utente.id);
+            const storicoUtente = tuttiIStorici.filter(log => log.id_utente === utente.id);
 
-        // Calcoliamo il saldo specifico per questa materia
-        const saldoCalcolato = storicoUtente.reduce((acc, log) => {
-            if (log.tipo === 'AGGIUNTA') return acc + log.punti;
-            if (log.tipo === 'RIMOZIONE') return acc - log.punti;
-            return acc;
-        }, 0);
+            // Calcolo del saldo punti per la materia
+            const saldoCalcolato = storicoUtente.reduce((acc, log) => {
+                const puntiNum = Number(log.punti) || 0;
+                if (log.tipo === 'AGGIUNTA') return acc + puntiNum;
+                if (log.tipo === 'RIMOZIONE') return acc - puntiNum;
+                return acc;
+            }, 0);
 
-        return {
-            id_utente: utente.id,
-            nome: utente.nome,
-            numero_esercitazioni: numero_esercitazioni,
-            numero_simulazioni: numero_simulazioni,
-            punti: {
-                saldo: saldoCalcolato,
-                storico: storicoUtente
-            }
-        };
-    });
+            return {
+                id_utente: utente.id,
+                nome: utente.nome,
+                numero_esercitazioni: numero_esercitazioni,
+                numero_simulazioni: numero_simulazioni,
+                punti: {
+                    saldo: saldoCalcolato,
+                    storico: storicoUtente
+                }
+            };
+        });
 
-    // Invia la risposta finale al frontend
-    res.json(rispostaFinale);
+        // 5. Ordiniamo per saldo decrescente
+        utentiElaborati.sort((a, b) => b.punti.saldo - a.punti.saldo);
 
-} catch (error) {
-    console.error("Errore nel recupero delle statistiche per materia:", error);
-    res.status(500).json({ error: "Errore interno del server" });
-}
+        // 6. Aggiungiamo la posizione in classifica (1, 2, 3...)
+        const rispostaFinale = utentiElaborati.map((utente, index) => ({
+            posizione_classifica: index + 1,
+            ...utente
+        }));
+
+        res.json(rispostaFinale);
+
+    } catch (error) {
+        console.error("Errore nel recupero delle statistiche per materia:", error);
+        res.status(500).json({ error: "Errore interno del server" });
+    }
 });
 
 

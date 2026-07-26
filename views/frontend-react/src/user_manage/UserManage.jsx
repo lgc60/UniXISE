@@ -79,6 +79,7 @@ export default function App() {
       .then(r => r.json())
       .then(data => setStatUtente(data))
       .catch(err => console.error(err));
+
   }, []);
 
   // --- FORM modifica profilo ---
@@ -276,7 +277,7 @@ export default function App() {
               padding: "14px 24px", textAlign: "center", flexShrink: 0,
             }}>
               <span style={{ fontSize: "clamp(1.4rem, 3vw, 1.8rem)", fontWeight: 800, display: "block" }}>
-                {statUtente?.punti?.totale ?? 0}
+                {statUtente?.punti?.saldo ?? 0}
               </span>
               <span style={{ fontSize: ".7rem", textTransform: "uppercase", letterSpacing: ".5px", opacity: .8 }}>
                 Punti totali
@@ -293,21 +294,21 @@ export default function App() {
             <div className="admin-grid">
 
               <div className="admin-stat-card">
-                <div className="admin-stat-label">Esercitazioni completate</div>
-                <div className="admin-stat-value">{statUtente?.esercitazioni?.totale ?? 0}</div>
+                <div className="admin-stat-label">Esercitazioni</div>
+                <div className="admin-stat-value">{statUtente?.numero_esercitazioni ?? 0}</div>
                 <div className="admin-stat-desc">
-                  {statUtente?.esercitazioni?.ultima_data
-                    ? `Ultima il ${formattaData_OnlyData(statUtente.esercitazioni.ultima_data)}`
+                  {(statUtente?.numero_esercitazioni)
+                    ? `Ultima il ${formattaData_OnlyData(statUtente.data_ora_ultima_esercitazione)}`
                     : "Nessuna esercitazione ancora"}
                 </div>
               </div>
 
               <div className="admin-stat-card">
-                <div className="admin-stat-label">Simulazioni completate</div>
-                <div className="admin-stat-value">{statUtente?.simulazioni?.totale ?? 0}</div>
+                <div className="admin-stat-label">Simulazioni</div>
+                <div className="admin-stat-value">{statUtente?.numero_simulazioni ?? 0}</div>
                 <div className="admin-stat-desc">
-                  {statUtente?.simulazioni?.ultima_data
-                    ? `Ultima il ${formattaData_OnlyData(statUtente.simulazioni.ultima_data)}`
+                  {(statUtente?.numero_simulazioni)
+                    ? `Ultima il ${formattaData_OnlyData(statUtente.data_ora_ultima_simulazione)}`
                     : "Nessuna simulazione ancora"}
                 </div>
               </div>
@@ -315,12 +316,12 @@ export default function App() {
               <div className="admin-stat-card">
                 <div className="admin-stat-label">Posizione in classifica</div>
                 <div className="admin-stat-value">
-                  {statUtente?.classifica?.posizione
-                    ? `#${statUtente.classifica.posizione}`
+                  {statUtente?.posizione_classifica
+                    ? `#${statUtente.posizione_classifica}`
                     : "—"}
                 </div>
                 <div className="admin-stat-desc">
-                  su {statGen?.totale_utenti ?? "?"} studenti iscritti
+                  su {statGen?.length ?? "?"} studenti iscritti
                 </div>
               </div>
 

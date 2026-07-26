@@ -257,6 +257,31 @@ router.get("/stat_utente", async (req, res) => {
         );
 
 
+        // DATA ULTIMA ESERCITAZIONE
+        const [data_ora_ultima_esercitazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND tipo = 'ESERCITAZIONE'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente]
+);
+
+        // DATA ULTIMA SIMULAZIONE
+        const [data_ora_ultima_simulazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND tipo = 'ESAME'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente]
+);
+
+
         //#region SALDO PUNTI
 
         // 1. Recuperiamo tutto lo storico delle operazioni per l'utente specifico
@@ -294,12 +319,36 @@ const risultato_punti = {
 
         //#endregion
 
-        
+        // CALCOLO POSIZIONE IN CLASSIFICA
+        const [[{ posizione_classifica }]] = await db.query(
+            `
+            WITH SaldiUtenti AS (
+                SELECT 
+                    id_utente,
+                    SUM(
+                        CASE 
+                            WHEN tipo = 'AGGIUNTA' THEN punti 
+                            WHEN tipo = 'RIMOZIONE' THEN -punti 
+                            ELSE 0 
+                        END
+                    ) AS saldo_totale
+                FROM storico_punti
+                GROUP BY id_utente
+            )
+            SELECT COUNT(*) + 1 AS posizione_classifica
+            FROM SaldiUtenti
+            WHERE saldo_totale > ?
+            `,
+            [saldo || 0]
+        );
 
         
         res.json({
+                posizione_classifica: posizione_classifica,
                 numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
                 numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
+                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0].data_ora_inizio,
+                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0].data_ora_inizio,
                 punti: risultato_punti
         });
 
@@ -308,6 +357,11 @@ const risultato_punti = {
         res.status(500).json(err);
     }
 });
+
+
+
+
+
 
 
 // GET STATISTICHE MATERIA UTENTE (NUMERO ESERCITAZIONI, SIMULAZIONI E PUNTI)
@@ -342,6 +396,32 @@ router.get("/stat_utente/:idMateria", async (req, res) => {
         );
 
 
+
+        // DATA ULTIMA ESERCITAZIONE
+        const [data_ora_ultima_esercitazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESERCITAZIONE'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente, idMateria]
+);
+
+        // DATA ULTIMA SIMULAZIONE
+        const [data_ora_ultima_simulazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESAME'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente, idMateria]
+);
+
+
         //#region SALDO PUNTI
 
         // 1. Recuperiamo tutto lo storico delle operazioni per l'utente specifico
@@ -381,12 +461,37 @@ const risultato_punti = {
 
         //#endregion
 
-        
+        // CALCOLO POSIZIONE IN CLASSIFICA PER SPECIFICA MATERIA
+        const [[{ posizione_classifica }]] = await db.query(
+            `
+            WITH SaldiUtenti AS (
+                SELECT 
+                    id_utente,
+                    SUM(
+                        CASE 
+                            WHEN tipo = 'AGGIUNTA' THEN punti 
+                            WHEN tipo = 'RIMOZIONE' THEN -punti 
+                            ELSE 0 
+                        END
+                    ) AS saldo_totale
+                FROM storico_punti
+                WHERE id_materia = ?
+                GROUP BY id_utente
+            )
+            SELECT COUNT(*) + 1 AS posizione_classifica
+            FROM SaldiUtenti
+            WHERE saldo_totale > ?
+            `,
+            [idMateria, saldo || 0]
+        );
 
         
         res.json({
+                posizione_classifica: posizione_classifica,
                 numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
                 numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
+                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0].data_ora_inizio,
+                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0].data_ora_inizio,
                 punti: risultato_punti
         });
 
