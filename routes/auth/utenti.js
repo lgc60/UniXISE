@@ -505,6 +505,151 @@ const risultato_punti = {
 
 
 
+
+
+
+
+
+
+
+// ==========================================
+// 1. AGGIORNAMENTO PROFILO (Solo Nome e Cognome)
+// ==========================================
+router.put('/profilo', requireAuth(), async (req, res) => {
+  const userId = req.session.user.id;
+  const { nome, cognome } = req.body;
+
+  // Validazione campi obbligatori
+  if (!nome || !cognome) {
+    return res.status(400).json({ error: 'Nome e cognome sono obbligatori.' });
+  }
+
+  try {
+    const query = 'UPDATE utenti SET nome = ?, cognome = ? WHERE id = ?';
+    await db.query(query, [nome.trim(), cognome.trim(), userId]);
+
+    return res.status(200).json({ 
+      message: 'Profilo aggiornato con successo.',
+      utente: { id: userId, nome, cognome }
+    });
+  } catch (error) {
+    console.error('Errore aggiornamento profilo:', error);
+    return res.status(500).json({ error: 'Errore interno del server.' });
+  }
+});
+
+
+
+
+
+// ==========================================
+// 2. CAMBIO PASSWORD
+// ==========================================
+router.put('/password', requireAuth(), async (req, res) => {
+  const userId = req.session.user.id;
+  const { password_attuale: passwordAttuale, password_nuova: nuovaPassword } = req.body;
+
+  // Validazione input
+  if (!passwordAttuale || !nuovaPassword) {
+    return res.status(400).json({ error: 'Inserisci sia la password attuale che la nuova password.' });
+  }
+
+  if (nuovaPassword.length < 8) {
+    return res.status(400).json({ error: 'La nuova password deve contenere almeno 8 caratteri.' });
+  }
+
+  try {
+    // 1. Recupera l'hash della password attuale dal database
+    const [righe] = await db.query('SELECT password_hash FROM utenti WHERE id = ?', [userId]);
+
+    if (righe.length === 0) {
+      return res.status(404).json({ error: 'Utente non trovato.' });
+    }
+
+    const passwordHashDB = righe[0].password_hash;
+
+    // 2. Confronta la password attuale inserita con l'hash a DB tramite bcrypt
+    const passwordCorretta = await bcrypt.compare(passwordAttuale, passwordHashDB);
+
+    if (!passwordCorretta) {
+      return res.status(400).json({ error: 'La password attuale non è corretta.' });
+    }
+
+    // 3. Genera l'hash per la NUOVA password (salt rounds = 10)
+    const nuovoHash = await bcrypt.hash(nuovaPassword, 10);
+
+    // 4. Salva il nuovo hash nel campo password_hash
+    await db.query('UPDATE utenti SET password_hash = ? WHERE id = ?', [nuovoHash, userId]);
+
+    return res.status(200).json({ message: 'Password aggiornata con successo.' });
+
+  } catch (error) {
+    console.error('Errore cambio password:', error);
+    return res.status(500).json({ error: 'Errore durante l\'aggiornamento della password.' });
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+// ==========================================
+// 3. ELIMINAZIONE ACCOUNT
+// ==========================================
+router.delete('/account', requireAuth(), async (req, res) => {
+  const userId = req.session.user.id;
+  const { password } = req.body;
+
+  if (!password) {
+    return res.status(400).json({ error: 'Inserisci la password per confermare.' });
+  }
+
+  try {
+    const [righe] = await db.query(
+      'SELECT password_hash FROM utenti WHERE id = ?',
+      [userId]
+    );
+
+    if (righe.length === 0) {
+      return res.status(404).json({ error: 'Utente non trovato.' });
+    }
+
+    const passwordCorretta = await bcrypt.compare(password, righe[0].password_hash);
+    if (!passwordCorretta) {
+      return res.status(400).json({ error: 'Password errata.' });
+    }
+
+    // Elimina l'utente — le tabelle correlate vanno in CASCADE se configurato,
+    // altrimenti aggiungi qui le DELETE sulle tabelle figlie (esercitazioni, storico_punti, permessi_ruoli_utenti)
+    await db.query('DELETE FROM utenti WHERE id = ?', [userId]);
+
+    // Distruggi la sessione prima di rispondere
+    req.session.destroy(() => {
+      res.json({ success: true });
+    });
+
+  } catch (error) {
+    console.error('Errore eliminazione account:', error);
+    res.status(500).json({ error: 'Errore interno del server.' });
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
 // get utenti
 
 router.get("/", async (req, res) => {

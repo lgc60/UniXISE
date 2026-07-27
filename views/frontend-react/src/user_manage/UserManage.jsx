@@ -7,6 +7,23 @@ import Loader from "../global_components/loader/Loader";
 
 
 
+// Sovrascrive temporaneamente il fetch nativo
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  
+  // Se il server risponde 401 (Non Autorizzato/Sessione scaduta)
+  if (response.status === 401) {
+    // Reindirizza subito al login
+    window.location.href = "/src/login_page/"; 
+  }
+  
+  return response;
+};
+
+
+
 // Formatta "2024-05-12T14:30:00" → "12/05/2024"
 function formattaData_OnlyData(isoString) {
   if (!isoString) return "—";
@@ -55,6 +72,8 @@ export default function App() {
   const { openModal } = useContext(ModalContext);
   const { triggerNotification } = useContext(TriggerNotificationContext);
 
+  const [showPassword, setShowPassword] = useState(false);
+
   // --- TEMA ---
   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "dark");
   useEffect(() => {
@@ -79,7 +98,6 @@ export default function App() {
       .then(r => r.json())
       .then(data => setStatUtente(data))
       .catch(err => console.error(err));
-
   }, []);
 
   // --- FORM modifica profilo ---
@@ -87,7 +105,7 @@ export default function App() {
   const [formData, setFormData] = useState({ nome: "", cognome: "", email: "" });
 
   useEffect(() => {
-    if (user) setFormData({ nome: user.nome ?? "", cognome: user.cognome ?? "", email: user.email ?? "" });
+    if (user) setFormData({ nome: user.nome ?? "", cognome: user.cognome ?? "" });
   }, [user]);
 
   const [savingProfile, setSavingProfile] = useState(false);
@@ -101,10 +119,10 @@ export default function App() {
     })
       .then(r => r.json())
       .then(() => {
-        triggerNotification({ type: "success", message: "Profilo aggiornato con successo." });
+        triggerNotification("Profilo aggiornato", "Le tue informazioni sono state salvate.", "success");
         setEditMode(false);
       })
-      .catch(() => triggerNotification({ type: "error", message: "Errore durante il salvataggio." }))
+      .catch(() => triggerNotification("Errore", "Errore durante il salvataggio. Riprova.", "error"))
       .finally(() => setSavingProfile(false));
   }
 
@@ -129,11 +147,56 @@ export default function App() {
     })
       .then(r => {
         if (!r.ok) throw new Error();
-        triggerNotification({ type: "success", message: "Password aggiornata con successo." });
+        triggerNotification("Password aggiornata", "La tua password è stata cambiata con successo.", "success");
         setPwForm({ attuale: "", nuova: "", conferma: "" });
       })
       .catch(() => setPwError("Password attuale errata o errore di rete."));
   }
+
+
+
+
+
+
+
+
+  // --- ELIMINA ACCOUNT ---
+const [deletePassword, setDeletePassword] = useState("");
+const [deleteError, setDeleteError] = useState("");
+const [deletingAccount, setDeletingAccount] = useState(false);
+
+async function handleDeleteAccount() {
+  setDeleteError("");
+  setDeletingAccount(true);
+  try {
+    const r = await fetch("/api/utenti/account", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: deletePassword }),
+    });
+    if (!r.ok) {
+      const data = await r.json();
+      setDeleteError(data.error ?? "Errore durante l'eliminazione.");
+      return;
+    }
+    // Sessione già distrutta lato server: redirect al login
+    window.location.href = "/login";
+  } catch {
+    setDeleteError("Errore di rete. Riprova.");
+  } finally {
+    setDeletingAccount(false);
+  }
+}
+
+
+
+
+
+
+
+
+
+
 
   // --- MODALE STORICO PUNTI ---
   function openStoricoTable() {
@@ -183,7 +246,6 @@ export default function App() {
 
   // Ultime 3 voci dello storico punti per il riepilogo rapido
   const storicoRecente = (statUtente?.punti?.storico ?? []).slice(0, 3);
-
 
 
   return (
@@ -395,6 +457,7 @@ export default function App() {
                         className="form-input"
                         value={formData.nome}
                         onChange={e => setFormData(p => ({ ...p, nome: e.target.value }))}
+                  required={true}
                       />
                     </div>
                     <div className="form-group">
@@ -403,19 +466,21 @@ export default function App() {
                         className="form-input"
                         value={formData.cognome}
                         onChange={e => setFormData(p => ({ ...p, cognome: e.target.value }))}
+                  required={true}
                       />
                     </div>
                   </div>
 
-                  <div className="form-group" style={{ marginBottom: 24 }}>
+       {/*           <div className="form-group" style={{ marginBottom: 24 }}>
                     <label className="form-label">Email</label>
                     <input
                       className="form-input"
                       type="email"
                       value={formData.email}
                       onChange={e => setFormData(p => ({ ...p, email: e.target.value }))}
+                  required={true}
                     />
-                  </div>
+                  </div>         */}
 
                   <div className="practice-actions">
                     <button className="btn btn-ghost" onClick={() => setEditMode(false)} disabled={savingProfile}>
@@ -461,13 +526,27 @@ export default function App() {
 
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label className="form-label">Password attuale</label>
+                <div className="password-input-wrapper">
                 <input
                   className="form-input"
-                  type="password"
+                  type={showPassword ? "text" : "password"} // Switch dinamico
                   placeholder="••••••••"
                   value={pwForm.attuale}
                   onChange={e => setPwForm(p => ({ ...p, attuale: e.target.value }))}
+                  style={{ paddingRight: '45px' }} // Evita la sovrapposizione del testo all'icona
+                  required={true}
                 />
+                <button 
+      type="button" // Evita il submit automatico del form al click
+      className="password-toggle-btn"
+      onClick={() => setShowPassword(!showPassword)}
+      aria-label={showPassword ? "Nascondi password" : "Mostra password"}
+    >
+      <span className="material-symbols-outlined">
+        {showPassword ? 'visibility_off' : 'visibility'}
+      </span>
+    </button>
+  </div>
               </div>
 
               <div className="form-row" style={{ marginBottom: 16 }}>
@@ -479,6 +558,7 @@ export default function App() {
                     placeholder="••••••••"
                     value={pwForm.nuova}
                     onChange={e => setPwForm(p => ({ ...p, nuova: e.target.value }))}
+                  required={true}
                   />
                 </div>
                 <div className="form-group">
@@ -489,6 +569,7 @@ export default function App() {
                     placeholder="••••••••"
                     value={pwForm.conferma}
                     onChange={e => setPwForm(p => ({ ...p, conferma: e.target.value }))}
+                  required={true}
                   />
                 </div>
               </div>
@@ -519,6 +600,84 @@ export default function App() {
               </div>
             </div>
           </div>
+
+
+
+
+
+
+
+
+          {/* ── 6. ELIMINA ACCOUNT ──────────────────────────────────── */}
+<div>
+  <div className="section-header">
+    <h2 className="section-title">Zona pericolosa</h2>
+  </div>
+
+  <div className="practice-creator-box" style={{ borderColor: "var(--accent-danger)44" }}>
+    <p className="practice-subtitle" style={{ marginBottom: 20 }}>
+      L'eliminazione dell'account è <strong>irreversibile</strong>: tutti i tuoi dati,
+      esercitazioni e punti verranno cancellati definitivamente.
+    </p>
+
+    <div className="form-group" style={{ marginBottom: 16 }}>
+      <label className="form-label">Conferma con la tua password</label>
+      <input
+        className="form-input"
+        type="password"
+        placeholder="••••••••"
+        value={deletePassword}
+        onChange={e => setDeletePassword(e.target.value)}
+        required={true}
+      />
+    </div>
+
+    {deleteError && (
+      <div style={{
+        background: "var(--accent-danger)18",
+        border: "1px solid var(--accent-danger)44",
+        borderLeft: "4px solid var(--accent-danger)",
+        borderRadius: "var(--radius-sm)",
+        padding: "10px 14px",
+        color: "var(--accent-danger)",
+        fontSize: ".9rem",
+        marginBottom: 16,
+      }}>
+        {deleteError}
+      </div>
+    )}
+
+    <div className="practice-actions">
+      <button
+        className="btn"
+        style={{
+          backgroundColor: "var(--accent-danger)",
+          color: "#fff",
+          opacity: !deletePassword ? 0.5 : 1,
+          cursor: !deletePassword ? "not-allowed" : "pointer",
+        }}
+        disabled={!deletePassword || deletingAccount}
+        onClick={handleDeleteAccount}
+      >
+        {deletingAccount ? "Eliminazione in corso…" : "Elimina il mio account"}
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         </div>{/* fine dashboard-body */}
       </main>

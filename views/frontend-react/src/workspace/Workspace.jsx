@@ -20,6 +20,27 @@ import UserProfile from "../global_components/userProfile/UserProfile.jsx";
 import Loader from "../global_components/loader/Loader"
 
 
+
+
+
+// Sovrascrive temporaneamente il fetch nativo
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  
+  // Se il server risponde 401 (Non Autorizzato/Sessione scaduta)
+  if (response.status === 401) {
+    // Reindirizza subito al login
+    window.location.href = "/src/login_page/"; 
+  }
+  
+  return response;
+};
+
+
+
+
 /**
  * COMPONENTE MASTER / ENTRY POINT: App (WorkspacePage)
  */

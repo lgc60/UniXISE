@@ -11,6 +11,28 @@ import { Helmet } from 'react-helmet-async'
 
 
 
+
+
+// Sovrascrive temporaneamente il fetch nativo
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  
+  // Se il server risponde 401 (Non Autorizzato/Sessione scaduta)
+  if (response.status === 401) {
+    // Reindirizza subito al login
+    window.location.href = "/src/login_page/"; 
+  }
+  
+  return response;
+};
+
+
+
+
+
+
 export default function App() {
   // Uso dei contesti globali predefiniti
   const { openModal } = useContext(ModalContext);
@@ -644,7 +666,7 @@ Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
                 </button>
               </div>
 
-              {/* Widget Informazioni Corso */}
+              {/* Widget Informazioni Corso 
               <div className="sidebar-widget" style={{ backgroundColor: "var(--bg-primary)", borderStyle: "dashed" }}>
                 <h3 className="widget-title" style={{ fontSize: "1rem" }}>Risorse Utili</h3>
                 <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.85rem", padding: 0, margin: 0 }}>
@@ -666,6 +688,7 @@ Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
                   </li>
                 </ul>
               </div>
+              */}
             </div>
           </div>
         </div>
