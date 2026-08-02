@@ -120,6 +120,15 @@ app.use("/api/simulazioni_esami", exam_simulation_router);
 
 
 
+
+// =========================================================================
+// GESTIONE DEL CORSO
+// =========================================================================
+const course_manage_router = require('./routes/admin/course_manage');
+app.use("/api/manager", course_manage_router);
+
+
+
 //#endregion
 
 

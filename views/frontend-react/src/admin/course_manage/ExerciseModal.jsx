@@ -1,0 +1,648 @@
+import React, { useState, useEffect } from "react";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mappa tipi domanda (id DB → metadati UI)
+// ─────────────────────────────────────────────────────────────────────────────
+const TIPI = {
+  1: { id: 1, label: "Codice",          icon: "code",                   desc: "Soluzione in JS/TS con test automatici" },
+  2: { id: 2, label: "Scelta singola",  icon: "radio_button_checked",   desc: "Una sola risposta corretta" },
+  3: { id: 3, label: "Scelta multipla", icon: "check_box",              desc: "Una o più risposte corrette" },
+  4: { id: 4, label: "Risposta aperta", icon: "edit_note",              desc: "Testo libero, valutazione manuale" },
+  5: { id: 5, label: "Completamento",   icon: "text_fields",            desc: "Riempire spazi con [input] nel testo" },
+  7: { id: 7, label: "Scelta select",   icon: "arrow_drop_down_circle", desc: "Menu a tendina con [select] nel testo" },
+};
+
+// Tipi che usano opzioni_risposta
+const USES_OPTIONS = [2, 3, 5, 7];
+// Tipi con unica risposta corretta (radio, non checkbox)
+const SINGLE_CORRECT = [2, 7];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stili overlay / card (non toccano colori, usano variabili CSS del progetto)
+// ─────────────────────────────────────────────────────────────────────────────
+const overlayStyle = {
+  position: "fixed", inset: 0,
+  background: "rgba(9,13,22,.78)",
+  backdropFilter: "blur(4px)",
+  display: "flex", alignItems: "center", justifyContent: "center",
+  zIndex: 300, padding: "20px",
+};
+
+const cardStyle = {
+  background: "var(--bg-secondary)",
+  border: "1px solid var(--border-color)",
+  borderRadius: "var(--radius-lg)",
+  width: "100%", maxWidth: "860px",
+  maxHeight: "92vh",
+  display: "flex", flexDirection: "column",
+  boxShadow: "var(--shadow-lg)",
+  overflow: "hidden",
+};
+
+const headerStyle = {
+  display: "flex", justifyContent: "space-between", alignItems: "center",
+  padding: "18px 24px",
+  borderBottom: "1px solid var(--border-color)",
+  flexShrink: 0,
+  background: "var(--bg-primary)",
+};
+
+const footerStyle = {
+  padding: "16px 24px",
+  borderTop: "1px solid var(--border-color)",
+  display: "flex", justifyContent: "flex-end", gap: 12,
+  flexShrink: 0,
+  background: "var(--bg-primary)",
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPONENTE PRINCIPALE
+// Props:
+//   materiaId     – id materia (string)
+//   esercizioId   – null = crea nuovo, number = modifica esistente
+//   tags          – array di tag disponibili per la materia
+//   onClose       – callback chiusura
+//   onSaved       – callback dopo salvataggio riuscito (riceve il payload risposta)
+// ─────────────────────────────────────────────────────────────────────────────
+export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, onSaved }) {
+
+  // "type" = selezione tipo (solo per creazione) | "form" = form effettivo
+  const [step, setStep]               = useState(esercizioId ? "form" : "type");
+  const [selectedType, setSelectedType] = useState(null);
+
+  // Campi comuni
+  const [titolo, setTitolo]   = useState("");
+  const [testo, setTesto]     = useState("");
+  const [tipoEx, setTipoEx]   = useState("PUBBLICO");   // PUBBLICO | ESAME
+  const [lang, setLang]       = useState("javascript"); // solo per CODICE
+
+  // Tag
+  const [selectedTagIds, setSelectedTagIds] = useState([]);
+  const [nuovoTagNome, setNuovoTagNome]     = useState("");
+  const [tagSearch, setTagSearch]           = useState("");
+
+  // Opzioni risposta  [{testo_opzione, corretta}]
+  const [opzioni, setOpzioni] = useState([{ testo_opzione: "", corretta: false }]);
+
+  // Test case  [{nome_test, codice_test, visibile}]
+  const [testCases, setTestCases] = useState([{ nome_test: "", codice_test: "", visibile: true }]);
+
+  const [saving, setSaving]             = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [error, setError]               = useState("");
+
+
+  // ── Carica dettaglio in modalità modifica ─────────────────────────────────
+  useEffect(() => {
+    if (!esercizioId) return;
+    setLoadingDetail(true);
+    fetch(`/api/manager/esercizi/${esercizioId}`)
+      .then(r => r.json())
+      .then(data => {
+        setSelectedType(data.id_tipo_domanda);
+        setTitolo(data.titolo || "");
+        setTesto(data.testo  || "");
+        setTipoEx(data.tipo  || "PUBBLICO");
+        setLang(data.lang    || "javascript");
+        setSelectedTagIds(data.tag_ids || []);
+        setOpzioni(
+          data.opzioni?.length
+            ? data.opzioni
+            : [{ testo_opzione: "", corretta: false }]
+        );
+        setTestCases(
+          data.test_case?.length
+            ? data.test_case
+            : [{ nome_test: "", codice_test: "", visibile: true }]
+        );
+      })
+      .catch(() => setError("Errore nel caricamento dell'esercizio."))
+      .finally(() => setLoadingDetail(false));
+  }, [esercizioId]);
+
+
+  // ── Tag helpers ───────────────────────────────────────────────────────────
+  function toggleTag(id) {
+    setSelectedTagIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  }
+
+  const filteredTags = tags.filter(t =>
+    !tagSearch || t.nome_tag.toLowerCase().includes(tagSearch.toLowerCase())
+  );
+
+
+  // ── Opzioni helpers ───────────────────────────────────────────────────────
+  function addOpzione() {
+    setOpzioni(prev => [...prev, { testo_opzione: "", corretta: false }]);
+  }
+
+  function removeOpzione(i) {
+    if (opzioni.length <= 1) return;
+    setOpzioni(prev => prev.filter((_, idx) => idx !== i));
+  }
+
+  function updateOpzione(i, field, value) {
+    setOpzioni(prev => prev.map((op, idx) => idx === i ? { ...op, [field]: value } : op));
+  }
+
+  // Per tipi a risposta singola: radio → solo uno corretto
+  function setUnicaCorretta(i) {
+    setOpzioni(prev => prev.map((op, idx) => ({ ...op, corretta: idx === i })));
+  }
+
+
+  // ── Test case helpers ─────────────────────────────────────────────────────
+  function addTestCase() {
+    setTestCases(prev => [...prev, { nome_test: "", codice_test: "", visibile: true }]);
+  }
+
+  function removeTestCase(i) {
+    if (testCases.length <= 1) return;
+    setTestCases(prev => prev.filter((_, idx) => idx !== i));
+  }
+
+  function updateTestCase(i, field, value) {
+    setTestCases(prev => prev.map((tc, idx) => idx === i ? { ...tc, [field]: value } : tc));
+  }
+
+
+  // ── Salvataggio ───────────────────────────────────────────────────────────
+  async function handleSave() {
+    setError("");
+
+    if (!titolo.trim())  { setError("Il titolo è obbligatorio."); return; }
+    if (!testo.trim())   { setError("Il testo è obbligatorio.");  return; }
+    if (!selectedTagIds.length && !nuovoTagNome.trim()) {
+      setError("Seleziona almeno un tag o creane uno nuovo."); return;
+    }
+
+    // Validazione opzioni per i tipi che le richiedono
+    if (USES_OPTIONS.includes(selectedType)) {
+      const valide = opzioni.filter(o => o.testo_opzione?.trim());
+      if (!valide.length) { setError("Aggiungi almeno un'opzione."); return; }
+      if (!valide.some(o => o.corretta)) {
+        setError("Indica almeno una risposta corretta."); return;
+      }
+    }
+
+    setSaving(true);
+    const payload = {
+      titolo: titolo.trim(),
+      testo:  testo.trim(),
+      tipo:   tipoEx,
+      lang:   selectedType === 1 ? lang : null,
+      id_tipo_domanda: selectedType,
+      tag_ids:   selectedTagIds,
+      nuovo_tag: nuovoTagNome.trim() || null,
+      opzioni: USES_OPTIONS.includes(selectedType)
+        ? opzioni.filter(o => o.testo_opzione?.trim())
+        : [],
+      test_case: selectedType === 1
+        ? testCases.filter(tc => tc.codice_test?.trim())
+        : [],
+    };
+
+    const url    = esercizioId
+      ? `/api/manager/esercizi/${esercizioId}`
+      : `/api/manager/materia/${materiaId}/esercizi`;
+    const method = esercizioId ? "PUT" : "POST";
+
+    try {
+      const r    = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (!r.ok) { setError(data.error || "Errore durante il salvataggio."); return; }
+      onSaved(data);
+    } catch {
+      setError("Errore di rete. Riprova.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // RENDER — Step 1: scelta tipo (solo nuovi esercizi)
+  // ════════════════════════════════════════════════════════════════════════════
+  if (step === "type") {
+    return (
+      <div style={overlayStyle} onClick={e => e.target === e.currentTarget && onClose()}>
+        <div style={{ ...cardStyle, maxWidth: 680 }}>
+
+          <div style={headerStyle}>
+            <h2 style={{ fontWeight: 800, fontSize: "1.15rem" }}>
+              Nuovo esercizio — Scegli il tipo
+            </h2>
+            <button className="btn btn-ghost" onClick={onClose} style={{ padding: "6px" }}>
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+            gap: 14,
+            padding: "28px",
+            overflowY: "auto",
+          }}>
+            {Object.values(TIPI).map(tipo => (
+              <button
+                key={tipo.id}
+                onClick={() => { setSelectedType(tipo.id); setStep("form"); }}
+                style={{
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "var(--radius-md)",
+                  padding: "20px 16px",
+                  cursor: "pointer",
+                  textAlign: "center",
+                  background: "var(--bg-primary)",
+                  color: "var(--text-primary)",
+                  transition: "border-color .15s, background .15s",
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = "var(--primary)";
+                  e.currentTarget.style.background   = "var(--primary-light)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = "var(--border-color)";
+                  e.currentTarget.style.background   = "var(--bg-primary)";
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 34, color: "var(--primary)" }}>
+                  {tipo.icon}
+                </span>
+                <div style={{ fontWeight: 700, fontSize: ".95rem" }}>{tipo.label}</div>
+                <div style={{ fontSize: ".78rem", color: "var(--text-muted)", lineHeight: 1.4 }}>{tipo.desc}</div>
+              </button>
+            ))}
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // RENDER — Step 2: form esercizio
+  // ════════════════════════════════════════════════════════════════════════════
+  const tipoInfo        = TIPI[selectedType];
+  const isCodice        = selectedType === 1;
+  const isMultipla      = selectedType === 3;
+  const isCompletamento = selectedType === 5;
+  const usesOptions     = USES_OPTIONS.includes(selectedType);
+  const singleCorrect   = SINGLE_CORRECT.includes(selectedType);
+
+  return (
+    <div style={overlayStyle} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={cardStyle}>
+
+        {/* ── Header ── */}
+        <div style={headerStyle}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {!esercizioId && (
+              <button className="btn btn-ghost" style={{ padding: "6px" }} onClick={() => setStep("type")}>
+                <span className="material-symbols-outlined">arrow_back</span>
+              </button>
+            )}
+            <span className="material-symbols-outlined" style={{ color: "var(--primary)", fontSize: 22 }}>
+              {tipoInfo?.icon}
+            </span>
+            <h2 style={{ fontWeight: 800, fontSize: "1.1rem" }}>
+              {esercizioId ? "Modifica esercizio" : "Nuovo esercizio"}{" "}
+              <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>— {tipoInfo?.label}</span>
+            </h2>
+          </div>
+          <button className="btn btn-ghost" onClick={onClose} style={{ padding: "6px" }}>
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        {/* ── Body scrollabile ── */}
+        {loadingDetail ? (
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12, color: "var(--text-muted)" }}>
+            <span className="material-symbols-outlined" style={{ fontSize: 40 }}>hourglass_empty</span>
+            Caricamento esercizio...
+          </div>
+        ) : (
+          <div style={{ flex: 1, overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: 22 }}>
+
+            {/* ── Titolo + Visibilità + Lang ── */}
+            <div className="form-row">
+              <div className="form-group" style={{ flex: 2 }}>
+                <label className="form-label">Titolo</label>
+                <input
+                  className="form-input"
+                  value={titolo}
+                  onChange={e => setTitolo(e.target.value)}
+                  placeholder="Titolo dell'esercizio"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Visibilità</label>
+                <select className="form-input" value={tipoEx} onChange={e => setTipoEx(e.target.value)}>
+                  <option value="PUBBLICO">Pubblico (esercitazione)</option>
+                  <option value="ESAME">Esame (nascosto)</option>
+                </select>
+              </div>
+
+              {isCodice && (
+                <div className="form-group">
+                  <label className="form-label">Linguaggio</label>
+                  <select className="form-input" value={lang} onChange={e => setLang(e.target.value)}>
+                    <option value="javascript">JavaScript</option>
+                    <option value="typescript">TypeScript</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* ── Testo ── */}
+            <div className="form-group">
+              <label className="form-label">
+                Testo dell'esercizio
+                {isCompletamento && (
+                  <span style={{ color: "var(--text-muted)", fontWeight: 400, marginLeft: 8, fontSize: ".85rem" }}>
+                    — Usa <code>[input]</code> dove lo studente deve completare
+                  </span>
+                )}
+                {selectedType === 7 && (
+                  <span style={{ color: "var(--text-muted)", fontWeight: 400, marginLeft: 8, fontSize: ".85rem" }}>
+                    — Usa <code>[select]</code> dove apparirà il menu a tendina
+                  </span>
+                )}
+                {!isCompletamento && selectedType !== 7 && (
+                  <span style={{ color: "var(--text-muted)", fontWeight: 400, marginLeft: 8, fontSize: ".85rem" }}>
+                    — Supporta HTML
+                  </span>
+                )}
+              </label>
+              <textarea
+                className="form-input"
+                value={testo}
+                onChange={e => setTesto(e.target.value)}
+                rows={isCodice ? 5 : 4}
+                placeholder={
+                  isCompletamento
+                    ? "Es: Un oggetto è una [input] da chiavi a valori."
+                    : selectedType === 7
+                    ? "Es: JavaScript è un linguaggio [select]."
+                    : "Descrizione e testo dell'esercizio..."
+                }
+                style={{ resize: "vertical", fontFamily: "inherit" }}
+              />
+            </div>
+
+            {/* ── Tag ── */}
+            <div className="form-group">
+              <label className="form-label">
+                Tag
+                <span style={{ color: "var(--accent-danger)", marginLeft: 3 }}>*</span>
+                <span style={{ color: "var(--text-muted)", fontWeight: 400, fontSize: ".82rem", marginLeft: 8 }}>
+                  (almeno uno obbligatorio)
+                </span>
+              </label>
+
+              {tags.length > 6 && (
+                <input
+                  className="form-input"
+                  style={{ marginBottom: 10 }}
+                  placeholder="Cerca tag..."
+                  value={tagSearch}
+                  onChange={e => setTagSearch(e.target.value)}
+                />
+              )}
+
+              <div className="tags-container" style={{ marginBottom: 12 }}>
+                {filteredTags.map(t => (
+                  <span
+                    key={t.id}
+                    className={`tag-pill ${selectedTagIds.includes(t.id) ? "selected" : ""}`}
+                    onClick={() => toggleTag(t.id)}
+                  >
+                    {t.nome_tag}
+                  </span>
+                ))}
+                {filteredTags.length === 0 && (
+                  <span style={{ fontSize: ".85rem", color: "var(--text-muted)" }}>
+                    Nessun tag trovato.
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="material-symbols-outlined" style={{ fontSize: 16, color: "var(--text-muted)", flexShrink: 0 }}>
+                  add_circle
+                </span>
+                <input
+                  className="form-input"
+                  placeholder="Oppure crea nuovo tag..."
+                  value={nuovoTagNome}
+                  onChange={e => setNuovoTagNome(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* ── Opzioni risposta (tipi 2, 3, 5, 7) ── */}
+            {usesOptions && (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <label className="form-label" style={{ margin: 0 }}>
+                    {isCompletamento
+                      ? "Risposte attese (una per ogni [input])"
+                      : "Opzioni di risposta"}
+                  </label>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={addOpzione}
+                    style={{ padding: "6px 14px", fontSize: ".85rem" }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>add</span>
+                    Aggiungi
+                  </button>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {opzioni.map((op, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+
+                      {/* Indicator risposta corretta */}
+                      {isMultipla || isCompletamento ? (
+                        <input
+                          type="checkbox"
+                          checked={!!op.corretta}
+                          onChange={e => updateOpzione(i, "corretta", e.target.checked)}
+                          title="Corretta"
+                          style={{ width: 17, height: 17, flexShrink: 0, cursor: "pointer" }}
+                        />
+                      ) : (
+                        <input
+                          type="radio"
+                          checked={!!op.corretta}
+                          onChange={() => setUnicaCorretta(i)}
+                          title="Corretta"
+                          style={{ width: 17, height: 17, flexShrink: 0, cursor: "pointer" }}
+                        />
+                      )}
+
+                      <input
+                        className="form-input"
+                        style={{ flex: 1 }}
+                        value={op.testo_opzione}
+                        onChange={e => updateOpzione(i, "testo_opzione", e.target.value)}
+                        placeholder={
+                          isCompletamento
+                            ? `Risposta attesa ${i + 1}`
+                            : `Opzione ${i + 1}`
+                        }
+                      />
+
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => removeOpzione(i)}
+                        disabled={opzioni.length <= 1}
+                        style={{ padding: "6px", color: opzioni.length > 1 ? "var(--accent-danger)" : "var(--text-muted)", flexShrink: 0 }}
+                        title="Rimuovi"
+                      >
+                        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>delete</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ fontSize: ".78rem", color: "var(--text-muted)", marginTop: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 14 }}>info</span>
+                  {isMultipla
+                    ? "Spunta tutte le risposte corrette."
+                    : isCompletamento
+                    ? "Spunta le risposte attese (case-sensitive)."
+                    : "Seleziona l'unica risposta corretta con il radio."}
+                </div>
+              </div>
+            )}
+
+            {/* ── Test case (tipo 1 - CODICE) ── */}
+            {isCodice && (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                  <label className="form-label" style={{ margin: 0 }}>Test case</label>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={addTestCase}
+                    style={{ padding: "6px 14px", fontSize: ".85rem" }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>add</span>
+                    Aggiungi test
+                  </button>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  {testCases.map((tc, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        border: "1px solid var(--border-color)",
+                        borderLeft: "3px solid var(--primary)",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "16px",
+                        background: "var(--bg-primary)",
+                      }}
+                    >
+                      {/* Intestazione test case */}
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 700, color: "var(--text-muted)", fontSize: ".8rem", minWidth: 56 }}>
+                          TEST {i + 1}
+                        </span>
+                        <input
+                          className="form-input"
+                          style={{ flex: 1, minWidth: 140 }}
+                          value={tc.nome_test}
+                          onChange={e => updateTestCase(i, "nome_test", e.target.value)}
+                          placeholder="Nome del test (es: Caso base)"
+                        />
+                        <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: ".85rem", color: "var(--text-secondary)", flexShrink: 0 }}>
+                          <input
+                            type="checkbox"
+                            checked={!!tc.visibile}
+                            onChange={e => updateTestCase(i, "visibile", e.target.checked)}
+                          />
+                          Visibile allo studente
+                        </label>
+                        <button
+                          className="btn btn-ghost"
+                          onClick={() => removeTestCase(i)}
+                          disabled={testCases.length <= 1}
+                          style={{ padding: "6px", color: testCases.length > 1 ? "var(--accent-danger)" : "var(--text-muted)", flexShrink: 0 }}
+                          title="Rimuovi test"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>delete</span>
+                        </button>
+                      </div>
+
+                      {/* Codice test */}
+                      <textarea
+                        className="form-input"
+                        value={tc.codice_test}
+                        onChange={e => updateTestCase(i, "codice_test", e.target.value)}
+                        rows={5}
+                        placeholder={`// Esempio (JavaScript):\nvar result = myFunction(1, 2);\nassert.equal(result, 3);\n\n// Esempio (TypeScript):\nassert.deepEqual(myObj, { key: "value" });`}
+                        style={{ fontFamily: "monospace", fontSize: ".85rem", resize: "vertical" }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ fontSize: ".78rem", color: "var(--text-muted)", marginTop: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 14 }}>info</span>
+                  Usa <code style={{ fontFamily: "monospace" }}>assert</code> per i controlli. I test non visibili vengono eseguiti ma non mostrati allo studente.
+                </div>
+              </div>
+            )}
+
+            {/* ── Errore ── */}
+            {error && (
+              <div style={{
+                background: "var(--accent-danger)18",
+                border: "1px solid var(--accent-danger)44",
+                borderLeft: "4px solid var(--accent-danger)",
+                borderRadius: "var(--radius-sm)",
+                padding: "10px 14px",
+                color: "var(--accent-danger)",
+                fontSize: ".9rem",
+                display: "flex", alignItems: "center", gap: 8,
+              }}>
+                <span className="material-symbols-outlined" style={{ fontSize: 18, flexShrink: 0 }}>error</span>
+                {error}
+              </div>
+            )}
+
+          </div>
+        )}
+
+        {/* ── Footer ── */}
+        <div style={footerStyle}>
+          <button className="btn btn-ghost" onClick={onClose}>Annulla</button>
+          <button
+            className="btn btn-primary"
+            onClick={handleSave}
+            disabled={saving || loadingDetail}
+          >
+            {saving
+              ? "Salvataggio..."
+              : esercizioId
+              ? "Salva modifiche"
+              : "Crea esercizio"}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}
