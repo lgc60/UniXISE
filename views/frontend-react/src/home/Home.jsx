@@ -112,7 +112,7 @@ export default function App() {
             {
               (user.ruolo === "SUPERUSER") && (
                 <li className="menu-item">
-                <a href="#">
+                <a href="/src/admin/">
                   <span class="material-symbols-outlined">admin_panel_settings</span>
                   <span>Amministrazione</span>
                 </a>

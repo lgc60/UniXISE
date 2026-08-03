@@ -3,8 +3,8 @@ import ModalContext from "../../global_components/modal/ModalContext";
 import TriggerNotificationContext from "../../global_components/triggerNotification/TriggerNotificationContext";
 import UserProfile, { getUserInfo } from "../../global_components/userProfile/UserProfile";
 import Loader from "../../global_components/loader/Loader";
-import ExerciseModal from "./ExerciseModal";
-import MathText from './MathText.jsx';
+import ExerciseModal from "./components/ExerciseModal";
+import MathText from './components/MathText.jsx';
 
 import { Helmet } from 'react-helmet-async'
 
@@ -428,7 +428,7 @@ export default function App() {
           </li>
           {user?.ruolo === "SUPERUSER" && (
             <li className="menu-item">
-              <a href="../">
+              <a href="/src/admin/">
                 <span className="material-symbols-outlined">admin_panel_settings</span>
                 <span>Amministrazione</span>
               </a>
@@ -659,9 +659,10 @@ export default function App() {
                       onChange={e => setTagSearch(e.target.value)}
                     />
                   )}
-
+                <br></br>
                   <div className="admin-recent-list" style={{ gap: 12 }}>
                     {filteredTagList.map(tag => (
+                      <>
                       <div className="admin-recent-item" key={tag.id}>
 
                         {editingTagId === tag.id ? (
@@ -745,6 +746,9 @@ export default function App() {
                           </>
                         )}
                       </div>
+                      <br></br>
+                      </>
+                      
                     ))}
                     {filteredTagList.length === 0 && tagSearch && (
                       <div style={{ textAlign: "center", padding: "1rem", color: "var(--text-muted)", fontSize: ".9rem" }}>
