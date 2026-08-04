@@ -597,6 +597,38 @@ export default function App() {
           </div>
 
 
+
+
+          {/* ══ BOTTONE PER ANDARE ALLA PAGINA DELLE SESSIONI UTENTI ══════════════════════════════════════════════ */}
+<div>
+  <div className="section-header">
+    <h2 className="section-title">Gestione sessioni</h2>
+    <span style={{ fontSize: ".85rem", color: "var(--text-muted)" }}>
+      {tags.length} {tags.length === 1 ? "tag" : "tag"} disponibili
+    </span>
+  </div>
+
+  <div className="practice-creator-box">
+    <div style={{ marginBottom: 24 }}>
+      <p className="practice-subtitle" style={{ marginBottom: 14 }}>
+        Vai alle sessioni di pratica degli utenti.
+      </p>
+      <a
+        className="btn btn-primary"
+        href={"course_sessioni/?id=" + materiaId}
+      >
+        Sessioni utenti
+      </a>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
           {/* ══ 2. GESTIONE TAG ══════════════════════════════════════════════ */}
           <div>
             <div className="section-header">

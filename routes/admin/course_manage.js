@@ -452,4 +452,145 @@ router.put('/materia/:id/limiti', requireAuth(), checkManagerAccess, async (req,
 });
 
 
+
+
+
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SESSIONI (esercitazioni + simulazioni) di un corso
+// ─────────────────────────────────────────────────────────────────────────────
+
+// GET /api/manager/materia/:id/sessioni
+// Lista di tutte le sessioni (esercitazioni + esami) per questa materia
+router.get('/materia/:id/sessioni', requireAuth(), checkManagerAccess, async (req, res) => {
+  try {
+    const [sessioni] = await db.query(`
+      SELECT
+        e.id, e.id_utente, e.tipo, e.consegnata,
+        e.data_ora_inizio, e.data_ora_fine,
+        e.data_ora_scadenza, e.data_ora_scadenza_revisione,
+        u.nome, u.cognome, u.email,
+        COUNT(DISTINCT ee.id_esercizio)  AS num_esercizi,
+        COUNT(DISTINCT ru.id)            AS num_risposte,
+        COALESCE(AVG(ru.punteggio), NULL) AS punteggio_medio
+      FROM esercitazioni e
+      JOIN utenti u ON u.id = e.id_utente
+      LEFT JOIN esercizi_esercitazioni ee ON ee.id_esercitazione = e.id
+      LEFT JOIN risposte_utente ru ON ru.id_esercitazione = e.id
+      WHERE e.id_materia = ?
+      GROUP BY e.id
+      ORDER BY e.data_ora_inizio DESC
+    `, [req.params.id]);
+
+    res.json(sessioni);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// GET /api/manager/sessioni/:id
+// Dettaglio completo di una sessione: esercizi ordinati + risposta utente + esito test
+router.get('/sessioni/:id', requireAuth(), async (req, res) => {
+  try {
+    // Info sessione + utente
+    const [sessRows] = await db.query(`
+      SELECT e.*, u.nome, u.cognome, u.email
+      FROM esercitazioni e
+      JOIN utenti u ON u.id = e.id_utente
+      WHERE e.id = ?
+    `, [req.params.id]);
+    if (!sessRows.length) return res.status(404).json({ error: 'Sessione non trovata.' });
+    const sessione = sessRows[0];
+
+    // Controllo accesso (usa id_materia diretto dalla sessione)
+    const ok = await checkAccessByMateria(req.session.user.id, sessione.id_materia, res);
+    if (!ok) return;
+
+    // Esercizi con risposta utente, ordinati per ordine_esercizio
+    const [esercizi] = await db.query(`
+      SELECT
+        ex.id, ex.titolo, ex.testo, ex.id_tipo_domanda, ex.lang,
+        td.nome_tipo,
+        ee.ordine_esercizio,
+        ru.risposta, ru.punteggio,
+        ru.test_case_passati, ru.test_case_totali,
+        ru.esito_test_case, ru.data_ora AS data_risposta
+      FROM esercizi_esercitazioni ee
+      JOIN esercizi ex      ON ex.id  = ee.id_esercizio
+      JOIN tipi_domanda td  ON td.id  = ex.id_tipo_domanda
+      LEFT JOIN risposte_utente ru
+        ON ru.id_esercizio    = ex.id
+       AND ru.id_esercitazione = ee.id_esercitazione
+      WHERE ee.id_esercitazione = ?
+      ORDER BY ee.ordine_esercizio ASC
+    `, [req.params.id]);
+
+    // Opzioni risposta per gli esercizi di tipo choice/completamento/select
+    const ids = esercizi.map(e => e.id);
+    const opzioni = ids.length
+      ? (await db.query(
+          'SELECT id_esercizio, testo_opzione, corretta FROM opzioni_risposta WHERE id_esercizio IN (?)',
+          [ids]
+        ))[0]
+      : [];
+
+    res.json({
+      ...sessione,
+      esercizi: esercizi.map(e => ({
+        ...e,
+        esito_test_case: e.esito_test_case ? JSON.parse(e.esito_test_case) : [],
+        opzioni: opzioni.filter(o => o.id_esercizio === e.id),
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// DELETE /api/manager/sessioni/:id
+// Elimina una sessione e tutte le risposte associate
+router.delete('/sessioni/:id', requireAuth(), async (req, res) => {
+  try {
+    const [sessRows] = await db.query(
+      'SELECT id_materia FROM esercitazioni WHERE id = ?', [req.params.id]
+    );
+    if (!sessRows.length) return res.status(404).json({ error: 'Sessione non trovata.' });
+
+    const ok = await checkAccessByMateria(req.session.user.id, sessRows[0].id_materia, res);
+    if (!ok) return;
+
+    // Elimina risposte e sessione (esercizi_esercitazioni in CASCADE se configurato,
+    // altrimenti viene gestito dalla delete sotto)
+    await db.query('DELETE FROM risposte_utente       WHERE id_esercitazione = ?', [req.params.id]);
+    await db.query('DELETE FROM esercizi_esercitazioni WHERE id_esercitazione = ?', [req.params.id]);
+    await db.query('DELETE FROM esercitazioni          WHERE id = ?',               [req.params.id]);
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
 module.exports = router;
