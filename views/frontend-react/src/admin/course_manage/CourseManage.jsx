@@ -662,7 +662,7 @@ export default function App() {
                 <br></br>
                   <div className="admin-recent-list" style={{ gap: 12 }}>
                     {filteredTagList.map(tag => (
-                      <>
+                      
                       <div className="admin-recent-item" key={tag.id}>
 
                         {editingTagId === tag.id ? (
@@ -746,8 +746,6 @@ export default function App() {
                           </>
                         )}
                       </div>
-                      <br></br>
-                      </>
                       
                     ))}
                     {filteredTagList.length === 0 && tagSearch && (

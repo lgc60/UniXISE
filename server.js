@@ -48,6 +48,8 @@ app.use("/api/home", home_router);
 // =========================================================================
 const materie_router = require("./routes/corsi_workspace/materie");
 app.use("/api/materie", materie_router);
+
+
 //#endregion
 
 
@@ -120,12 +122,30 @@ app.use("/api/simulazioni_esami", exam_simulation_router);
 
 
 
+//#endregion
+
+
+
+
+//#region CONSOLE AMMINISTRAZIONE
+
+
+
 
 // =========================================================================
-// GESTIONE DEL CORSO
+//  ADMIN -- GESTIONE DEL CORSO
 // =========================================================================
 const course_manage_router = require('./routes/admin/course_manage');
 app.use("/api/manager", course_manage_router);
+
+
+
+
+// =========================================================================
+// ADMIN -- CONSOLE AMMINISTRAZIONE
+// =========================================================================
+const admin_router = require('./routes/admin/admin');
+app.use("/api/admin", admin_router);
 
 
 
