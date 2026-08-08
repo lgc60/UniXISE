@@ -59,7 +59,7 @@ export default function MultipleChoicePanel({ exercise, selectedValues = [], onS
                   disabled={rev}
                   readOnly
                 />
-                <span className="quiz-option-text">{opt.testo_opzione}</span>
+                <span className="quiz-option-text"><MathText html={opt.testo_opzione} /></span>
               </div>
             );
           })}

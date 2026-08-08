@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MathText from './MathText.jsx';
 
 /**
  * COMPONENTE: Scelta Singola (id_tipo_domanda = 2)
@@ -47,7 +48,7 @@ export default function SingleChoicePanel({ exercise, selectedValue, onSave, onC
                 checked={selectedValue === String(opt.id)}
                 disabled={rev}
               />
-              <span className="quiz-option-text">{opt.testo_opzione}</span>
+              <span className="quiz-option-text"><MathText html={opt.testo_opzione} /></span>
             </div>
           ))}
         </div>

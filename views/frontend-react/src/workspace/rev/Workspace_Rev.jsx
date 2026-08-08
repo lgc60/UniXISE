@@ -400,7 +400,7 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 <article className="card-text-exercise">
   <div className="exercise-header">
     {feedback_banner_div}
-    <h1 className="exercise-title" id="exercise_title">{activeExercise.titolo}</h1>
+    <h1 className="exercise-title" id="exercise_title"><MathText html={activeExercise.titolo} /></h1>
     <div className="exercise-tags" id="exercise_tags">
       {activeExercise.tags && activeExercise.tags.map(tag => (
         <span key={tag} className="exercise-tag">{tag}</span>
