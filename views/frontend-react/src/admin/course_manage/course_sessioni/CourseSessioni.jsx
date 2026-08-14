@@ -378,13 +378,19 @@ function SessioneDetailContent({ sessioneId }) {
                             {tc.titolo || `Test ${ti + 1}`}
                           </div>
                           {tc.risultato && (
-                            <div style={{
-                              color: "var(--accent-danger)", fontFamily: "monospace",
-                              fontSize: ".78rem", whiteSpace: "pre-wrap", wordBreak: "break-all",
-                            }}>
-                              {tc.risultato}
-                            </div>
-                          )}
+  <div style={{
+    color: "var(--accent-danger)",
+    fontFamily: "monospace",
+    fontSize: ".78rem",
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-all",
+  }}>
+    {typeof tc.risultato === "object"
+      ? (tc.risultato.error || JSON.stringify(tc.risultato, null, 2))
+      : String(tc.risultato)
+    }
+  </div>
+)}
                         </div>
                       </div>
                     ))}

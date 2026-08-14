@@ -187,8 +187,7 @@ useEffect(() => {
 
         return {
           ...ex,
-          answered: false,
-          lang: ex.lang
+          answered: false
         };
 
       });
@@ -550,9 +549,9 @@ const handleRunCode = async () => {
                     },
                     body: JSON.stringify({
                         codice: code,
-                        idEsercizio:
-                            currentEx.id,
-                          lang: currentEx.lang
+                        idEsercizio: currentEx.id,
+                        lang: currentEx.lang,
+                        evalComplexity: currentEx.evaluate_complexity
                     })
                 }
             );

@@ -42,6 +42,30 @@
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
+
+
+
+        .spinner-exec {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: spin-exec 0.7s linear infinite;
+}
+
+@keyframes spin-exec {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn-run:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
     </style>
   </head>
   

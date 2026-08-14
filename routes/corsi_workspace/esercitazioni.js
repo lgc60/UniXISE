@@ -121,7 +121,7 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
             [idEsercitazione]
         );
 
-        // ESECUZIONE TEST CASE
+        // ESECUZIONE TEST CASE ALLA CONSEGNA
 
         for (const risposta of risultati) {
 
@@ -140,14 +140,36 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
         [risposta.id_esercizio]
     );
 
-    const codice =
-        JSON.parse(risposta.risposta);
 
-    const esiti =
-        executeJS(
-            testCases,
-            codice
-        );
+    const [infoES] = await db.execute(
+        `
+        SELECT lang, evaluate_complexity FROM esercizi 
+        WHERE id = ?
+        `,
+        [risposta.id_esercizio]
+    );
+
+
+    const codice = JSON.parse(risposta.risposta);
+    const evaluateComplexity = (infoES.evaluate_complexity == 1) ? true : false
+
+    let esiti = null;
+
+    switch (infoES.lang){
+        case "javascript":
+            esiti = executeJS(testCases, codice, evaluateComplexity);
+            break
+        
+        case "javascript":
+            esiti = executeTS(testCases, codice, evaluateComplexity);
+            break
+        
+        default:
+            esiti = executeJS(testCases, codice, evaluateComplexity);
+            break
+    }
+
+    
 
     await db.execute(
         `
@@ -468,7 +490,8 @@ router.get("/", async (req, res) => {
                 esercizi.titolo,
                 esercizi.testo,
                 esercizi.id_tipo_domanda,
-                esercizi.lang
+                esercizi.lang,
+                esercizi.evaluate_complexity
             FROM esercizi
             INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
             INNER JOIN esercitazioni ON esercizi_esercitazioni.id_esercitazione = esercitazioni.id

@@ -9,11 +9,13 @@ const db = require("../../conn/db");
 
 
 // route get per vedere se l'esame è già stato sottomesso oggi
-router.get("/esame_fatto_oggi", async (req, res) => {
+router.get("/esame_fatto_oggi/:idMateria", async (req, res) => {
     const idUtente = req.session.user.id
+    const idMateria = req.params.idMateria
+
     try {
         const [resp] = await db.execute(
-            'SELECT * FROM esercitazioni WHERE tipo = "ESAME" AND DATE(data_ora_inizio) = CURDATE() AND id_utente = ?', [idUtente]
+            'SELECT * FROM esercitazioni WHERE tipo = "ESAME" AND DATE(data_ora_inizio) = CURDATE() AND id_utente = ? AND id_materia = ?', [idUtente, idMateria]
         )
 
         if(resp.length === 0) res.json(false)

@@ -12,6 +12,150 @@ const { requireAuth } = require("../middleware/authorization");
 
 
 
+// GET STATISTICHE MATERIA UTENTE (NUMERO ESERCITAZIONI, SIMULAZIONI E PUNTI)
+
+router.get("/stat_utente/:idMateria", async (req, res) => {
+    try {
+        // Controllo se l'utente ha una sessione attiva
+        if (!req.session.user) {
+            return res.status(401).json({
+                authenticated: false
+            });
+        }
+
+        const idUtente = req.session.user.id;
+        const idMateria = req.params.idMateria;
+
+        // NUMERO ESERCITAZIONI
+        const [numero_esercitazioni] = await db.query(
+            `
+            SELECT COUNT(esercitazioni.id) AS numero_esercitazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESERCITAZIONE" AND esercitazioni.id_materia = ?
+            `,
+            [idUtente, idMateria]
+        );
+
+
+        // NUMERO SIMULAZIONI
+        const [numero_simulazioni] = await db.query(
+            `
+            SELECT COUNT(esercitazioni.id) AS numero_simulazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESAME" AND esercitazioni.id_materia = ?
+            `,
+            [idUtente, idMateria]
+        );
+
+
+
+        // DATA ULTIMA ESERCITAZIONE
+        const [data_ora_ultima_esercitazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESERCITAZIONE'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente, idMateria]
+);
+
+        // DATA ULTIMA SIMULAZIONE
+        const [data_ora_ultima_simulazione] = await db.query(
+    `
+    SELECT data_ora_inizio 
+    FROM esercitazioni 
+    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESAME'
+    ORDER BY data_ora_inizio DESC 
+    LIMIT 1
+    `,
+    [idUtente, idMateria]
+);
+
+
+        //#region SALDO PUNTI
+
+        // 1. Recuperiamo tutto lo storico delle operazioni per l'utente specifico
+const [storico] = await db.query(
+    `
+    SELECT id, tipo, denominazione_evento, punti, data_ora_operazione 
+    FROM storico_punti 
+    WHERE id_utente = ?
+    AND id_materia = ?
+    ORDER BY data_ora_operazione DESC
+    `,
+    [idUtente, idMateria]
+);
+
+// 2. Recuperiamo il saldo calcolando la differenza tra AGGIUNTA e RIMOZIONE direttamente dal DB
+const [[{ saldo }]] = await db.query(
+    `
+    SELECT SUM(
+        CASE 
+            WHEN tipo = 'AGGIUNTA' THEN punti 
+            WHEN tipo = 'RIMOZIONE' THEN -punti 
+            ELSE 0 
+        END
+    ) AS saldo 
+    FROM storico_punti 
+    WHERE id_utente = ?
+    AND id_materia = ?
+    `,
+    [idUtente, idMateria]
+);
+
+// 3. Componiamo l'oggetto finale richiesto (gestendo il caso in cui il saldo sia NULL se non ci sono record)
+const risultato_punti = {
+    saldo: saldo || 0,
+    storico: storico
+};
+
+        //#endregion
+
+        // CALCOLO POSIZIONE IN CLASSIFICA PER SPECIFICA MATERIA
+        const [[{ posizione_classifica }]] = await db.query(
+            `
+            WITH SaldiUtenti AS (
+                SELECT 
+                    id_utente,
+                    SUM(
+                        CASE 
+                            WHEN tipo = 'AGGIUNTA' THEN punti 
+                            WHEN tipo = 'RIMOZIONE' THEN -punti 
+                            ELSE 0 
+                        END
+                    ) AS saldo_totale
+                FROM storico_punti
+                WHERE id_materia = ?
+                GROUP BY id_utente
+            )
+            SELECT COUNT(*) + 1 AS posizione_classifica
+            FROM SaldiUtenti
+            WHERE saldo_totale > ?
+            `,
+            [idMateria, saldo || 0]
+        );
+
+        
+        res.json({
+                posizione_classifica: posizione_classifica,
+                numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
+                numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
+                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0]?.data_ora_inizio ?? null,
+                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0]?.data_ora_inizio ?? null,
+                punti: risultato_punti
+        });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json(err);
+    }
+});
+
+
+
+
+
+
+
+
 
 // REGISTRAZIONE (POST)
 
@@ -347,8 +491,8 @@ const risultato_punti = {
                 posizione_classifica: posizione_classifica,
                 numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
                 numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
-                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0].data_ora_inizio,
-                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0].data_ora_inizio,
+                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0]?.data_ora_inizio ?? null,
+                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0]?.data_ora_inizio ?? null,
                 punti: risultato_punti
         });
 
@@ -360,146 +504,6 @@ const risultato_punti = {
 
 
 
-
-
-
-
-// GET STATISTICHE MATERIA UTENTE (NUMERO ESERCITAZIONI, SIMULAZIONI E PUNTI)
-
-router.get("/stat_utente/:idMateria", async (req, res) => {
-    try {
-        // Controllo se l'utente ha una sessione attiva
-        if (!req.session.user) {
-            return res.status(401).json({
-                authenticated: false
-            });
-        }
-
-        const idUtente = req.session.user.id;
-        const idMateria = req.params.idMateria;
-
-        // NUMERO ESERCITAZIONI
-        const [numero_esercitazioni] = await db.query(
-            `
-            SELECT COUNT(esercitazioni.id) AS numero_esercitazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESERCITAZIONE" AND esercitazioni.id_materia = ?
-            `,
-            [idUtente, idMateria]
-        );
-
-
-        // NUMERO SIMULAZIONI
-        const [numero_simulazioni] = await db.query(
-            `
-            SELECT COUNT(esercitazioni.id) AS numero_simulazioni FROM esercitazioni, utenti WHERE utenti.id = esercitazioni.id_utente AND utenti.id = ? AND esercitazioni.tipo = "ESAME" AND esercitazioni.id_materia = ?
-            `,
-            [idUtente, idMateria]
-        );
-
-
-
-        // DATA ULTIMA ESERCITAZIONE
-        const [data_ora_ultima_esercitazione] = await db.query(
-    `
-    SELECT data_ora_inizio 
-    FROM esercitazioni 
-    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESERCITAZIONE'
-    ORDER BY data_ora_inizio DESC 
-    LIMIT 1
-    `,
-    [idUtente, idMateria]
-);
-
-        // DATA ULTIMA SIMULAZIONE
-        const [data_ora_ultima_simulazione] = await db.query(
-    `
-    SELECT data_ora_inizio 
-    FROM esercitazioni 
-    WHERE id_utente = ? AND id_materia = ? AND tipo = 'ESAME'
-    ORDER BY data_ora_inizio DESC 
-    LIMIT 1
-    `,
-    [idUtente, idMateria]
-);
-
-
-        //#region SALDO PUNTI
-
-        // 1. Recuperiamo tutto lo storico delle operazioni per l'utente specifico
-const [storico] = await db.query(
-    `
-    SELECT id, tipo, denominazione_evento, punti, data_ora_operazione 
-    FROM storico_punti 
-    WHERE id_utente = ?
-    AND id_materia = ?
-    ORDER BY data_ora_operazione DESC
-    `,
-    [idUtente, idMateria]
-);
-
-// 2. Recuperiamo il saldo calcolando la differenza tra AGGIUNTA e RIMOZIONE direttamente dal DB
-const [[{ saldo }]] = await db.query(
-    `
-    SELECT SUM(
-        CASE 
-            WHEN tipo = 'AGGIUNTA' THEN punti 
-            WHEN tipo = 'RIMOZIONE' THEN -punti 
-            ELSE 0 
-        END
-    ) AS saldo 
-    FROM storico_punti 
-    WHERE id_utente = ?
-    AND id_materia = ?
-    `,
-    [idUtente, idMateria]
-);
-
-// 3. Componiamo l'oggetto finale richiesto (gestendo il caso in cui il saldo sia NULL se non ci sono record)
-const risultato_punti = {
-    saldo: saldo || 0,
-    storico: storico
-};
-
-        //#endregion
-
-        // CALCOLO POSIZIONE IN CLASSIFICA PER SPECIFICA MATERIA
-        const [[{ posizione_classifica }]] = await db.query(
-            `
-            WITH SaldiUtenti AS (
-                SELECT 
-                    id_utente,
-                    SUM(
-                        CASE 
-                            WHEN tipo = 'AGGIUNTA' THEN punti 
-                            WHEN tipo = 'RIMOZIONE' THEN -punti 
-                            ELSE 0 
-                        END
-                    ) AS saldo_totale
-                FROM storico_punti
-                WHERE id_materia = ?
-                GROUP BY id_utente
-            )
-            SELECT COUNT(*) + 1 AS posizione_classifica
-            FROM SaldiUtenti
-            WHERE saldo_totale > ?
-            `,
-            [idMateria, saldo || 0]
-        );
-
-        
-        res.json({
-                posizione_classifica: posizione_classifica,
-                numero_esercitazioni: numero_esercitazioni[0].numero_esercitazioni,
-                numero_simulazioni: numero_simulazioni[0].numero_simulazioni,
-                data_ora_ultima_esercitazione: data_ora_ultima_esercitazione[0].data_ora_inizio,
-                data_ora_ultima_simulazione: data_ora_ultima_simulazione[0].data_ora_inizio,
-                punti: risultato_punti
-        });
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json(err);
-    }
-});
 
 
 

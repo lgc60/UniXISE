@@ -7,6 +7,25 @@ import Loader from "../../global_components/loader/Loader"
 
 import { Helmet } from 'react-helmet-async'
 
+
+
+// Sovrascrive temporaneamente il fetch nativo
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  
+  // Se il server risponde 401 (Non Autorizzato/Sessione scaduta)
+  if (response.status === 401) {
+    // Reindirizza subito al login
+    window.location.href = "/src/login_page/"; 
+  }
+  
+  return response;
+};
+
+
+
 export default function App() {
 
 const { openModal } = useContext(ModalContext);

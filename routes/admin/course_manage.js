@@ -154,6 +154,12 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
   if (!tag_ids.length && !nuovo_tag?.trim())
     return res.status(400).json({ error: 'Seleziona almeno un tag o creane uno nuovo.' });
 
+
+  let evaluateComplexity = 0
+  // se id materia è 3 (algoritmica) setta automaticamente la valutazione della complessità a 1
+  if(req.params.id == 3) evaluateComplexity = 1
+
+
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -161,9 +167,9 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
     // Inserisce l'esercizio
     const [result] = await conn.query(
       `INSERT INTO esercizi
-         (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id, req.session.user.id, id_tipo_domanda]
+         (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, evaluate_complexity)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id, req.session.user.id, id_tipo_domanda, evaluateComplexity]
     );
     const esercizioId = result.insertId;
 

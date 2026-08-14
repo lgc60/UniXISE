@@ -4,6 +4,18 @@ import { useContext } from "react";
 import TriggerNotificationContext from "../global_components/triggerNotification/TriggerNotificationContext";
 
 
+const response = await fetch("/api/utenti/me");
+
+if (response.ok) {
+    const data = await response.json();
+
+    if (data.authenticated) {
+        window.location.href = "/src/home/";
+    }
+}
+
+
+
 export default function App() {
     //stato per cambio tema
     const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');

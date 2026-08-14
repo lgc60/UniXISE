@@ -1,13 +1,14 @@
 const express = require("express");
-const router = express.Router();
+const router  = express.Router();
 
-const db = require("../../conn/db");
+const db     = require("../../conn/db");
+const assert = require("node:assert");
+const vm = require("node:vm");
+const { VM } = require("vm2");
+const ts     = require("typescript");
 
-const assert = require('node:assert');
-const { VM } = require("vm2"); // sandbox per esecuzione codice
-
-const ts = require("typescript"); // importazione typescript per esecuzione codice
-
+// ▶ MODIFICA 1 — importa il modulo degli helper di complessità
+const { COMPLEXITY_HELPERS_CODE, findMethodCalls } = require("./complexity/complexityHelpers");
 
 
 
@@ -16,237 +17,210 @@ const ts = require("typescript"); // importazione typescript per esecuzione codi
 
 router.post("/", async (req, res) => {
 
-    let risultati = []    
+    let risultati = [];
 
-    const {
-        codice,
-        idEsercizio,
-        lang
-    } = req.body;
+    const { codice, idEsercizio, lang, evalComplexity } = req.body;
 
-    const [testCases] =
-    await db.execute(
-        `
-        SELECT
-            id,
-            nome_test,
-            codice_test
-        FROM test_case
-        WHERE id_esercizio = ?
-        `,
+    const [testCases] = await db.execute(
+        `SELECT id, nome_test, codice_test
+         FROM test_case
+         WHERE id_esercizio = ?`,
         [idEsercizio]
     );
 
     
-    // se il linguaggio è js, esegue normalmente l'esecuzione in VM
-    // se il linguaggio è ts, deve prima passare dal transpiler e poi eseguire normalmente in VM
+    const withComplexity = (evalComplexity == 1) ? true : false;
+
+
+    // ▶ MODIFICA 3 — passa withComplexity alle funzioni di esecuzione
     switch (lang) {
         case "javascript":
-            risultati = executeJS(testCases, codice)
+            risultati = executeJS(testCases, codice, withComplexity);
             break;
 
         case "typescript":
-            risultati = executeTS(testCases, codice)
+            risultati = executeTS(testCases, codice, withComplexity);
             break;
-    
+
         default:
-            executeJS(testCases, codice)
+            risultati = executeJS(testCases, codice, withComplexity);
             break;
     }
 
-
-
-
-    // invio al client l'array dei risultati
-    res.json(risultati)
-    
-
+    res.json(risultati);
 });
 
 
-function executeJS(testCases, codice){
-    
-    const risultati = []
 
-    for(let tc of testCases){
 
+// ▶ MODIFICA 4 — executeJS accetta il terzo parametro withComplexity
+function executeJS(testCases, codice, withComplexity = false) {
+
+    const risultati    = [];
+
+    // Questi tre valori cambiano solo per esercizi con id_materia = 3
+    const foundMethods = withComplexity ? findMethodCalls(codice)      : [];
+    const helperCode   = withComplexity ? COMPLEXITY_HELPERS_CODE      : "";
+    const vmTimeout    = withComplexity ? 20000                         : 1000;
+
+    for (let tc of testCases) {
         try {
-            
-            /* esecuzione codice e test cases in VM */
-            const vm = new VM({
-            timeout: 1000,
-            sandbox: {
-                assert
-            }
-        });
 
-        let res = vm.run(
-            codice + 
-            '\n' +
-            tc["codice_test"]
-        )
+            let res;
 
-        // aggiungo il risultato dell'esecuzione all'array
-        risultati.push(
-            {
-                id: tc["id"],
-                titolo: tc["nome_test"],
-                passato: true,
-                risultato: res
-            }
-        )
-
-        } catch (e) { // se si verifica un errore il risultato di "passato" sarà false e aggiungo all'array il risultato col messaggio di errore
-            risultati.push(
+            if(withComplexity){
+                // consente utilizzo di Proxy e inietta helper per complessità
+                res = vm.runInNewContext(
+                helperCode     + "\n" +
+                codice         + "\n" +
+                tc["codice_test"],
                 {
-                    id: tc["id"],
-                    titolo: tc["nome_test"],
-                    passato: false,
-                    risultato: e.message
+                    assert,
+                    __foundMethods__: foundMethods // usato da avoidNative__()
+                },
+                { 
+                    timeout: vmTimeout 
                 }
-            )
+                );
+            } else {
+                // VM2 isolata senza utilizzo di Proxy
+                const vm = new VM({
+                timeout: vmTimeout,
+                sandbox: {
+                    assert
+                }
+             });
+
+                res = vm.run(
+                codice         + "\n" +
+                tc["codice_test"]
+                );
+            }
+
+
+            risultati.push({
+                id:        tc["id"],
+                titolo:    tc["nome_test"],
+                passato:   true,
+                risultato: res
+            });
+
+        } catch (e) {
+            risultati.push({
+                id:        tc["id"],
+                titolo:    tc["nome_test"],
+                passato:   false,
+                risultato: e.message
+            });
         }
     }
 
-    return risultati
+    return risultati;
 }
 
 
-function executeTS(testCases, codice){
 
+
+// ▶ MODIFICA 5 — executeTS accetta il terzo parametro withComplexity
+function executeTS(testCases, codice, withComplexity) {
+
+    // --- type-check invariato ---
     const diagnostics = checkTypeScript(codice);
-
-const relevantDiagnostics =
-diagnostics.filter(
-    d => d.file && d.file.fileName === "solution.ts"
-);
-
-    // se ci sono errori di tipo
-    if(relevantDiagnostics.length > 0){
-
-    const errore = relevantDiagnostics
-    .map(d => {
-
-        const pos =
-        d.file.getLineAndCharacterOfPosition(
-            d.start
-        );
-
-        return `(on line ${pos.line + 1}, at position ${pos.character + 1}): ${
-            ts.flattenDiagnosticMessageText(
-                d.messageText,
-                "\n"
-            )
-        }`;
-    })
-    .join("\n");
-
-    return testCases.map(tc => ({
-        id: tc["id"],
-        titolo: tc["nome_test"],
-        passato: false,
-        risultato: errore
-    }));
-}
-
-    // altrimenti esegui normalmente testcase
-    const risultati = []
-
-    for(let tc of testCases){
-
-        try {
-            
-            /* esecuzione codice e test cases in VM */
-            const vm = new VM({
-            timeout: 1000,
-            sandbox: {
-                assert
-            }
-        });
-
-        // transpiler del codice TS
-    const codiceJs =
-    ts.transpileModule(
-        codice,
-        {
-            compilerOptions: { target: ts.ScriptTarget.ES2020 }
-        }
-    ).outputText;
-
-    const testCaseJs = ts.transpileModule(
-        tc["codice_test"],
-        {
-            compilerOptions: { target: ts.ScriptTarget.ES2020 }
-        }
-    ).outputText;
-
-        let res = vm.run(
-            codiceJs + 
-            '\n' +
-            testCaseJs
-        )
-
-        // aggiungo il risultato dell'esecuzione all'array
-        risultati.push(
-            {
-                id: tc["id"],
-                titolo: tc["nome_test"],
-                passato: true,
-                risultato: res
-            }
-        )
-
-        } catch (e) { // se si verifica un errore il risultato di "passato" sarà false e aggiungo all'array il risultato col messaggio di errore
-            risultati.push(
-                {
-                    id: tc["id"],
-                    titolo: tc["nome_test"],
-                    passato: false,
-                    risultato: e.message
-                }
-            )
-        }
-    }
-
-    return risultati
-}
-
-
-
-function checkTypeScript(codice){
-
-    const fileName = "solution.ts";
-
-    const sourceFile = ts.createSourceFile(
-        fileName,
-        codice,
-        ts.ScriptTarget.ES2020,
-        true
+    const relevantDiagnostics = diagnostics.filter(
+        d => d.file && d.file.fileName === "solution.ts"
     );
 
-    const compilerHost = ts.createCompilerHost({
-        target: ts.ScriptTarget.ES2020
-    });
+    if (relevantDiagnostics.length > 0) {
+        const errore = relevantDiagnostics
+            .map(d => {
+                const pos = d.file.getLineAndCharacterOfPosition(d.start);
+                return `(on line ${pos.line + 1}, at position ${pos.character + 1}): ${
+                    ts.flattenDiagnosticMessageText(d.messageText, "\n")
+                }`;
+            })
+            .join("\n");
 
+        return testCases.map(tc => ({
+            id:        tc["id"],
+            titolo:    tc["nome_test"],
+            passato:   false,
+            risultato: errore
+        }));
+    }
+
+    // --- esecuzione ---
+    const risultati    = [];
+
+    // Gli helper sono JS puro: si antepongono al codice già transpilato
+    const helperCodeJs = helperCode
+        ? ts.transpileModule(helperCode, {
+            compilerOptions: { target: ts.ScriptTarget.ES2020 }
+        }).outputText
+        : "";
+
+    for (let tc of testCases) {
+        try {
+            const vm = new VM({
+                timeout: vmTimeout,
+                sandbox: {
+                    assert
+                }
+            });
+
+            const codiceJs = ts.transpileModule(codice, {
+                compilerOptions: { target: ts.ScriptTarget.ES2020 }
+            }).outputText;
+
+            const testCaseJs = ts.transpileModule(tc["codice_test"], {
+                compilerOptions: { target: ts.ScriptTarget.ES2020 }
+            }).outputText;
+
+            let res = vm.run(
+                helperCodeJs + "\n" +
+                codiceJs     + "\n" +
+                testCaseJs
+            );
+
+            risultati.push({
+                id:        tc["id"],
+                titolo:    tc["nome_test"],
+                passato:   true,
+                risultato: res
+            });
+
+        } catch (e) {
+            risultati.push({
+                id:        tc["id"],
+                titolo:    tc["nome_test"],
+                passato:   false,
+                risultato: e.message
+            });
+        }
+    }
+
+    return risultati;
+}
+
+
+
+
+function checkTypeScript(codice) {
+
+    const fileName   = "solution.ts";
+    const sourceFile = ts.createSourceFile(
+        fileName, codice, ts.ScriptTarget.ES2020, true
+    );
+    const compilerHost = ts.createCompilerHost({ target: ts.ScriptTarget.ES2020 });
     const originalGetSourceFile = compilerHost.getSourceFile;
 
     compilerHost.getSourceFile = (name, languageVersion) => {
-
-        if(name === fileName){
-            return sourceFile;
-        }
-
-        return originalGetSourceFile(
-            name,
-            languageVersion
-        );
+        if (name === fileName) return sourceFile;
+        return originalGetSourceFile(name, languageVersion);
     };
 
     const program = ts.createProgram(
         [fileName],
-        {
-            target: ts.ScriptTarget.ES2020
-        },
+        { target: ts.ScriptTarget.ES2020 },
         compilerHost
     );
 
@@ -256,10 +230,4 @@ function checkTypeScript(codice){
 
 
 
-
-
-module.exports = {
-    router,
-    executeJS,
-    executeTS
-};
+module.exports = { router, executeJS, executeTS };

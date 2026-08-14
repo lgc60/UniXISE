@@ -12,6 +12,7 @@
   "type": "commonjs",
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "acorn": "^8.18.0",
     "bcrypt": "^6.0.0",
     "express": "^5.2.1",
     "express-session": "^1.19.0",

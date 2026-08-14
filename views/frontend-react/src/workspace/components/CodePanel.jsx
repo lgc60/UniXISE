@@ -12,6 +12,8 @@ export default function CodePanel({ exercise, theme, codeValue, onChange, onRunC
   // tab per console | test case
   const [activeTab, setActiveTab] = useState("console");
 
+  const [isRunning, setIsRunning] = useState(false);
+
   
   const language = exercise.lang;
 
@@ -40,12 +42,14 @@ useEffect(() => {
 const [testRes, setTestRes] = useState([])
 
 useEffect(() => {
-  setTestRes(testResults)
-}, [testResults])
+  setTestRes(testResults);
+  setIsRunning(false);
+}, [testResults]);
 
 
 
 //#endregion
+
 
 
 
@@ -79,14 +83,29 @@ useEffect(() => {
 <div className="editor-controls">
   {
             // se la revisione non è attivata, attiva il bottone per esecuzione codice
-            (!rev) && (<button className="btn-run" onClick={() => {
-              setActiveTab('console');
-              onRunCode();
-              }}>
-            <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            Esegui Codice
+            (!rev) && (
+            <button
+  className="btn-run"
+  disabled={isRunning}
+  onClick={() => {
+    setActiveTab('console');
+    setIsRunning(true);
+    onRunCode();
+  }}
+>
+            {isRunning ? (
+  <>
+    <span className="spinner"></span>
+    Esecuzione...
+  </>
+) : (
+  <>
+    <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M8 5v14l11-7z" />
+    </svg>
+    Esegui Codice
+  </>
+)}
           </button>)
           }
           

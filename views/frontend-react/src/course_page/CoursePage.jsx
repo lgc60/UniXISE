@@ -124,7 +124,7 @@ useEffect(() => {
 
 
       // Recupera informazioni se l'esame oggi è già stato fatto
-    fetch(`/api/simulazioni_esami/esame_fatto_oggi`)
+    fetch(`/api/simulazioni_esami/esame_fatto_oggi/${idCorso}`)
       .then((r) => r.json())
       .then(data => setEsameFatto(data))
       .catch((err) => console.error("Errore nel recupero delle informazioni se la simulazione odierna è già stata fatta:", err));
