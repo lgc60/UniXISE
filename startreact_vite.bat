@@ -1,2 +1,2 @@
-cd views/frontend-react
+cd frontend
 npm run dev

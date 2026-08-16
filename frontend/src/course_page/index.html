@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniXISE</title>
+    <!-- Font di Base -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Collegamento ai Fogli di Stile Globali -->
+    <link rel="stylesheet" href="/css/global.css">
+    <link rel="stylesheet" href="/css/home.css">
+
+    <style>
+        /* --- STILI SPECIFICI PER LA PAGINA DEL CORSO --- */
+        .course-layout {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        /* Griglia dei contenuti della pagina */
+        .course-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 32px;
+        }
+
+        /* Sezioni interne */
+        .course-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Lista degli Esercizi della Materia */
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .exercise-row-item {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .exercise-row-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .exercise-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .exercise-meta-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .exercise-meta-tags {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            max-width: 100%;
+            flex-wrap: wrap
+        }
+
+        /* Card d'esame specifica */
+        .exam-status-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .exam-status-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background-color: var(--accent-warning);
+        }
+
+        .exam-status-card.active::before {
+            background-color: var(--accent-success);
+        }
+
+        /* Widget Sidebar Custom per Esercitazioni Veloci */
+        .sidebar-widget {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: fit-content;
+            box-shadow: var(--shadow-md);
+        }
+
+        .widget-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        /* --- CONTROLLI QUANTITÀ IN MODALE --- */
+        .modal-quantity-section {
+            margin-top: 20px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .modal-quantity-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-quantity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .modal-quantity-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-primary);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-quantity-tag {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-quantity-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background-color: var(--primary);
+            border-radius: 50%;
+        }
+
+        .modal-counter-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-counter-btn {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            user-select: none;
+            transition: all var(--transition-speed);
+        }
+
+        .modal-counter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .modal-counter-value {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.95rem;
+            width: 16px;
+            text-align: center;
+        }
+
+        .modal-empty-state {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 16px 0;
+            font-style: italic;
+        }
+
+        /* Risoluzione problemi responsive */
+        @media (max-width: 992px) {
+            .course-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <!-- ICONE -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+    <link rel="manifest" href="/favicon/site.webmanifest">
+
+
+</head>
+<body>
+    <div id="root"></div>
+
+
+    
+
+    <script type="module" src="./main.jsx"></script>
+    <script src="/js/global.js"></script>
+  </body>
+</html>

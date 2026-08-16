@@ -3,8 +3,10 @@ const mysql = require("mysql2/promise");
 const path = require("path");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
+const fs = require("fs");
 
 const app = express();
+
 
 // express middleware
 app.use(express.json({ limit: '10mb' }));
@@ -162,6 +164,35 @@ const utenti_router = require("./routes/auth/utenti");
 app.use("/api/utenti", utenti_router);
 
 //#endregion
+
+
+
+
+
+
+
+
+
+
+//#region APP GET PAGINE
+
+
+const frontendSrc = path.join(__dirname, "frontend", "src");
+const frontendPublic = path.join(__dirname, "frontend", "public");
+
+app.use("/css", express.static(path.join(frontendSrc, "css")));
+app.use("/js", express.static(path.join(frontendSrc, "js")));
+app.use("/favicon", express.static(path.join(frontendPublic, "images", "favicon")));
+app.use(express.static(frontendPublic));
+
+
+//#endregion
+
+
+
+
+
+
 
 
 
