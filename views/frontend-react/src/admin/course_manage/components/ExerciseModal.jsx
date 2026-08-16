@@ -129,8 +129,9 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   }
 
   const filteredTags = tags.filter(t =>
-    !tagSearch || t.nome_tag.toLowerCase().includes(tagSearch.toLowerCase())
-  );
+  t.tipo === tipoEx &&
+  (!tagSearch || t.nome_tag.toLowerCase().includes(tagSearch.toLowerCase()))
+);
 
 
   // ── Opzioni helpers ───────────────────────────────────────────────────────

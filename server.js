@@ -7,7 +7,8 @@ const session = require("express-session");
 const app = express();
 
 // express middleware
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // session middleware
 app.use(

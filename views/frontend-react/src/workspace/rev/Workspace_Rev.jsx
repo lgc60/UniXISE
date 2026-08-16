@@ -285,6 +285,7 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 
   const activeExercise = exercises[currentIdx];
 
+
   
 
   //#region ASSEGNAMENTO CLASSE BANNER PER PUNTEGGI
