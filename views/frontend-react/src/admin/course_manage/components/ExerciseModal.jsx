@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import RichTextEditor from "./RichTextEditor";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Mappa tipi domanda (id DB → metadati UI)
@@ -232,7 +233,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   // ════════════════════════════════════════════════════════════════════════════
   if (step === "type") {
     return (
-      <div style={overlayStyle} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={overlayStyle}>
         <div style={{ ...cardStyle, maxWidth: 680 }}>
 
           <div style={headerStyle}>
@@ -301,7 +302,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   const singleCorrect   = SINGLE_CORRECT.includes(selectedType);
 
   return (
-    <div style={overlayStyle} onClick={e => e.target === e.currentTarget && onClose()}>
+    <div style={overlayStyle}>
       <div style={cardStyle}>
 
         {/* ── Header ── */}
@@ -385,20 +386,17 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                   </span>
                 )}
               </label>
-              <textarea
-                className="form-input"
-                value={testo}
-                onChange={e => setTesto(e.target.value)}
-                rows={isCodice ? 5 : 4}
-                placeholder={
-                  isCompletamento
-                    ? "Es: Un oggetto è una [input] da chiavi a valori."
-                    : selectedType === 7
-                    ? "Es: JavaScript è un linguaggio [select]."
-                    : "Descrizione e testo dell'esercizio..."
-                }
-                style={{ resize: "vertical", fontFamily: "inherit" }}
-              />
+              <RichTextEditor
+  value={testo}
+  onChange={setTesto}
+  placeholder={
+    isCompletamento
+      ? "Es: Un oggetto è una [input] da chiavi a valori."
+      : selectedType === 7
+      ? "Es: JavaScript è un linguaggio [select]."
+      : "Descrizione e testo dell'esercizio..."
+  }
+/>
             </div>
 
             {/* ── Tag ── */}
