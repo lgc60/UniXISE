@@ -76,6 +76,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   const [testo, setTesto]     = useState("");
   const [tipoEx, setTipoEx]   = useState("PUBBLICO");   // PUBBLICO | ESAME
   const [lang, setLang]       = useState("javascript"); // solo per CODICE
+  const [evalComplex, setEvalComplex]       = useState(0); // solo per CODICE - spunta valutazione complessità
 
   // Tag
   const [selectedTagIds, setSelectedTagIds] = useState([]);
@@ -194,6 +195,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
       titolo: titolo.trim(),
       testo:  testo.trim(),
       tipo:   tipoEx,
+      evaluate_complexity:   evalComplex,
       lang:   selectedType === 1 ? lang : null,
       id_tipo_domanda: selectedType,
       tag_ids:   selectedTagIds,
@@ -356,14 +358,25 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
               </div>
 
               {isCodice && (
-                <div className="form-group">
-                  <label className="form-label">Linguaggio</label>
-                  <select className="form-input" value={lang} onChange={e => setLang(e.target.value)}>
-                    <option value="javascript">JavaScript</option>
-                    <option value="typescript">TypeScript</option>
-                  </select>
-                </div>
-              )}
+  <div className="form-group">
+    <label className="form-label">Linguaggio</label>
+    <select className="form-input" value={lang} onChange={e => setLang(e.target.value)}>
+      <option value="javascript">JavaScript</option>
+      <option value="typescript">TypeScript</option>
+    </select>
+
+    <br /><br />
+
+    <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: ".85rem", color: "var(--text-secondary)", flexShrink: 0 }}>
+      <input
+        type="checkbox"
+        checked={evalComplex === 1}
+        onChange={e => setEvalComplex(e.target.checked ? 1 : 0)}
+      />
+      Valutazione complessità
+    </label>
+  </div>
+)}
             </div>
 
             {/* ── Testo ── */}

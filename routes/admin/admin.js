@@ -133,7 +133,7 @@ router.post("/utenti/:id/punti", async (req, res) => {
 
   try {
     await db.query(
-      "INSERT INTO storico_punti (id_utente, id_materia, tipo, denominazione_evento, punti) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO storico_punti (id_utente, id_materia, tipo, denominazione_evento, punti, data_ora_operazione) VALUES (?, ?, ?, ?, ?, NOW())",
       [req.params.id, id_materia || null, tipo, denominazione_evento.trim(), Number(punti)]
     );
     res.json({ success: true });

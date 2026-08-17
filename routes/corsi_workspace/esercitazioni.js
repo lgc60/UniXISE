@@ -160,7 +160,7 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
             esiti = executeJS(testCases, codice, evaluateComplexity);
             break
         
-        case "javascript":
+        case "typescript":
             esiti = executeTS(testCases, codice, evaluateComplexity);
             break
         
@@ -189,128 +189,406 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
 
 
 
-        /* CORREZIONE */
-        for (const risposta of risultati) {
-            
-            
-            if (
-                risposta.id_tipo_domanda === 2 ||
-                risposta.id_tipo_domanda === 5 ||
-                risposta.id_tipo_domanda === 7
-            ) { // SCELTA SINGOLA, COMPLETAMENTO, SELECT
-                const [corretta] = await db.execute(
-                    `
-                    SELECT id
-                    FROM opzioni_risposta
-                    WHERE id_esercizio = ? AND corretta = 1
-                    `,
-                    [risposta.id_esercizio]
-                );
+//#region ACCREDITO PUNTEGGI E CONTROLLO RISPOSTE CORRETTE
 
-                if (corretta.length === 0) {
-                    continue;
-                }
 
-                const idCorretto = Number(corretta[0].id);
-                const idUtenteRisposta = Number(JSON.parse(risposta.risposta));
+        /* DATI ESERCITAZIONE */
 
-                let punteggio = 0;
-                if (idUtenteRisposta === idCorretto) {
-                    punteggio = 1;
-                }
+const [dati_esercitazione] = await db.execute(
+    `
+    SELECT
+        esercitazioni.tipo,
+        materie.nome_materia,
+        esercitazioni.id_materia
+    FROM esercitazioni, materie
+    WHERE esercitazioni.id = ?
+      AND esercitazioni.id_utente = ?
+      AND esercitazioni.id_materia = materie.id
+    `,
+    [
+        idEsercitazione,
+        idUtente
+    ]
+);
 
-                await db.execute(
-                    `
-                    UPDATE risposte_utente
-                    SET punteggio = ?
-                    WHERE id = ?
-                    `,
-                    [
-                        punteggio,
-                        risposta.id
-                    ]
-                );
-            } else if (risposta.id_tipo_domanda === 3) { // SCELTA MULTIPLA
+const tipoEsercitazione =
+    dati_esercitazione[0].tipo;
 
-    const [corrette] = await db.execute(
-        `
-        SELECT id
-        FROM opzioni_risposta
-        WHERE id_esercizio = ?
-        AND corretta = 1
-        `,
-        [risposta.id_esercizio]
-    );
+const nomeMateria =
+    dati_esercitazione[0].nome_materia;
 
-    const selezionate =
-        JSON.parse(risposta.risposta)
-            .map(Number);
+const idMateria =
+    dati_esercitazione[0].id_materia;
 
-    const corretteIds =
-        corrette.map(
-            r => Number(r.id)
+
+/* NUMERO ESERCIZI DELL'ESERCITAZIONE */
+
+const [numero_esercizi] = await db.execute(
+    `
+    SELECT COUNT(*) AS numero
+    FROM esercizi_esercitazioni
+    WHERE id_esercitazione = ?
+    `,
+    [
+        idEsercitazione
+    ]
+);
+
+const totaleEsercizi =
+    Number(numero_esercizi[0].numero);
+
+
+/* CORREZIONE */
+
+for (const risposta of risultati) {
+
+
+    if (
+        risposta.id_tipo_domanda === 2 ||
+        risposta.id_tipo_domanda === 5 ||
+        risposta.id_tipo_domanda === 7
+    ) { // SCELTA SINGOLA, COMPLETAMENTO, SELECT
+
+
+        const [corretta] = await db.execute(
+            `
+            SELECT id
+            FROM opzioni_risposta
+            WHERE id_esercizio = ? AND corretta = 1
+            `,
+            [
+                risposta.id_esercizio
+            ]
         );
 
-    let giuste = 0;
-    let sbagliate = 0;
 
-    for (const id of selezionate) {
+        if (corretta.length === 0) {
+            continue;
+        }
+
+
+        const idCorretto =
+            Number(corretta[0].id);
+
+        const idUtenteRisposta =
+            Number(
+                JSON.parse(
+                    risposta.risposta
+                )
+            );
+
+
+        let punteggio = 0;
+
 
         if (
-            corretteIds.includes(id)
+            idUtenteRisposta === idCorretto
         ) {
-            giuste++;
+            punteggio = 1;
         }
-        else {
-            sbagliate++;
+
+
+        await db.execute(
+            `
+            UPDATE risposte_utente
+            SET punteggio = ?
+            WHERE id = ?
+            `,
+            [
+                punteggio,
+                risposta.id
+            ]
+        );
+
+
+    } else if (
+        risposta.id_tipo_domanda === 3
+    ) { // SCELTA MULTIPLA
+
+
+        const [corrette] = await db.execute(
+            `
+            SELECT id
+            FROM opzioni_risposta
+            WHERE id_esercizio = ?
+              AND corretta = 1
+            `,
+            [
+                risposta.id_esercizio
+            ]
+        );
+
+
+        const selezionate =
+            JSON.parse(
+                risposta.risposta
+            ).map(Number);
+
+
+        const corretteIds =
+            corrette.map(
+                r => Number(r.id)
+            );
+
+
+        let giuste = 0;
+        let sbagliate = 0;
+
+
+        for (const id of selezionate) {
+
+
+            if (
+                corretteIds.includes(id)
+            ) {
+                giuste++;
+            } else {
+                sbagliate++;
+            }
+
+
         }
+
+
+        let punteggio =
+            (giuste - sbagliate)
+            /
+            corretteIds.length;
+
+
+        if (punteggio < 0) {
+            punteggio = 0;
+        }
+
+
+        await db.execute(
+            `
+            UPDATE risposte_utente
+            SET punteggio = ?
+            WHERE id = ?
+            `,
+            [
+                punteggio,
+                risposta.id
+            ]
+        );
+
+
+    } else if (
+        risposta.id_tipo_domanda === 1
+    ) { // CODICE
+
+
+        const esiti =
+            JSON.parse(
+                risposta.esito_test_case
+            );
+
+
+        let superati = 0;
+
+
+        for (let tc of esiti) {
+
+            if (tc.passato) {
+                superati++;
+            }
+
+        }
+
+
+        const punteggio =
+            superati / esiti.length;
+
+
+        // salvo il punteggio sul db
+
+        await db.execute(
+            `
+            UPDATE risposte_utente
+            SET punteggio = ?
+            WHERE id = ?
+            `,
+            [
+                punteggio,
+                risposta.id
+            ]
+        );
+
 
     }
 
-    let punteggio =
-        (giuste - sbagliate)
-        /
-        corretteIds.length;
+}
 
-    if (punteggio < 0) {
-        punteggio = 0;
+
+/* ============================================================
+   CALCOLO PUNTEGGIO TOTALE
+   ============================================================ */
+
+const [somma_punteggi] = await db.execute(
+    `
+    SELECT
+        COALESCE(
+            SUM(punteggio),
+            0
+        ) AS punteggio_totale
+    FROM risposte_utente
+    WHERE id_esercitazione = ?
+      AND id_utente = ?
+    `,
+    [
+        idEsercitazione,
+        idUtente
+    ]
+);
+
+
+const punteggioTotale =
+    Number(
+        somma_punteggi[0].punteggio_totale
+    );
+
+
+/* ============================================================
+   ACCREDITO PUNTI
+   ============================================================ */
+
+let denominazioneIncremento;
+
+
+if (
+    tipoEsercitazione === "SIMULAZIONE"
+) {
+
+    denominazioneIncremento =
+        `incremento simulazione - ${nomeMateria}`;
+
+} else {
+
+    denominazioneIncremento =
+        `incremento esercitazione - ${nomeMateria}`;
+
+}
+
+
+await db.execute(
+    `
+    INSERT INTO storico_punti
+    (
+        denominazione_evento,
+        punti,
+        tipo,
+        data_ora_operazione,
+        id_materia,
+        id_utente
+    )
+    VALUES (?, ?, ?, NOW(), ?, ?)
+    `,
+    [
+        denominazioneIncremento,
+        punteggioTotale,
+        "AGGIUNTA",
+        idMateria,
+        idUtente
+    ]
+);
+
+
+/* ============================================================
+   CONTROLLO DELLA META' DEGLI ESERCIZI
+   ============================================================ */
+
+const metaEsercizi =
+    totaleEsercizi / 2;
+
+
+if (
+    punteggioTotale < metaEsercizi
+) {
+
+    let denominazioneDecremento;
+
+
+    if (
+        tipoEsercitazione === "SIMULAZIONE"
+    ) {
+
+        denominazioneDecremento =
+            `decremento metà simulazione errata - ${nomeMateria}`;
+
+    } else {
+
+        denominazioneDecremento =
+            `decremento metà esercitazione errata - ${nomeMateria}`;
+
     }
+
 
     await db.execute(
         `
-        UPDATE risposte_utente
-        SET punteggio = ?
-        WHERE id = ?
+        INSERT INTO storico_punti
+        (
+            denominazione_evento,
+            punti,
+            tipo,
+            data_ora_operazione,
+            id_materia,
+            id_utente
+        )
+        VALUES (?, ?, ?, NOW(), ?, ?)
         `,
         [
-            punteggio,
-            risposta.id
+            denominazioneDecremento,
+            1,
+            "RIMOZIONE",
+            idMateria,
+            idUtente
         ]
     );
 
-}         else if (risposta.id_tipo_domanda === 1){ // CODICE
-                    
-                const esiti = JSON.parse(risposta.esito_test_case);
-
-                let superati = 0
-                for(let tc of esiti){
-                    if(tc.passato) superati++
-                }
-
-                const punteggio = superati/esiti.length
-
-                // salvo il punteggio sul db
-                await db.execute(`
-                    UPDATE risposte_utente
-                    SET punteggio = ?
-                    WHERE id = ?
-                    `,
-                    [punteggio, risposta.id]
-                );
+}
 
 
-            }
-        }
+/* ============================================================
+   BONUS SIMULAZIONE PERFETTA
+   ============================================================ */
+
+if (
+    tipoEsercitazione === "SIMULAZIONE" &&
+    punteggioTotale === totaleEsercizi
+) {
+
+    await db.execute(
+        `
+        INSERT INTO storico_punti
+        (
+            denominazione_evento,
+            punti,
+            tipo,
+            data_ora_operazione,
+            id_materia,
+            id_utente
+        )
+        VALUES (?, ?, ?, NOW(), ?, ?)
+        `,
+        [
+            `incremento simulazione corretta - ${nomeMateria}`,
+            2,
+            "AGGIUNTA",
+            idMateria,
+            idUtente
+        ]
+    );
+
+}
+
+
+
+//#endregion
+
+
+
+
 
 }
 
@@ -329,12 +607,36 @@ router.post("/:id/consegna", async (req, res) => {
     const risposte = req.body.risposte;
 
     try {
-        
-        await consegnaEsercitazione(idEsercitazione, idUtente, risposte);
+
+        const [gia_consegnata] = await db.execute(
+        `
+        SELECT *
+        FROM esercitazioni
+        WHERE id = ?
+        AND id_utente = ?
+        AND consegnata = 1
+        `,
+        [idEsercitazione, idUtente]
+    );
+
+        if(gia_consegnata.length > 0){
+            // esercitazione già consegnata: non ri-esegue consegna
+            console.log("esercitazione già consegnata!");
+            res.status(409).json({
+    success: false,
+    message: "Esercitazione già consegnata."
+});
+        } else {
+            // non ancora consegnata: può consegnare
+
+            await consegnaEsercitazione(idEsercitazione, idUtente, risposte);
 
         res.json({
             success: true
         });
+
+        }
+        
 
     } catch (err) {
         console.log(err);

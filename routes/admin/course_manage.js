@@ -142,7 +142,7 @@ router.get('/esercizi/:id', requireAuth(), async (req, res) => {
 // Crea un nuovo esercizio (con opzioni/test case/tag in transazione)
 router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (req, res) => {
   const {
-    titolo, testo, tipo = 'PUBBLICO', lang,
+    titolo, testo, tipo = 'PUBBLICO', lang, evaluate_complexity,
     id_tipo_domanda,
     tag_ids = [], nuovo_tag,
     opzioni = [], test_case: testCases = [],
@@ -155,11 +155,6 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
     return res.status(400).json({ error: 'Seleziona almeno un tag o creane uno nuovo.' });
 
 
-  let evaluateComplexity = 0
-  // se id materia è 3 (algoritmica) setta automaticamente la valutazione della complessità a 1
-  if(req.params.id == 3) evaluateComplexity = 1
-
-
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -169,7 +164,7 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
       `INSERT INTO esercizi
          (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, evaluate_complexity)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id, req.session.user.id, id_tipo_domanda, evaluateComplexity]
+      [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id, req.session.user.id, id_tipo_domanda, evaluate_complexity]
     );
     const esercizioId = result.insertId;
 

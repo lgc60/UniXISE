@@ -124,6 +124,10 @@ function executeJS(testCases, codice, withComplexity = false) {
 // ▶ MODIFICA 5 — executeTS accetta il terzo parametro withComplexity
 function executeTS(testCases, codice, withComplexity) {
 
+    const foundMethods = withComplexity ? findMethodCalls(codice)      : [];
+    const helperCode   = withComplexity ? COMPLEXITY_HELPERS_CODE      : "";
+    const vmTimeout    = withComplexity ? 20000                         : 1000;
+
     // --- type-check invariato ---
     const diagnostics = checkTypeScript(codice);
     const relevantDiagnostics = diagnostics.filter(
