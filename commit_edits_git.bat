@@ -13,7 +13,12 @@ set /p commit_msg="Inserisci il messaggio per questo aggiornamento: "
 :: 3. Crea il commit con il messaggio inserito
 git commit -m "%commit_msg%"
 
-:: 4. Invia le modifiche su GitHub
+:: 4. Recupera le modifiche presenti su GitHub
+echo === Recupero modifiche da GitHub ===
+git pull --rebase origin main
+
+:: 5. Invia le modifiche su GitHub
+echo === Invio modifiche su GitHub ===
 git push origin main
 
 echo === Aggiornamento completato! ===
