@@ -157,15 +157,15 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
 
     switch (infoES.lang){
         case "javascript":
-            esiti = executeJS(testCases, codice, evaluateComplexity);
+            esiti = await executeJS(testCases, codice, evaluateComplexity);
             break
         
         case "typescript":
-            esiti = executeTS(testCases, codice, evaluateComplexity);
+            esiti = await executeTS(testCases, codice, evaluateComplexity);
             break
         
         default:
-            esiti = executeJS(testCases, codice, evaluateComplexity);
+            esiti = await executeJS(testCases, codice, evaluateComplexity);
             break
     }
 
