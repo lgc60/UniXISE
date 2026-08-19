@@ -10,6 +10,8 @@ const { executeInProcess } = require("./sandbox/processExecutor");
 
 /* ESECUZIONE CODICE IN SANDBOX */
 
+const MAX_CODICE_LENGTH = 20000;   // caratteri; oltre questa soglia si rifiuta subito
+
 router.post("/", async (req, res) => {
 
     try {
@@ -17,6 +19,18 @@ router.post("/", async (req, res) => {
         let risultati = [];
 
         const { codice, idEsercizio, lang, evalComplexity } = req.body;
+
+        if (typeof codice !== "string" || codice.length === 0) {
+            return res.status(400).json({
+                error: "Codice mancante o non valido."
+            });
+        }
+
+        if (codice.length > MAX_CODICE_LENGTH) {
+            return res.status(400).json({
+                error: `Codice troppo lungo (max ${MAX_CODICE_LENGTH} caratteri).`
+            });
+        }
 
         const [testCases] = await db.execute(
             `SELECT id, nome_test, codice_test

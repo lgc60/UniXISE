@@ -25,23 +25,46 @@ const COMPLEXITY_HELPERS_CODE = fs.readFileSync(
 let _acorn = null;
 try { _acorn = require("acorn"); } catch (_) { /* acorn non installato */ }
 
+/* ── Limiti di sicurezza per il parsing/walk AST ──────────────────────────
+   Questa funzione gira nel processo principale (host), FUORI dal sandbox
+   con timeout. Un codice sorgente enorme o patologicamente annidato può
+   quindi bloccare l'event loop e impattare tutte le altre richieste.
+   ────────────────────────────────────────────────────────────────────── */
+const MAX_CODE_LENGTH = 20000;   // caratteri; codice studente è tipicamente <1000
+const MAX_AST_NODES   = 50000;   // cap sul numero di nodi visitati nel walk
+
 /**
  * Restituisce un array con i nomi di tutti i metodi chiamati nel codice
  * sorgente dello studente, rilevati tramite parsing AST (acorn).
- * Se acorn non è disponibile, restituisce [] (avoidNative__ sarà no-op).
+ * Se acorn non è disponibile, o il codice supera i limiti di sicurezza,
+ * restituisce [] (avoidNative__ sarà no-op in quel caso).
  *
  * @param  {string}   code  Sorgente JS dello studente
  * @returns {string[]}      Nomi dei metodi (es. ["sort", "indexOf", ...])
  */
 function findMethodCalls(code) {
     if (!_acorn) return [];
+    if (typeof code !== "string" || code.length > MAX_CODE_LENGTH) {
+        return [];   // input troppo grande: non rischiamo di bloccare l'host
+    }
+
     try {
         const ast   = _acorn.parse(code, { ecmaVersion: 2020 });
         const found = new Set();
 
+        let visited = 0;
+        let aborted = false;
+
         (function walk(node) {
+            if (aborted) return;
             if (!node || typeof node !== "object") return;
             if (Array.isArray(node)) { node.forEach(walk); return; }
+
+            visited++;
+            if (visited > MAX_AST_NODES) {
+                aborted = true;
+                return;
+            }
 
             if (
                 node.type === "CallExpression"          &&
@@ -62,6 +85,8 @@ function findMethodCalls(code) {
                 walk(node[key]);
             }
         })(ast);
+
+        if (aborted) return [];   // AST troppo grande: no-op per sicurezza
 
         return [...found];
     } catch (_) {
