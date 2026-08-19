@@ -141,7 +141,7 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
     );
 
 
-    const [infoES] = await db.execute(
+    const [infoESRows] = await db.execute(
         `
         SELECT lang, evaluate_complexity FROM esercizi 
         WHERE id = ?
@@ -149,6 +149,7 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
         [risposta.id_esercizio]
     );
 
+    const infoES = infoESRows[0];
 
     const codice = JSON.parse(risposta.risposta);
     const evaluateComplexity = (infoES.evaluate_complexity == 1) ? true : false
