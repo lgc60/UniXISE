@@ -241,6 +241,9 @@ const totaleEsercizi =
 
 /* CORREZIONE */
 
+let puntiPieni = 0;
+const EPS = 1e-9;   // tolleranza per confronti in virgola mobile
+
 for (const risposta of risultati) {
 
 
@@ -286,6 +289,7 @@ for (const risposta of risultati) {
             idUtenteRisposta === idCorretto
         ) {
             punteggio = 1;
+            puntiPieni++;
         }
 
 
@@ -361,6 +365,10 @@ for (const risposta of risultati) {
             punteggio = 0;
         }
 
+        if (Math.abs(punteggio - 1) < EPS) {
+            puntiPieni++;
+        }
+
 
         await db.execute(
             `
@@ -400,6 +408,10 @@ for (const risposta of risultati) {
 
         const punteggio =
             superati / esiti.length;
+
+        if (superati === esiti.length) {
+            puntiPieni++;
+        }
 
 
         // salvo il punteggio sul db
@@ -556,7 +568,7 @@ if (
 
 if (
     tipoEsercitazione === "SIMULAZIONE" &&
-    punteggioTotale === totaleEsercizi
+    puntiPieni === totaleEsercizi
 ) {
 
     await db.execute(
