@@ -5,6 +5,8 @@ const bcrypt = require("bcrypt");
 const session = require("express-session");
 const fs = require("fs");
 
+require("dotenv").config();
+
 const app = express();
 
 
@@ -15,7 +17,7 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 // session middleware
 app.use(
     session({
-        secret: "nlearning_2026_k9hiy3d43yhuie",
+        secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
         cookie: {
@@ -198,6 +200,8 @@ app.use(express.static(frontendPublic));
 
 
 // avvio server express (dopo pool connection con conn/db.js)
-app.listen(3000, () => {
-    console.log("server express avviato sulla porta 3000");
-});
+const PORT = process.env.PORT || 3000;
+
+    app.listen(PORT, "0.0.0.0", () => {
+        console.log(`server express avviato sulla porta ${PORT}`);
+    });
