@@ -1,2 +1,6 @@
 .env
 node_modules/
+views__backup__nexus/
+commit_edits_git.bat
+startreact_vite.bat
+startserver.bat
