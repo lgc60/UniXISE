@@ -40,9 +40,17 @@ useEffect(() => {
 // get dei risultati dell'esecuzione del codice
 
 const [testRes, setTestRes] = useState([])
+const [execError, setExecError] = useState(null)
 
 useEffect(() => {
-  setTestRes(testResults);
+  if (Array.isArray(testResults)) {
+    setTestRes(testResults);
+    setExecError(null);
+  } else {
+    // il server ha risposto con { error: "..." } invece che con un array
+    setTestRes([]);
+    setExecError(testResults?.error || "Errore durante l'esecuzione del codice.");
+  }
   setIsRunning(false);
 }, [testResults]);
 
@@ -144,7 +152,11 @@ useEffect(() => {
             <div className="console-output">
               
               {
-                (testRes.length === 0) ? (
+                execError ? (
+                  <div className='risposta_exec_tc'>
+                    ERRORE: {execError}
+                  </div>
+                ) : (testRes.length === 0) ? (
                   <>In attesa di esecuzione...</>
                 ) : (
                   testRes.map((item, idx) => (
