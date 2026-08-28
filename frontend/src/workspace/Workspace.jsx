@@ -713,6 +713,8 @@ if(infoEsercitazione.consegnata === true){
         <>
             <h3>Benvenuto nel workspace!</h3>
             <p>Puoi rispondere alle domande normalmente nei riquadri. Puoi cambiare il tema tra chiaro e scuro. Puoi salvare i tuoi progressi dell'esercitazione, cliccando sul pulsante con l'icona "<span class="material-symbols-outlined">
+save
+</span>", e puoi consegnare cliccando su "<span class="material-symbols-outlined">
 send
 </span>".</p><br></br>
 <p><b>PUNTI:</b> per ogni risposta verrà assegnato il punteggio corrispondente alla domanda, in fase di consegna. Se oltre metà dell'esercitazione è errata (NON si raggiunge un punteggio di almeno metà) verrà <i>sottratto 1 punto complessivo</i>.</p>
