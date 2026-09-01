@@ -470,7 +470,7 @@ let denominazioneIncremento;
 
 
 if (
-    tipoEsercitazione === "SIMULAZIONE"
+    tipoEsercitazione === "ESAME"
 ) {
 
     denominazioneIncremento =
@@ -523,7 +523,7 @@ if (
 
 
     if (
-        tipoEsercitazione === "SIMULAZIONE"
+        tipoEsercitazione === "ESAME"
     ) {
 
         denominazioneDecremento =
@@ -567,7 +567,7 @@ if (
    ============================================================ */
 
 if (
-    tipoEsercitazione === "SIMULAZIONE" &&
+    tipoEsercitazione === "ESAME" &&
     puntiPieni === totaleEsercizi
 ) {
 

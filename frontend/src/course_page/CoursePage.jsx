@@ -204,7 +204,19 @@ useEffect(() => {
       body: JSON.stringify(payload)
     })
       .then((r) => r.json())
-      .then((data) => {
+      .then(async (r) => {
+
+    const data = await r.json();
+
+    if (!r.ok) {
+        throw new Error(
+            data.errore || "Errore durante la generazione dell'esercitazione"
+        );
+    }
+
+    return data;
+})
+.then((data) => {
         triggerNotification(
           "Esercitazione generata",
           "La tua esercitazione personalizzata è pronta.",
@@ -224,31 +236,41 @@ useEffect(() => {
 
     } else if (tipo === "ESAME"){
 
-        fetch("/api/simulazioni_esami/ESAME", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        triggerNotification(
-          "Simulazione generata",
-          "La tua simulazione è pronta.",
-          "success"
-        );
+      fetch("/api/simulazioni_esami/ESAME", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify(payload)
+})
+  .then(async (r) => {
+    const data = await r.json();
 
-        window.location.href = `../workspace/?id=${data.idEsercitazione}&idcorso=${materia.info_materia.id}`;
-      })
-      .catch((err) => {
-        console.error(err);
-        triggerNotification(
-          "Errore di creazione",
-          err.errore,
-          "error"
-        );
-      });
+    if (!r.ok) {
+      throw new Error(
+        data.errore || "Errore durante la generazione della simulazione"
+      );
+    }
+
+    return data;
+  })
+  .then((data) => {
+    triggerNotification(
+      "Simulazione generata",
+      "La tua simulazione è pronta.",
+      "success"
+    );
+
+    window.location.href = `../workspace/?id=${data.idEsercitazione}&idcorso=${materia.info_materia.id}`;
+  })
+  .catch((err) => {
+    console.error(err);
+    triggerNotification(
+      "Errore di creazione",
+      err.message,  
+      "error"
+    );
+  });
 
     } else {
       triggerNotification(

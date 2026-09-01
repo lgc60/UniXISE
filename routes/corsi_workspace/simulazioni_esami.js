@@ -39,26 +39,31 @@ router.post("/ESAME", async (req, res) => {
     
     try {
 
+        const { idMateria, tags } = req.body;
+
+
         const [esamiOggi] =
     await db.execute(
         `
         SELECT id
         FROM esercitazioni
         WHERE id_utente = ?
+        AND id_materia = ?
         AND tipo = 'ESAME'
         AND DATE(data_ora_inizio) = CURDATE()
         `,
-        [idUtente]
+        [idUtente, idMateria]
     );
 
     // se è già stato sottomesso un esame, ritorna l'errore al client
 if (esamiOggi.length > 0) {
 
-    return res.status(400).json({errore: "Hai già eseguito un esame oggi" });
+    return res.status(400).json({errore: "Hai già eseguito un esame oggi per questa materia" });
 
 }
 
-        const { idMateria, tags } = req.body;
+
+
 
         const tagRichiesti = req.body.tags;
 
