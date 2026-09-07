@@ -129,6 +129,36 @@
     font-weight: 700;
 }
 
+/* --- SEZIONI ESPANDIBILI/COMPRIMIBILI --- */
+.collapsible-section-header {
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--radius-md);
+    transition: background-color .15s ease;
+}
+
+.collapsible-section-header:hover {
+    background-color: var(--bg-secondary);
+}
+
+.collapsible-section-header:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.collapsible-chevron {
+    color: var(--text-muted);
+}
+
+.collapsible-section-body {
+    animation: collapsible-fade-in .16s ease;
+}
+
+@keyframes collapsible-fade-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
 /* --- RESPONSIVITÀ --- */
 @media (max-width: 640px) {
     .admin-search {

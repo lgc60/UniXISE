@@ -106,6 +106,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
         setTesto(data.testo  || "");
         setTipoEx(data.tipo  || "PUBBLICO");
         setLang(data.lang    || "javascript");
+        setEvalComplex(data.evaluate_complexity || 0);
         setSelectedTagIds(data.tag_ids || []);
         setOpzioni(
           data.opzioni?.length

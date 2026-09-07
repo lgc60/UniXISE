@@ -71,6 +71,50 @@ function VisibilitaBadge({ tipo }) {
 
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Sezione espandibile/comprimibile (usata per Tag ed Esercizi)
+// ─────────────────────────────────────────────────────────────────────────────
+function CollapsibleSection({ title, badge, open, onToggle, headerExtra, children }) {
+  return (
+    <div>
+      <div
+        className="section-header collapsible-section-header"
+        onClick={onToggle}
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onKeyDown={e => (e.key === "Enter" || e.key === " ") && onToggle()}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span
+            className="material-symbols-outlined collapsible-chevron"
+            style={{
+              fontSize: 22,
+              transform: open ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform .18s ease",
+              flexShrink: 0,
+            }}
+          >
+            chevron_right
+          </span>
+          <h2 className="section-title" style={{ margin: 0 }}>{title}</h2>
+          {badge != null && (
+            <span style={{ fontSize: ".85rem", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+              {badge}
+            </span>
+          )}
+        </div>
+        {headerExtra && (
+          <div onClick={e => e.stopPropagation()}>
+            {headerExtra}
+          </div>
+        )}
+      </div>
+      {open && <div className="collapsible-section-body">{children}</div>}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // COMPONENTE PRINCIPALE
 // ─────────────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -94,6 +138,10 @@ export default function App() {
   const [esercizi, setEsercizi] = useState([]);
   const [tags,     setTags]     = useState([]);
   const [loading,  setLoading]  = useState(true);
+
+  // ── Sezioni espandibili/comprimibili (chiuse di default) ────────────────────
+  const [tagsSectionOpen,     setTagsSectionOpen]     = useState(false);
+  const [eserciziSectionOpen, setEserciziSectionOpen] = useState(false);
 
   useEffect(() => {
     if (!materiaId) { setLoading(false); return; }
@@ -630,14 +678,12 @@ export default function App() {
 
 
           {/* ══ 2. GESTIONE TAG ══════════════════════════════════════════════ */}
-          <div>
-            <div className="section-header">
-              <h2 className="section-title">Gestione tag</h2>
-              <span style={{ fontSize: ".85rem", color: "var(--text-muted)" }}>
-                {tags.length} {tags.length === 1 ? "tag" : "tag"} disponibili
-              </span>
-            </div>
-
+          <CollapsibleSection
+            title="Gestione tag"
+            badge={`${tags.length} ${tags.length === 1 ? "tag" : "tag"} disponibili`}
+            open={tagsSectionOpen}
+            onToggle={() => setTagsSectionOpen(o => !o)}
+          >
             <div className="practice-creator-box">
 
               {/* Form aggiunta nuovo tag */}
@@ -789,19 +835,22 @@ export default function App() {
                 </>
               )}
             </div>
-          </div>
+          </CollapsibleSection>
 
 
           {/* ══ 3. GESTIONE ESERCIZI ═════════════════════════════════════════ */}
-          <div>
-            <div className="section-header">
-              <h2 className="section-title">Esercizi</h2>
+          <CollapsibleSection
+            title="Esercizi"
+            badge={`${esercizi.length} ${esercizi.length === 1 ? "esercizio" : "esercizi"}`}
+            open={eserciziSectionOpen}
+            onToggle={() => setEserciziSectionOpen(o => !o)}
+            headerExtra={
               <button className="btn btn-primary" onClick={openCreateModal}>
                 <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 4 }}>add</span>
                 Nuovo esercizio
               </button>
-            </div>
-
+            }
+          >
             <div className="admin-table-card">
 
               {/* Toolbar ricerca + filtro data */}
@@ -966,7 +1015,7 @@ export default function App() {
                 </table>
               )}
             </div>
-          </div>
+          </CollapsibleSection>
 
         </div>{/* fine dashboard-body */}
       </main>
