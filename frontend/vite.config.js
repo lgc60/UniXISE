@@ -61,6 +61,7 @@ function pagineReact() {
 
 export default defineConfig({
     root: dirSrc,
+    envDir: path.resolve(__dirname),
 
     plugins: [
         react(),

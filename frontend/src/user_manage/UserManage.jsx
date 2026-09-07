@@ -180,7 +180,7 @@ async function handleDeleteAccount() {
       return;
     }
     // Sessione già distrutta lato server: redirect al login
-    window.location.href = "/login_page";
+    window.location.href = "/login_page/";
   } catch {
     setDeleteError("Errore di rete. Riprova.");
   } finally {
@@ -436,7 +436,7 @@ async function handleDeleteAccount() {
           <div>
             <div className="section-header">
               <h2 className="section-title">Informazioni personali</h2>
-              {!editMode && (
+              {!editMode && !user.isGoogleAccount && (
                 <button className="btn btn-secondary" onClick={() => setEditMode(true)}>
                   <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 6 }}>
                     edit
@@ -447,7 +447,24 @@ async function handleDeleteAccount() {
             </div>
 
             <div className="practice-creator-box">
-              {editMode ? (
+              {user.isGoogleAccount && (
+                <div style={{
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "10px 14px",
+                  color: "var(--text-muted)",
+                  fontSize: ".85rem",
+                  marginBottom: 20,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>info</span>
+                  Nome e cognome sono gestiti dal tuo account Google e non possono essere modificati qui.
+                </div>
+              )}
+              {editMode && !user.isGoogleAccount ? (
                 /* -- form di modifica -- */
                 <>
                   <div className="form-row" style={{ marginBottom: 20 }}>
@@ -520,6 +537,23 @@ async function handleDeleteAccount() {
             </div>
 
             <div className="practice-creator-box">
+              {user.isGoogleAccount ? (
+                <div style={{
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "10px 14px",
+                  color: "var(--text-muted)",
+                  fontSize: ".85rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>info</span>
+                  Hai eseguito l'accesso con Google: questo account non ha una password da modificare qui.
+                </div>
+              ) : (
+              <>
               <p className="practice-subtitle" style={{ marginBottom: 20 }}>
                 Scegli una password di almeno 8 caratteri. Non condividerla con nessuno.
               </p>
@@ -598,6 +632,8 @@ async function handleDeleteAccount() {
                   Aggiorna password
                 </button>
               </div>
+              </>
+              )}
             </div>
           </div>
 
@@ -620,17 +656,19 @@ async function handleDeleteAccount() {
       esercitazioni e punti verranno cancellati definitivamente.
     </p>
 
-    <div className="form-group" style={{ marginBottom: 16 }}>
-      <label className="form-label">Conferma con la tua password</label>
-      <input
-        className="form-input"
-        type="password"
-        placeholder="••••••••"
-        value={deletePassword}
-        onChange={e => setDeletePassword(e.target.value)}
-        required={true}
-      />
-    </div>
+    {!user.isGoogleAccount && (
+      <div className="form-group" style={{ marginBottom: 16 }}>
+        <label className="form-label">Conferma con la tua password</label>
+        <input
+          className="form-input"
+          type="password"
+          placeholder="••••••••"
+          value={deletePassword}
+          onChange={e => setDeletePassword(e.target.value)}
+          required={true}
+        />
+      </div>
+    )}
 
     {deleteError && (
       <div style={{
@@ -653,10 +691,10 @@ async function handleDeleteAccount() {
         style={{
           backgroundColor: "var(--accent-danger)",
           color: "#fff",
-          opacity: !deletePassword ? 0.5 : 1,
-          cursor: !deletePassword ? "not-allowed" : "pointer",
+          opacity: (!user.isGoogleAccount && !deletePassword) ? 0.5 : 1,
+          cursor: (!user.isGoogleAccount && !deletePassword) ? "not-allowed" : "pointer",
         }}
-        disabled={!deletePassword || deletingAccount}
+        disabled={(!user.isGoogleAccount && !deletePassword) || deletingAccount}
         onClick={handleDeleteAccount}
       >
         {deletingAccount ? "Eliminazione in corso…" : "Elimina il mio account"}

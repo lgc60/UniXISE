@@ -5,10 +5,12 @@ const bcrypt = require("bcrypt");
 
 const { requireAuth } = require("../middleware/authorization");
 
+const { OAuth2Client } = require("google-auth-library");
 
 
 
-
+// Inizializza il client Google
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 
 
@@ -152,11 +154,6 @@ const risultato_punti = {
 
 
 
-
-
-
-
-
 // REGISTRAZIONE (POST)
 
 router.post("/register", async (req, res) => {
@@ -199,6 +196,86 @@ router.post("/register", async (req, res) => {
     }
  
 });
+
+
+
+
+// ------------------------------------------------------------------
+// ROUTE NUOVA: GOOGLE LOGIN / REGISTRAZIONE AUTOMATICA
+// ------------------------------------------------------------------
+router.post("/google-login", async (req, res) => {
+    try {
+        const { idToken } = req.body;
+
+        if (!idToken) {
+            return res.status(400).json({ errore: "Token di Google mancante" });
+        }
+
+        // Verifica il token fornito dall'API di Google
+        const ticket = await googleClient.verifyIdToken({
+            idToken: idToken,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+
+        const payload = ticket.getPayload();
+        const {
+            sub: googleId,
+            email,
+            email_verified: emailVerificata,
+            given_name: nome,
+            family_name: cognome
+        } = payload;
+
+        // Rifiuta email Google non verificate
+        if (!emailVerificata) {
+            return res.status(403).json({ errore: "L'email associata a questo account Google non risulta verificata." });
+        }
+
+        // === RIMOSSO IL CONTROLLO SUL DOMAIN UNIPI ===
+        // Qualsiasi email Google valida può ora accedere/registrarsi
+
+        // Cerca l'utente nel DB, prima per google_id (identificativo stabile), poi per email
+        let [rows] = await db.query(
+            "SELECT * FROM utenti WHERE google_id = ? OR email = ?",
+            [googleId, email]
+        );
+        let utente = rows[0];
+
+        if (!utente) {
+            // Se l'utente non esiste, lo registriamo con password_hash = NULL
+            const [result] = await db.query(
+                "INSERT INTO utenti (nome, cognome, email, password_hash, google_id) VALUES (?, ?, ?, NULL, ?)",
+                [nome || "Utente", cognome || "Google", email, googleId]
+            );
+
+            const [nuovoUtente] = await db.query("SELECT * FROM utenti WHERE id = ?", [result.insertId]);
+            utente = nuovoUtente[0];
+        } else if (!utente.google_id) {
+            // Utente già esistente (es. registrato con email/password) che collega Google per la prima volta
+            await db.query("UPDATE utenti SET google_id = ? WHERE id = ?", [googleId, utente.id]);
+            utente.google_id = googleId;
+        }
+
+        // Crea la sessione utente
+        req.session.user = {
+            id: utente.id,
+            nome: utente.nome,
+            cognome: utente.cognome,
+            email: utente.email,
+            isGoogleAccount: !utente.password_hash
+        };
+
+        res.json({
+            success: true,
+            user: req.session.user
+        });
+
+    } catch (err) {
+        console.error("Errore autenticazione Google:", err);
+        res.status(401).json({ errore: "Token Google non valido" });
+    }
+});
+
 
 
 
@@ -263,7 +340,6 @@ router.post("/login", async (req, res) => {
 
 
 
-
 // proteggo route successive
 router.use(requireAuth())
 
@@ -286,7 +362,6 @@ router.post("/logout", (req, res) => {
     });
  
 });
-
 
 
 
@@ -350,11 +425,20 @@ router.get("/me", async (req, res) => {
             }
         }
 
-        // 3. Invio della risposta al frontend
+        // 3. Recupero lo stato aggiornato "isGoogleAccount" direttamente dal DB,
+        //    invece di fidarmi solo del valore impostato in sessione al login
+        //    (evita che il flag resti stale se l'utente collega/scollega Google nel frattempo)
+        const [[{ isGoogleAccount }]] = await db.query(
+            "SELECT password_hash IS NULL AS isGoogleAccount FROM utenti WHERE id = ?",
+            [idUtente]
+        );
+
+        // 4. Invio della risposta al frontend
         res.json({
             authenticated: true,
             user: {
                 ...req.session.user,
+                isGoogleAccount: !!isGoogleAccount,
                 ruolo,
                 corsi
             }
@@ -365,7 +449,6 @@ router.get("/me", async (req, res) => {
         res.status(500).json(err);
     }
 });
-
 
 
 
@@ -513,137 +596,120 @@ const risultato_punti = {
 
 
 
+// 1. AGGIORNAMENTO PROFILO (Bloccato per account Google)
+router.put('/profilo', async (req, res) => {
+    const userId = req.session.user.id;
+    const { nome, cognome } = req.body;
 
+    try {
+        // Blocco di sicurezza: verifica se l'utente ha un account solo Google
+        const [userData] = await db.query('SELECT password_hash FROM utenti WHERE id = ?', [userId]);
+        if (userData.length > 0 && userData[0].password_hash === null) {
+            return res.status(403).json({ error: 'I dati degli account Google non possono essere modificati da qui.' });
+        }
 
+        if (!nome || !cognome) {
+            return res.status(400).json({ error: 'Nome e cognome sono obbligatori.' });
+        }
 
-// ==========================================
-// 1. AGGIORNAMENTO PROFILO (Solo Nome e Cognome)
-// ==========================================
-router.put('/profilo', requireAuth(), async (req, res) => {
-  const userId = req.session.user.id;
-  const { nome, cognome } = req.body;
+        await db.query('UPDATE utenti SET nome = ?, cognome = ? WHERE id = ?', [nome.trim(), cognome.trim(), userId]);
+        
+        req.session.user.nome = nome.trim();
+        req.session.user.cognome = cognome.trim();
 
-  // Validazione campi obbligatori
-  if (!nome || !cognome) {
-    return res.status(400).json({ error: 'Nome e cognome sono obbligatori.' });
-  }
-
-  try {
-    const query = 'UPDATE utenti SET nome = ?, cognome = ? WHERE id = ?';
-    await db.query(query, [nome.trim(), cognome.trim(), userId]);
-
-    return res.status(200).json({ 
-      message: 'Profilo aggiornato con successo.',
-      utente: { id: userId, nome, cognome }
-    });
-  } catch (error) {
-    console.error('Errore aggiornamento profilo:', error);
-    return res.status(500).json({ error: 'Errore interno del server.' });
-  }
+        return res.status(200).json({ 
+            message: 'Profilo aggiornato con successo.',
+            utente: { id: userId, nome, cognome }
+        });
+    } catch (error) {
+        console.error('Errore aggiornamento profilo:', error);
+        return res.status(500).json({ error: 'Errore interno del server.' });
+    }
 });
 
 
+// 2. CAMBIO PASSWORD (Bloccato per account Google)
+router.put('/password', async (req, res) => {
+    const userId = req.session.user.id;
+    const { password_attuale: passwordAttuale, password_nuova: nuovaPassword } = req.body;
 
+    try {
+        const [righe] = await db.query('SELECT password_hash FROM utenti WHERE id = ?', [userId]);
 
+        if (righe.length === 0) {
+            return res.status(404).json({ error: 'Utente non trovato.' });
+        }
 
-// ==========================================
-// 2. CAMBIO PASSWORD
-// ==========================================
-router.put('/password', requireAuth(), async (req, res) => {
-  const userId = req.session.user.id;
-  const { password_attuale: passwordAttuale, password_nuova: nuovaPassword } = req.body;
+        const passwordHashDB = righe[0].password_hash;
 
-  // Validazione input
-  if (!passwordAttuale || !nuovaPassword) {
-    return res.status(400).json({ error: 'Inserisci sia la password attuale che la nuova password.' });
-  }
+        // Blocco di sicurezza: se password_hash è NULL, l'utente usa Google
+        if (passwordHashDB === null) {
+            return res.status(403).json({ 
+                error: 'Gli account creati tramite Google non dispongono di una password da modificare.' 
+            });
+        }
 
-  if (nuovaPassword.length < 8) {
-    return res.status(400).json({ error: 'La nuova password deve contenere almeno 8 caratteri.' });
-  }
+        if (!passwordAttuale || !nuovaPassword) {
+            return res.status(400).json({ error: 'Inserisci sia la password attuale che la nuova password.' });
+        }
 
-  try {
-    // 1. Recupera l'hash della password attuale dal database
-    const [righe] = await db.query('SELECT password_hash FROM utenti WHERE id = ?', [userId]);
+        if (nuovaPassword.length < 8) {
+            return res.status(400).json({ error: 'La nuova password deve contenere almeno 8 caratteri.' });
+        }
 
-    if (righe.length === 0) {
-      return res.status(404).json({ error: 'Utente non trovato.' });
+        const passwordCorretta = await bcrypt.compare(passwordAttuale, passwordHashDB);
+        if (!passwordCorretta) {
+            return res.status(400).json({ error: 'La password attuale non è corretta.' });
+        }
+
+        const nuovoHash = await bcrypt.hash(nuovaPassword, 10);
+        await db.query('UPDATE utenti SET password_hash = ? WHERE id = ?', [nuovoHash, userId]);
+
+        return res.status(200).json({ message: 'Password aggiornata con successo.' });
+
+    } catch (error) {
+        console.error('Errore cambio password:', error);
+        return res.status(500).json({ error: 'Errore durante l\'aggiornamento della password.' });
     }
-
-    const passwordHashDB = righe[0].password_hash;
-
-    // 2. Confronta la password attuale inserita con l'hash a DB tramite bcrypt
-    const passwordCorretta = await bcrypt.compare(passwordAttuale, passwordHashDB);
-
-    if (!passwordCorretta) {
-      return res.status(400).json({ error: 'La password attuale non è corretta.' });
-    }
-
-    // 3. Genera l'hash per la NUOVA password (salt rounds = 10)
-    const nuovoHash = await bcrypt.hash(nuovaPassword, 10);
-
-    // 4. Salva il nuovo hash nel campo password_hash
-    await db.query('UPDATE utenti SET password_hash = ? WHERE id = ?', [nuovoHash, userId]);
-
-    return res.status(200).json({ message: 'Password aggiornata con successo.' });
-
-  } catch (error) {
-    console.error('Errore cambio password:', error);
-    return res.status(500).json({ error: 'Errore durante l\'aggiornamento della password.' });
-  }
 });
 
 
+// 3. ELIMINAZIONE ACCOUNT (Password richiesta SOLO per utenti standard)
+router.delete('/account', async (req, res) => {
+    const userId = req.session.user.id;
+    const { password } = req.body;
 
+    try {
+        const [righe] = await db.query('SELECT password_hash FROM utenti WHERE id = ?', [userId]);
 
+        if (righe.length === 0) {
+            return res.status(404).json({ error: 'Utente non trovato.' });
+        }
 
+        const passwordHashDB = righe[0].password_hash;
 
+        // Se l'utente ha una password locale (utente standard), la chiediamo e verifichiamo
+        if (passwordHashDB !== null) {
+            if (!password) {
+                return res.status(400).json({ error: 'Inserisci la password per confermare.' });
+            }
+            const passwordCorretta = await bcrypt.compare(password, passwordHashDB);
+            if (!passwordCorretta) {
+                return res.status(400).json({ error: 'Password errata.' });
+            }
+        }
 
+        // Eliminazione definitiva (sia per Google che per utenti classici)
+        await db.query('DELETE FROM utenti WHERE id = ?', [userId]);
 
-
-
-
-// ==========================================
-// 3. ELIMINAZIONE ACCOUNT
-// ==========================================
-router.delete('/account', requireAuth(), async (req, res) => {
-  const userId = req.session.user.id;
-  const { password } = req.body;
-
-  if (!password) {
-    return res.status(400).json({ error: 'Inserisci la password per confermare.' });
-  }
-
-  try {
-    const [righe] = await db.query(
-      'SELECT password_hash FROM utenti WHERE id = ?',
-      [userId]
-    );
-
-    if (righe.length === 0) {
-      return res.status(404).json({ error: 'Utente non trovato.' });
+        req.session.destroy(() => {
+            res.json({ success: true });
+        });
+    } catch (error) {
+        console.error('Errore eliminazione account:', error);
+        res.status(500).json({ error: 'Errore interno del server.' });
     }
-
-    const passwordCorretta = await bcrypt.compare(password, righe[0].password_hash);
-    if (!passwordCorretta) {
-      return res.status(400).json({ error: 'Password errata.' });
-    }
-
-    // Elimina l'utente — le tabelle correlate vanno in CASCADE se configurato,
-    // altrimenti aggiungi qui le DELETE sulle tabelle figlie (esercitazioni, storico_punti, permessi_ruoli_utenti)
-    await db.query('DELETE FROM utenti WHERE id = ?', [userId]);
-
-    // Distruggi la sessione prima di rispondere
-    req.session.destroy(() => {
-      res.json({ success: true });
-    });
-
-  } catch (error) {
-    console.error('Errore eliminazione account:', error);
-    res.status(500).json({ error: 'Errore interno del server.' });
-  }
 });
-
 
 
 

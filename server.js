@@ -3,12 +3,23 @@ const mysql = require("mysql2/promise");
 const path = require("path");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
-const fs = require("fs");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 require("dotenv").config();
 
+// Controllo esplicito: senza un SESSION_SECRET valido le sessioni sarebbero
+// facilmente falsificabili. Meglio fermare subito il server che avviarlo in
+// uno stato insicuro.
+if (!process.env.SESSION_SECRET) {
+    console.error("❌ SESSION_SECRET non definito nel file .env. Imposta un valore segreto e riavvia il server.");
+    process.exit(1);
+}
+
 const app = express();
 
+// Header di sicurezza di base (X-Content-Type-Options, X-Frame-Options, ecc.)
+app.use(helmet());
 
 // express middleware
 app.use(express.json({ limit: '10mb' }));
@@ -22,15 +33,23 @@ app.use(
         saveUninitialized: false,
         cookie: {
             httpOnly: true,
+            // In produzione il cookie di sessione deve viaggiare solo su HTTPS
+            secure: process.env.NODE_ENV === "production",
+            // Mitiga rischi CSRF mantenendo comunque la navigazione normale
+            sameSite: "lax",
             maxAge: 1000 * 60 * 60 * 24 * 7
         }
+        // NOTA: in produzione va usato uno store di sessione persistente
+        // (es. connect-mysql2 o connect-redis) al posto del MemoryStore di
+        // default di express-session, che è pensato solo per sviluppo/debug
+        // e sconsiglia esplicitamente se stesso in produzione.
     })
 );
 
 
-// directory principali
-app.use(express.static("views"));
-app.use(express.static("public"));
+// directory principali (percorsi assoluti: indipendenti dalla working directory di avvio)
+app.use(express.static(path.join(__dirname, "views")));
+app.use(express.static(path.join(__dirname, "public")));
 
 const db = require("./conn/db");
 
@@ -162,8 +181,18 @@ app.use("/api/admin", admin_router);
 
 //#region AUTH, LOGIN, REGISTRAZIONE, RECUPERO UTENTI
 
+// Limita i tentativi ripetuti su login/registrazione/google-login per
+// mitigare attacchi di brute-force e credential stuffing.
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minuti
+    max: 30, // massimo 30 richieste per IP nella finestra, su tutte le route di /api/utenti
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { errore: "Troppi tentativi. Riprova tra qualche minuto." }
+});
+
 const utenti_router = require("./routes/auth/utenti");
-app.use("/api/utenti", utenti_router);
+app.use("/api/utenti", authLimiter, utenti_router);
 
 //#endregion
 
@@ -202,6 +231,19 @@ app.use(express.static(frontendPublic));
 // avvio server express (dopo pool connection con conn/db.js)
 const PORT = process.env.PORT || 3000;
 
-    app.listen(PORT, "0.0.0.0", () => {
-        console.log(`server express avviato sulla porta ${PORT}`);
+// Test di connessione al database MySQL
+db.getConnection()
+    .then((connection) => {
+        console.log("✅ Connessione al database riuscita!");
+        connection.release(); // Rilascia la connessione al pool
+
+        // Avvio del server Express solo dopo la conferma del DB
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`🚀 Server Express avviato sulla porta ${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.error("❌ ERRORE DI CONNESSIONE AL DATABASE:");
+        console.error(err.message);
+        console.error("👉 Verifica il file .env del backend e assicurati che MySQL sia attivo (es. XAMPP).");
     });
