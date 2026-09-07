@@ -561,6 +561,16 @@
     border-color: var(--primary);
     background-color: var(--primary-light);
 }
+.quiz-option.correct {
+    border-color: var(--ws-correct-text);
+    box-shadow: 0 0 0 1px var(--ws-correct-text);
+    background-color: var(--ws-correct-bg);
+}
+.quiz-option.selected.correct {
+    border-color: var(--ws-correct-text) !important;
+    background-color: var(--ws-correct-bg) !important;
+    box-shadow: 0 0 0 1px var(--ws-correct-text) !important;
+}
 .quiz-input-choice {
     width: 18px;
     height: 18px;

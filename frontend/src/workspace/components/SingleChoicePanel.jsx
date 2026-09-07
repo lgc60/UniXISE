@@ -4,7 +4,7 @@ import MathText from './MathText.jsx';
 /**
  * COMPONENTE: Scelta Singola (id_tipo_domanda = 2)
  */
-export default function SingleChoicePanel({ exercise, selectedValue, onSave, onChange, rev = false }) {
+export default function SingleChoicePanel({ exercise, selectedValue, onSave, onChange, rev = false, correctAnswers = [] }) {
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -34,23 +34,41 @@ export default function SingleChoicePanel({ exercise, selectedValue, onSave, onC
       <div className="tabs-content">
         <h2 className="quiz-panel-title">Seleziona una risposta:</h2>
         <div className="quiz-container">
-          {options.map((opt) => (
-            <div
-              key={opt.id}
-              className={`quiz-option ${selectedValue === String(opt.id) ? 'selected' : ''}`}
-              onClick={() => onChange(String(opt.id))}
-            >
-              <input
-                className="quiz-input-choice"
-                type="radio"
-                name={`singleChoice-${exercise.id}`}
-                value={opt.id}
-                checked={selectedValue === String(opt.id)}
-                disabled={rev}
-              />
-              <span className="quiz-option-text"><MathText html={opt.testo_opzione} /></span>
-            </div>
-          ))}
+        {options.map((opt) => {
+
+  const isSelected =
+    selectedValue === String(opt.id);
+
+  const isCorrect =
+    rev &&
+    correctAnswers.includes(String(opt.id));
+
+  return (
+    <div
+      key={opt.id}
+      className={`quiz-option ${
+        isSelected ? 'selected' : ''
+      } ${
+        isCorrect ? 'correct' : ''
+      }`}
+      onClick={() => onChange(String(opt.id))}
+    >
+      <input
+        className="quiz-input-choice"
+        type="radio"
+        name={`singleChoice-${exercise.id}`}
+        value={opt.id}
+        checked={isSelected}
+        disabled={rev}
+        readOnly
+      />
+
+      <span className="quiz-option-text">
+        <MathText html={opt.testo_opzione} />
+      </span>
+    </div>
+  );
+})}
         </div>
         <div className="quiz-actions">
           {

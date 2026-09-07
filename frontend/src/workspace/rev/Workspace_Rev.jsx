@@ -19,6 +19,25 @@ import UserProfile from "../../global_components/userProfile/UserProfile.jsx";
 
 import Loader from "../../global_components/loader/Loader"
 
+
+
+// Sovrascrive temporaneamente il fetch nativo
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const response = await originalFetch(...args);
+  
+  // Se il server risponde 401 (Non Autorizzato/Sessione scaduta)
+  if (response.status === 401) {
+    // Reindirizza subito al login
+    window.location.href = "/login_page/"; 
+  }
+  
+  return response;
+};
+
+
+
 /**
  * COMPONENTE MASTER / ENTRY POINT: App (Rev_WorkspacePage)
  */
@@ -135,31 +154,45 @@ useEffect(() => {
 
       const testResultsMap = {};
 
+      const correctAnswersMap = {};
+
       datiSalvati.forEach(item => {
 
-        risposteMap[
-          item.id_esercizio
-        ] = item;
+  risposteMap[
+    item.id_esercizio
+  ] = item;
 
-        answersMap[
-          item.id_esercizio
-        ] =
+  answersMap[
+    item.id_esercizio
+  ] =
+    item.risposta
+      ? JSON.parse(
           item.risposta
-            ? JSON.parse(
-                item.risposta
-              )
-            : "";
+        )
+      : "";
 
-        testResultsMap[
-          item.id_esercizio
-        ] =
+  testResultsMap[
+    item.id_esercizio
+  ] =
+    item.esito_test_case
+      ? JSON.parse(
           item.esito_test_case
-            ? JSON.parse(
-                item.esito_test_case
-              )
-            : [];
+        )
+      : [];
 
-      });
+  if (!correctAnswersMap[item.id_esercizio]) {
+    correctAnswersMap[item.id_esercizio] = [];
+  }
+
+  if (item.id_corretta !== null && item.id_corretta !== undefined) {
+    const idCorretta = String(item.id_corretta);
+
+    if (!correctAnswersMap[item.id_esercizio].includes(idCorretta)) {
+      correctAnswersMap[item.id_esercizio].push(idCorretta);
+    }
+  }
+
+});
 
       setSavedAnswers(
         answersMap
@@ -207,7 +240,11 @@ useEffect(() => {
               punteggio,
 
             valutazione:
-              valutazione
+              valutazione,
+
+            correctAnswers:
+    correctAnswersMap[ex.id] || []
+
 
           };
 
@@ -437,6 +474,7 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
             exercise={activeExercise}
             selectedValue={savedAnswers[activeExercise.id]}
             rev={true}
+            correctAnswers={activeExercise.correctAnswers}
           />
         )}
 
@@ -445,6 +483,7 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
             exercise={activeExercise}
             selectedValues={savedAnswers[activeExercise.id]}
             rev={true}
+            correctAnswers={activeExercise.correctAnswers}
           />
         )}
 

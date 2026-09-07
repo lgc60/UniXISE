@@ -18,9 +18,10 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
                 risposte_utente.id_esercizio,
                 risposte_utente.risposta,
                 risposte_utente.esito_test_case,
-                risposte_utente.punteggio
-            FROM risposte_utente, esercitazioni
-            WHERE risposte_utente.id_utente = ? AND risposte_utente.id_esercitazione = ? AND esercitazioni.consegnata = 1
+                risposte_utente.punteggio,
+                opzioni_risposta.id AS id_corretta
+            FROM risposte_utente, esercitazioni, opzioni_risposta
+            WHERE risposte_utente.id_utente = ? AND risposte_utente.id_esercitazione = ? AND esercitazioni.consegnata = 1 AND opzioni_risposta.corretta = 1 AND risposte_utente.id_esercizio = opzioni_risposta.id_esercizio
             `,
             [
                 idUtente,

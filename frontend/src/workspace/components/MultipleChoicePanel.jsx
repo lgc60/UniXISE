@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MathText from './MathText.jsx';
 
 /**
  * COMPONENTE: Scelta Multipla (id_tipo_domanda = 3)
  */
-export default function MultipleChoicePanel({ exercise, selectedValues = [], onSave, onChange, rev = false }) {
+export default function MultipleChoicePanel({ exercise, selectedValues = [], onSave, onChange, rev = false, correctAnswers = [] }) {
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,25 +45,41 @@ export default function MultipleChoicePanel({ exercise, selectedValues = [], onS
       <div className="tabs-content">
         <h2 className="quiz-panel-title">Seleziona una o più risposte:</h2>
         <div className="quiz-container">
+        
           {options.map((opt) => {
-            const isChecked = selectedValues.includes(String(opt.id));
-            return (
-              <div
-                key={opt.id}
-                className={`quiz-option ${isChecked ? 'selected' : ''}`}
-                onClick={() => handleCheckboxChange(opt.id)}
-              >
-                <input
-                  className="quiz-input-choice"
-                  type="checkbox"
-                  checked={isChecked}
-                  disabled={rev}
-                  readOnly
-                />
-                <span className="quiz-option-text"><MathText html={opt.testo_opzione} /></span>
-              </div>
-            );
-          })}
+
+  const isChecked =
+    selectedValues.includes(String(opt.id));
+
+  const isCorrect =
+    rev &&
+    correctAnswers.includes(String(opt.id));
+
+  return (
+    <div
+      key={opt.id}
+      className={`quiz-option ${
+        isChecked ? 'selected' : ''
+      } ${
+        isCorrect ? 'correct' : ''
+      }`}
+      onClick={() => handleCheckboxChange(opt.id)}
+    >
+      <input
+        className="quiz-input-choice"
+        type="checkbox"
+        checked={isChecked}
+        disabled={rev}
+        readOnly
+      />
+
+      <span className="quiz-option-text">
+        <MathText html={opt.testo_opzione} />
+      </span>
+    </div>
+  );
+})}
+
         </div>
         <div className="quiz-actions">
           {
