@@ -180,7 +180,7 @@ async function handleDeleteAccount() {
       return;
     }
     // Sessione già distrutta lato server: redirect al login
-    window.location.href = "/login";
+    window.location.href = "/login_page";
   } catch {
     setDeleteError("Errore di rete. Riprova.");
   } finally {
