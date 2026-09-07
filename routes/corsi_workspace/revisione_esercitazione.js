@@ -15,13 +15,22 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
         const [results] = await db.execute(
             `
             SELECT
-                risposte_utente.id_esercizio,
-                risposte_utente.risposta,
-                risposte_utente.esito_test_case,
-                risposte_utente.punteggio,
-                opzioni_risposta.id AS id_corretta
-            FROM risposte_utente, esercitazioni, opzioni_risposta
-            WHERE risposte_utente.id_utente = ? AND risposte_utente.id_esercitazione = ? AND esercitazioni.consegnata = 1 AND opzioni_risposta.corretta = 1 AND risposte_utente.id_esercizio = opzioni_risposta.id_esercizio
+                ru.id_esercizio,
+                ru.risposta,
+                ru.esito_test_case,
+                ru.punteggio,
+                op.id AS id_corretta
+            FROM risposte_utente ru
+            -- 1. Collega la risposta all'esercitazione per verificare che sia consegnata
+            JOIN esercitazioni e 
+                ON ru.id_esercitazione = e.id
+            -- 2. LEFT JOIN per prendere l'opzione corretta SE esiste (per scelte multiple),
+            -- senza scartare gli esercizi che non ne hanno (es. codice)
+            LEFT JOIN opzioni_risposta op 
+                ON ru.id_esercizio = op.id_esercizio AND op.corretta = 1
+            WHERE ru.id_utente = ? 
+              AND ru.id_esercitazione = ? 
+              AND e.consegnata = 1
             `,
             [
                 idUtente,
