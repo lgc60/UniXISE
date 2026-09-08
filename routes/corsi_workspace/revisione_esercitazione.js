@@ -19,7 +19,8 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
                 ru.risposta,
                 ru.esito_test_case,
                 ru.punteggio,
-                op.id AS id_corretta
+                op.id AS id_corretta,
+                op.testo_opzione
             FROM risposte_utente ru
             -- 1. Collega la risposta all'esercitazione per verificare che sia consegnata
             JOIN esercitazioni e 
