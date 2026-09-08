@@ -29,6 +29,23 @@ router.get("/esame_fatto_oggi/:idMateria", async (req, res) => {
 
 
 
+// route get per vedere la durata di ogni esercizio nelle simulazioni d'esame
+router.get("/durata_per_esercizio/:idMateria", async (req, res) => {
+    const idMateria = req.params.idMateria
+
+    try {
+        const [durataPerEsercizio] = await db.execute(`SELECT minuti_per_es_simulazione FROM materie WHERE id = ?`, [idMateria])
+
+        res.json(durataPerEsercizio[0])
+
+    } catch (e){
+        res.status(500).json(e)
+    }
+})
+
+
+
+
 
 
 // =========================================================================
@@ -39,7 +56,7 @@ router.post("/ESAME", async (req, res) => {
     
     try {
 
-        const { idMateria, tags } = req.body;
+        const { idMateria, tags, durataPerEsercizio } = req.body;
 
 
         const [esamiOggi] =
@@ -61,9 +78,6 @@ if (esamiOggi.length > 0) {
     return res.status(400).json({errore: "Hai già eseguito un esame oggi per questa materia" });
 
 }
-
-
-
 
         const tagRichiesti = req.body.tags;
 
@@ -113,10 +127,12 @@ if (esamiOggi.length > 0) {
 
         console.log(
             "Numero esercizi unici:",
-            eserciziUnici.size
+            eserciziUnici.size,
+            "Durata tempo per esercizio:",
+            durataPerEsercizio
         );
 
-        const durataMinuti = eserciziUnici.size * 30;
+        const durataMinuti = eserciziUnici.size * durataPerEsercizio;
         const dataScadenza = new Date(Date.now() + durataMinuti * 60 * 1000);
         const dataScadenzaRevisione = new Date(Date.now() + 24 * 60 * 60 * 1000);
 

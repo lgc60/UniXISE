@@ -80,7 +80,21 @@ const formatMessage = (content) => {
  *      idEsercizio={activeExercise?.id}   // solo per mode="esercitazione"
  *      open={tutorOpen}
  *      onClose={() => setTutorOpen(false)}
+ *      getRispostaCorrente={() => rispostaWorkspace}  // fix problema #3, vedi sotto
  *   />
+ *
+ * FIX PROBLEMA #3 — `getRispostaCorrente`:
+ *   Il tutor, durante l'esercitazione, non vedeva automaticamente cosa lo
+ *   studente stava scrivendo nel workspace (doveva incollarlo a mano in
+ *   chat). Il componente padre può ora passare una funzione
+ *   `getRispostaCorrente` che, invocata al momento dell'invio del
+ *   messaggio, restituisce il contenuto ATTUALE della risposta/codice
+ *   dello studente per l'esercizio attivo (es. il valore dell'editor).
+ *   Va letta al momento dell'invio (non con una prop statica) per
+ *   catturare l'ultimo contenuto digitato, senza forzare un re-render del
+ *   pannello ad ogni tasto premuto. Se non viene passata, il tutor
+ *   semplicemente non riceve la risposta corrente (comportamento
+ *   invariato rispetto a prima).
  *
  * IMPORTANTE — due meccanismi distinti, non confonderli:
  *
@@ -97,7 +111,7 @@ const formatMessage = (content) => {
  *    conversazione e il conteggio degli hint ogni volta che l'utente
  *    chiude la finestra — è il bug che stavi osservando.
  */
-export default function AITutorPanel({ mode, idEsercitazione, idEsercizio, open, onClose }) {
+export default function AITutorPanel({ mode, idEsercitazione, idEsercizio, open, onClose, getRispostaCorrente }) {
     const [messages, setMessages] = useState([]); // { role: "user"|"assistant", content }
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -116,6 +130,12 @@ export default function AITutorPanel({ mode, idEsercitazione, idEsercizio, open,
     const SOGLIA_HINT_PRIMA_DELLA_SOLUZIONE = 3;
     const MAX_MESSAGGI_UTENTE_PER_SESSIONE = 5;
 
+    // NOTA (fix #1/#2): questi contatori lato client servono SOLO per la UI
+    // (badge "Suggerimento X di Y", disabilitare l'input in anticipo per
+    // dare un feedback immediato). Non sono più la fonte di verità: il
+    // server ricalcola sempre autonomamente fase e limite messaggi dal DB,
+    // quindi anche se questi valori locali venissero disallineati o
+    // manomessi, il comportamento reale del tutor resta corretto.
     const messaggiUtenteInviati = messages.filter(m => m.role === "user").length;
     const limiteSessioneRaggiunto = messaggiUtenteInviati >= MAX_MESSAGGI_UTENTE_PER_SESSIONE;
 
@@ -134,14 +154,32 @@ export default function AITutorPanel({ mode, idEsercitazione, idEsercizio, open,
             let body;
 
             if (mode === "esercitazione") {
+                // NOTA: `fase` non è più autoritativa (il server la
+                // ricalcola sempre da sé, fix #1) — la manteniamo solo
+                // come suggerimento per l'eventuale logging/debug locale.
                 const fase = hintCount >= SOGLIA_HINT_PRIMA_DELLA_SOLUZIONE ? "soluzione" : "hint";
+
+                // Fix problema #3: se il padre ha passato una funzione per
+                // recuperare la risposta corrente dello studente nel
+                // workspace, la leggiamo ORA (al momento dell'invio) e la
+                // includiamo nella richiesta, così il tutor la riceve
+                // automaticamente senza che lo studente debba incollarla.
+                let rispostaCorrente;
+                if (typeof getRispostaCorrente === "function") {
+                    try {
+                        rispostaCorrente = getRispostaCorrente();
+                    } catch (e) {
+                        console.error("Errore nel recupero della risposta corrente:", e);
+                    }
+                }
 
                 endpoint = "/api/tutor/esercitazione";
                 body = {
                     idEsercitazione,
                     idEsercizio,
                     messages: nuoviMessaggi,
-                    fase
+                    fase,
+                    ...(typeof rispostaCorrente === "string" ? { rispostaCorrente } : {})
                 };
             } else {
                 endpoint = "/api/tutor/revisione";

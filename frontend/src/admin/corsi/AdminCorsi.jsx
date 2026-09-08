@@ -111,6 +111,7 @@ export default function App() {
         descrizione:                corso?.descrizione                ?? "",
         max_esercizi_esercitazione: corso?.max_esercizi_esercitazione ?? 10,
         max_esercizi_esame:         corso?.max_esercizi_esame         ?? 20,
+        minuti_per_es_simulazione:  corso?.minuti_per_es_simulazione  ?? 15,
       });
       const [saving, setSaving] = useState(false);
       const [errore, setErrore] = useState("");
@@ -128,6 +129,7 @@ export default function App() {
               ...form,
               max_esercizi_esercitazione: Number(form.max_esercizi_esercitazione),
               max_esercizi_esame:         Number(form.max_esercizi_esame),
+              minuti_per_es_simulazione:  Number(form.minuti_per_es_simulazione),
             }),
           });
           const data = await r.json();
@@ -164,6 +166,14 @@ export default function App() {
               <input className="form-input" type="number" min={1}
                 value={form.max_esercizi_esame}
                 onChange={e => setForm(p => ({ ...p, max_esercizi_esame: e.target.value }))} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">Minuti per esercizio (simulazione)</label>
+              <input className="form-input" type="number" min={1}
+                value={form.minuti_per_es_simulazione}
+                onChange={e => setForm(p => ({ ...p, minuti_per_es_simulazione: e.target.value }))} />
             </div>
           </div>
           {errore && (
@@ -550,6 +560,7 @@ export default function App() {
                       <th>Tag</th>
                       <th>Max esercit.</th>
                       <th>Max esame</th>
+                      <th>Min/es. sim.</th>
                       <th>Manager</th>
                       <th style={{ textAlign: "right" }}>Azioni</th>
                     </tr>
@@ -570,6 +581,7 @@ export default function App() {
                         <td style={{ padding: "13px 12px" }}>{c.num_tag}</td>
                         <td style={{ padding: "13px 12px" }}>{c.max_esercizi_esercitazione}</td>
                         <td style={{ padding: "13px 12px" }}>{c.max_esercizi_esame}</td>
+                        <td style={{ padding: "13px 12px" }}>{c.minuti_per_es_simulazione}</td>
                         <td style={{ padding: "13px 12px" }}>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, maxWidth: 180 }}>
                             {c.managers?.length ? c.managers.map(m => (

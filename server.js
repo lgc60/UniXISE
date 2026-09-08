@@ -6,6 +6,16 @@ const session = require("express-session");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 
+// Fix problema #4: store di sessione persistente al posto del MemoryStore
+// di default (che express-session stesso sconsiglia in produzione: perde
+// le sessioni ad ogni riavvio del processo e non è condiviso tra più
+// repliche). Riusiamo il pool MySQL già esistente (./conn/db), quindi non
+// serve una connessione separata.
+//
+// Richiede: npm install express-mysql-session
+const MySQLStoreFactory = require("express-mysql-session");
+const MySQLStore = MySQLStoreFactory(session);
+
 require("dotenv").config();
 
 // Controllo esplicito: senza un SESSION_SECRET valido le sessioni sarebbero
@@ -25,10 +35,34 @@ app.use(helmet());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
+// db va richiesto PRIMA del middleware di sessione: il session store
+// riusa lo stesso pool di connessioni (./conn/db) invece di aprirne uno
+// separato.
+const db = require("./conn/db");
+
+// Fix problema #4: store persistente su MySQL. `createDatabaseTable: true`
+// crea automaticamente la tabella `sessions` al primo avvio se non esiste
+// già; puoi disattivarlo e gestire la tabella via migrazione tua se
+// preferisci controllo esplicito sullo schema.
+const sessionStore = new MySQLStore(
+    {
+        createDatabaseTable: true,
+        // pulizia periodica delle sessioni scadute
+        checkExpirationInterval: 1000 * 60 * 15, // ogni 15 minuti
+        expiration: 1000 * 60 * 60 * 24 * 7        // deve combaciare con cookie.maxAge sotto
+    },
+    db
+);
+
+sessionStore.on("error", (err) => {
+    console.error("❌ Errore nello store di sessione MySQL:", err.message);
+});
+
 // session middleware
 app.use(
     session({
         secret: process.env.SESSION_SECRET,
+        store: sessionStore,
         resave: false,
         saveUninitialized: false,
         cookie: {
@@ -39,10 +73,6 @@ app.use(
             sameSite: "lax",
             maxAge: 1000 * 60 * 60 * 24 * 7
         }
-        // NOTA: in produzione va usato uno store di sessione persistente
-        // (es. connect-mysql2 o connect-redis) al posto del MemoryStore di
-        // default di express-session, che è pensato solo per sviluppo/debug
-        // e sconsiglia esplicitamente se stesso in produzione.
     })
 );
 
@@ -50,9 +80,6 @@ app.use(
 // directory principali (percorsi assoluti: indipendenti dalla working directory di avvio)
 app.use(express.static(path.join(__dirname, "views")));
 app.use(express.static(path.join(__dirname, "public")));
-
-const db = require("./conn/db");
-
 
 
 //#region HOME

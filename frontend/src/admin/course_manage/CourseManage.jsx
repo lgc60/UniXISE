@@ -267,13 +267,14 @@ export default function App() {
 
   // Edit limiti
   const [editingLimiti, setEditingLimiti] = useState(false);
-  const [limitiForm,    setLimitiForm]    = useState({ esercitazione: "", esame: "" });
+  const [limitiForm,    setLimitiForm]    = useState({ esercitazione: "", esame: "", minutiSimulazione: "" });
   const [savingLimiti,  setSavingLimiti]  = useState(false);
 
   useEffect(() => {
     if (materia) setLimitiForm({
-      esercitazione: materia.max_esercizi_esercitazione ?? "",
-      esame:         materia.max_esercizi_esame ?? "",
+      esercitazione:     materia.max_esercizi_esercitazione ?? "",
+      esame:             materia.max_esercizi_esame ?? "",
+      minutiSimulazione: materia.minuti_per_es_simulazione ?? "",
     });
   }, [materia]);
 
@@ -341,6 +342,7 @@ export default function App() {
         body: JSON.stringify({
           max_esercizi_esercitazione: Number(limitiForm.esercitazione),
           max_esercizi_esame:         Number(limitiForm.esame),
+          minuti_per_es_simulazione:  Number(limitiForm.minutiSimulazione),
         }),
       });
       const data = await r.json();
@@ -349,6 +351,7 @@ export default function App() {
         ...prev,
         max_esercizi_esercitazione: Number(limitiForm.esercitazione),
         max_esercizi_esame:         Number(limitiForm.esame),
+        minuti_per_es_simulazione:  Number(limitiForm.minutiSimulazione),
       }));
       setEditingLimiti(false);
       triggerNotification("Limiti aggiornati", "Modifiche salvate.", "success");
@@ -571,6 +574,7 @@ export default function App() {
                   {[
                     { label: "Max esercit.", key: "esercitazione" },
                     { label: "Max esame",   key: "esame" },
+                    { label: "Min/es. sim.", key: "minutiSimulazione" },
                   ].map(({ label, key }) => (
                     <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ fontSize: ".72rem", textTransform: "uppercase", letterSpacing: ".5px", opacity: .8, minWidth: 80, color: "#fff" }}>
@@ -599,7 +603,11 @@ export default function App() {
                     </button>
                     <button onClick={() => {
                       setEditingLimiti(false);
-                      setLimitiForm({ esercitazione: materia?.max_esercizi_esercitazione ?? "", esame: materia?.max_esercizi_esame ?? "" });
+                      setLimitiForm({
+                        esercitazione:     materia?.max_esercizi_esercitazione ?? "",
+                        esame:             materia?.max_esercizi_esame ?? "",
+                        minutiSimulazione: materia?.minuti_per_es_simulazione ?? "",
+                      });
                     }} style={{
                       flex: 1, padding: "5px 0", borderRadius: 6,
                       border: "1px solid rgba(255,255,255,.4)", background: "transparent", color: "#fff",
@@ -628,6 +636,7 @@ export default function App() {
                     {[
                       { label: "Max esercit.", value: materia?.max_esercizi_esercitazione },
                       { label: "Max esame",   value: materia?.max_esercizi_esame },
+                      { label: "Min/es. sim.", value: materia?.minuti_per_es_simulazione },
                     ].map(({ label, value }) => (
                       <div key={label} style={{ textAlign: "center" }}>
                         <span style={{ fontSize: "clamp(1.2rem, 3vw, 1.6rem)", fontWeight: 800, display: "block" }}>

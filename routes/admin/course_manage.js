@@ -431,19 +431,20 @@ router.delete('/tag/:id', requireAuth(), async (req, res) => {
 // PUT /api/manager/materia/:id/limiti
 // Aggiorna max_esercizi_esercitazione e max_esercizi_esame
 router.put('/materia/:id/limiti', requireAuth(), checkManagerAccess, async (req, res) => {
-  const { max_esercizi_esercitazione, max_esercizi_esame } = req.body;
+  const { max_esercizi_esercitazione, max_esercizi_esame, minuti_per_es_simulazione } = req.body;
 
   if (
     !Number.isInteger(Number(max_esercizi_esercitazione)) || Number(max_esercizi_esercitazione) < 1 ||
-    !Number.isInteger(Number(max_esercizi_esame))         || Number(max_esercizi_esame)         < 1
+    !Number.isInteger(Number(max_esercizi_esame))         || Number(max_esercizi_esame)         < 1 ||
+    !Number.isInteger(Number(minuti_per_es_simulazione))  || Number(minuti_per_es_simulazione)  < 1
   ) {
     return res.status(400).json({ error: "I valori devono essere numeri interi positivi." });
   }
 
   try {
     await db.query(
-      'UPDATE materie SET max_esercizi_esercitazione = ?, max_esercizi_esame = ? WHERE id = ?',
-      [Number(max_esercizi_esercitazione), Number(max_esercizi_esame), req.params.id]
+      'UPDATE materie SET max_esercizi_esercitazione = ?, max_esercizi_esame = ?, minuti_per_es_simulazione = ? WHERE id = ?',
+      [Number(max_esercizi_esercitazione), Number(max_esercizi_esame), Number(minuti_per_es_simulazione), req.params.id]
     );
     res.json({ success: true });
   } catch (err) {

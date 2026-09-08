@@ -74,6 +74,10 @@ export default function App() {
   const [esameFatto, setEsameFatto] = useState(false)
 
 
+  // durata in minuti per esercizio -- SIMULAZIONE
+  const [durataPerEs, setDurataPerEs] = useState(0)
+
+
 
 
 
@@ -130,6 +134,12 @@ useEffect(() => {
       .catch((err) => console.error("Errore nel recupero delle informazioni se la simulazione odierna è già stata fatta:", err));
 
 
+      // Recupera durata per esercizio per simulazione
+    fetch(`/api/simulazioni_esami/durata_per_esercizio/${idCorso}`)
+      .then((r) => r.json())
+      .then(data => setDurataPerEs(data.minuti_per_es_simulazione))
+      .catch((err) => console.error("Errore nel recupero delle informazioni per la durata dell'esercizio per la simulazione d'esame:", err));
+
 
 
 
@@ -184,7 +194,8 @@ useEffect(() => {
 
     const payload = {
       idMateria: materia.info_materia.id,
-      tags: []
+      tags: [],
+      durataPerEsercizio: durataPerEs
     }
 
     selectedTagsMap.forEach((qty, tagId) => {
@@ -393,7 +404,7 @@ useEffect(() => {
     openModal({
       title: "Esame",
       content: (
-        <p>Un esame è composto da un massimo di 4 esercizi. Per ogni esercizio, verranno assegnati <b>30 minuti</b>. Al termine dello scadere del timer, l'esame verrà <b>automaticamente consegnato</b>. Se non vengono salvate le modifiche, l'esame verrà consegnato vuoto. E' comunque possibile spostarsi tra gli esercizie uscire lasciando l'esame in bozza, ma il tempo continuerà a scorrere.</p>
+        <p>Un esame è composto da un massimo di 4 esercizi. Per ogni esercizio, verranno assegnati <b>{durataPerEs} minuti</b>. Al termine dello scadere del timer, l'esame verrà <b>automaticamente consegnato</b>. Se non vengono salvate le modifiche, l'esame verrà consegnato vuoto. E' comunque possibile spostarsi tra gli esercizie uscire lasciando l'esame in bozza, ma il tempo continuerà a scorrere.</p>
       ),
       confirmText: <><span className="material-symbols-outlined">timer_play</span> Avvia esame</>,
       cancelText: "Annulla",

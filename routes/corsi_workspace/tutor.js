@@ -54,14 +54,10 @@ function stimaTokenMessaggi(messages) {
     return messages.reduce((sum, m) => sum + estimateTokens(m.content) + 4, 0);
 }
 
-/**
- * Conta quanti messaggi dell'UTENTE (non del tutor) compaiono nella
- * history: è la base del limite "5 messaggi per sessione".
- */
-function contaMessaggiUtente(messages) {
-    if (!Array.isArray(messages)) return 0;
-    return messages.filter(m => m && m.role === "user").length;
-}
+// NOTA (fix #2): il conteggio dei messaggi per sessione NON si basa più
+// sulla lunghezza dell'array `messages` ricevuto dal client (facilmente
+// alterabile) — vedi `leggiProgresso`/`registraInterazione` più sotto,
+// che leggono/scrivono il conteggio reale sul DB.
 
 /**
  * Risposta 429 uniforme per i vari motivi di rate limit.
@@ -82,6 +78,83 @@ function rispondiRateLimit(res, esito) {
         errore: messaggi[esito.reason] || "Troppe richieste, riprova più tardi.",
         retryAfterSeconds: secondi
     });
+}
+
+// =========================================================================
+// PROGRESSO SERVER-SIDE (fix problemi #1 e #2)
+// =========================================================================
+// Prima, la fase "hint"/"soluzione" e il conteggio messaggi arrivavano dal
+// client (rispettivamente `fase` nel body e la lunghezza dell'array
+// `messages`), quindi un client modificato poteva bypassare la
+// progressione hint -> hint -> hint -> soluzione e il limite di messaggi
+// per sessione.
+//
+// Ora il server tiene traccia autonomamente, per utente+esercitazione
+// +esercizio, di quanti hint sono stati dati e quanti messaggi sono stati
+// consumati, in una tabella MySQL (persistente anche a più repliche,
+// perché letta/scritta dal DB condiviso ad ogni richiesta — a differenza
+// del rate limiter in memoria, qui la sorgente di verità non è il
+// processo Node).
+//
+// Migrazione richiesta (vedi anche fondo file):
+//
+//   CREATE TABLE IF NOT EXISTS tutor_progresso (
+//       id_utente INT NOT NULL,
+//       id_esercitazione INT NOT NULL,
+//       id_esercizio INT NOT NULL, -- per la modalità revisione si usa 0 come sentinella (non esiste un esercizio singolo)
+//       hint_count INT NOT NULL DEFAULT 0,
+//       messaggi_count INT NOT NULL DEFAULT 0,
+//       fase_soluzione_raggiunta TINYINT(1) NOT NULL DEFAULT 0,
+//       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+//       PRIMARY KEY (id_utente, id_esercitazione, id_esercizio)
+//   );
+//
+const SOGLIA_HINT_PRIMA_DELLA_SOLUZIONE = 3;
+const ID_ESERCIZIO_SENTINEL_REVISIONE = 0;
+
+/**
+ * Legge il progresso corrente (hint dati, messaggi consumati) per la
+ * combinazione utente + esercitazione + esercizio. Se non esiste ancora
+ * una riga, il progresso è "zero" (nessuna richiesta fatta finora).
+ */
+async function leggiProgresso(idUtente, idEsercitazione, idEsercizio) {
+    const [righe] = await db.execute(
+        `SELECT hint_count, messaggi_count, fase_soluzione_raggiunta
+         FROM tutor_progresso
+         WHERE id_utente = ? AND id_esercitazione = ? AND id_esercizio = ?`,
+        [idUtente, idEsercitazione, idEsercizio]
+    );
+
+    if (righe.length === 0) {
+        return { hintCount: 0, messaggiCount: 0, faseSoluzioneRaggiunta: false };
+    }
+
+    return {
+        hintCount: righe[0].hint_count,
+        messaggiCount: righe[0].messaggi_count,
+        faseSoluzioneRaggiunta: !!righe[0].fase_soluzione_raggiunta
+    };
+}
+
+/**
+ * Registra una nuova interazione riuscita col tutor: incrementa il
+ * contatore messaggi e, se la fase era "hint", incrementa anche il
+ * contatore hint. Va chiamata SOLO dopo una risposta Groq andata a buon
+ * fine, per non penalizzare l'utente in caso di errore.
+ */
+async function registraInterazione(idUtente, idEsercitazione, idEsercizio, { incrementaHint, faseSoluzione }) {
+    await db.execute(
+        `
+        INSERT INTO tutor_progresso
+            (id_utente, id_esercitazione, id_esercizio, hint_count, messaggi_count, fase_soluzione_raggiunta)
+        VALUES (?, ?, ?, ?, 1, ?)
+        ON DUPLICATE KEY UPDATE
+            hint_count = hint_count + VALUES(hint_count),
+            messaggi_count = messaggi_count + 1,
+            fase_soluzione_raggiunta = fase_soluzione_raggiunta OR VALUES(fase_soluzione_raggiunta)
+        `,
+        [idUtente, idEsercitazione, idEsercizio, incrementaHint ? 1 : 0, faseSoluzione ? 1 : 0]
+    );
 }
 
 const NOMI_TIPO_DOMANDA = {
@@ -125,14 +198,20 @@ router.post("/esercitazione", async (req, res) => {
     const idUtente = req.session.user.id;
 
     try {
-        const { idEsercitazione, idEsercizio, messages, fase } = req.body;
+        // NOTA (fix #1): `fase` non viene più letta/fidata dal body del
+        // client. Il client può ancora mandarla (retro-compatibilità con
+        // frontend non aggiornati), ma viene ignorata ai fini della logica:
+        // è il server a decidere la fase in base al conteggio hint reale.
+        //
+        // NOTA (fix #3): il client può ora inviare `rispostaCorrente`, cioè
+        // il contenuto che lo studente sta scrivendo nel workspace in
+        // questo momento (testo o codice), così il tutor ne è
+        // automaticamente a conoscenza senza che lo studente debba
+        // incollarlo manualmente in chat.
+        const { idEsercitazione, idEsercizio, messages, rispostaCorrente } = req.body;
 
         if (!idEsercitazione || !idEsercizio) {
             return res.status(400).json({ errore: "Parametri mancanti." });
-        }
-
-        if (fase !== "hint" && fase !== "soluzione") {
-            return res.status(400).json({ errore: "Fase non valida." });
         }
 
         // ---- verifica ownership + che l'esercitazione sia di tipo
@@ -173,6 +252,19 @@ router.post("/esercitazione", async (req, res) => {
             return res.status(403).json({ errore: "Esercitazione già consegnata: usa la modalità revisione." });
         }
 
+        // ---- fix #1 e #2: fase e conteggio messaggi determinati dal
+        // server, leggendo il progresso reale salvato sul DB per questo
+        // utente+esercitazione+esercizio, non dal client ----
+        const progresso = await leggiProgresso(idUtente, idEsercitazione, idEsercizio);
+
+        if (progresso.messaggiCount >= MAX_MESSAGGI_UTENTE_PER_SESSIONE) {
+            return res.status(429).json({
+                errore: `Hai raggiunto il limite di ${MAX_MESSAGGI_UTENTE_PER_SESSIONE} messaggi con il tutor per questo esercizio.`
+            });
+        }
+
+        const fase = progresso.hintCount >= SOGLIA_HINT_PRIMA_DELLA_SOLUZIONE ? "soluzione" : "hint";
+
         // ---- se è un esercizio a scelta, recuperiamo anche le opzioni
         // (senza indicare quale sia corretta: il tutor non deve svelarlo
         // finché non siamo in fase "soluzione") ----
@@ -195,16 +287,15 @@ router.post("/esercitazione", async (req, res) => {
             }
         }
 
-        // ---- limite duro di messaggi UTENTE per sessione (esercizio) ----
-        const messaggiUtenteFinora = contaMessaggiUtente(messages);
-
-        if (messaggiUtenteFinora > MAX_MESSAGGI_UTENTE_PER_SESSIONE) {
-            return res.status(429).json({
-                errore: `Hai raggiunto il limite di ${MAX_MESSAGGI_UTENTE_PER_SESSIONE} messaggi con il tutor per questo esercizio.`
-            });
-        }
-
         const history = troncaMessaggi(messages, MAX_MESSAGGI_PER_ESERCIZIO);
+
+        // ---- fix #3: includiamo la risposta corrente dello studente nel
+        // contesto, se inviata dal client (troncata per non sprecare
+        // token con codice/testo enorme) ----
+        const MAX_CARATTERI_RISPOSTA_CORRENTE = 2000;
+        const rispostaCorrenteTesto = typeof rispostaCorrente === "string" && rispostaCorrente.trim()
+            ? rispostaCorrente.slice(0, MAX_CARATTERI_RISPOSTA_CORRENTE)
+            : "";
 
         // ---- costruzione system prompt in base alla fase ----
         const contestoEsercizio = `
@@ -213,6 +304,7 @@ ${esercizio.lang ? `Linguaggio: ${esercizio.lang}` : ""}
 Titolo: ${pulisciTesto(esercizio.titolo)}
 Testo dell'esercizio: ${pulisciTesto(esercizio.testo)}
 ${opzioniTesto ? `Opzioni di risposta:\n${opzioniTesto}` : ""}
+${rispostaCorrenteTesto ? `\nRisposta/codice che lo studente sta attualmente scrivendo nel workspace (potrebbe essere incompleta):\n${rispostaCorrenteTesto}` : "\n(Lo studente non ha ancora scritto nulla nel workspace, oppure non è stato possibile recuperarlo.)"}
         `.trim();
 
         let systemPrompt;
@@ -276,6 +368,14 @@ ${contestoEsercizio}
         // correggiamo la stima con il consumo reale, così i contatori
         // TPM/TPD restano accurati nel tempo
         commitActualTokens(esito.entry, risposta.usage?.total_tokens);
+
+        // ---- fix #1/#2: registriamo il progresso SOLO ora che la
+        // risposta è arrivata con successo, così un errore Groq non fa
+        // "bruciare" un hint o un messaggio della sessione allo studente ----
+        await registraInterazione(idUtente, idEsercitazione, idEsercizio, {
+            incrementaHint: fase === "hint",
+            faseSoluzione: fase === "soluzione"
+        });
 
         res.json({ reply: risposta.content, fase });
 
@@ -458,10 +558,14 @@ Punteggio ottenuto: ${ex.punteggio ?? "non valutabile"}
             ? `\n\n(Nota: l'esercitazione contiene ${risultati.length} esercizi, ne sono stati inclusi solo i primi ${MAX_ESERCIZI_IN_CONTESTO} per limiti tecnici.)`
             : "";
 
-        // ---- limite duro di messaggi UTENTE per sessione (esercitazione) ----
-        const messaggiUtenteFinora = contaMessaggiUtente(messages);
+        // ---- fix #2: conteggio messaggi server-side anche in modalità
+        // revisione, invece di fidarsi della lunghezza di `messages`
+        // inviata dal client. Usiamo id_esercizio = 0 come sentinella
+        // perché qui il progresso riguarda l'intera esercitazione, non un
+        // singolo esercizio ----
+        const progressoRevisione = await leggiProgresso(idUtente, idEsercitazione, ID_ESERCIZIO_SENTINEL_REVISIONE);
 
-        if (messaggiUtenteFinora > MAX_MESSAGGI_UTENTE_PER_SESSIONE) {
+        if (progressoRevisione.messaggiCount >= MAX_MESSAGGI_UTENTE_PER_SESSIONE) {
             return res.status(429).json({
                 errore: `Hai raggiunto il limite di ${MAX_MESSAGGI_UTENTE_PER_SESSIONE} messaggi con il tutor per questa revisione.`
             });
@@ -502,6 +606,13 @@ ${eserciziTesto}${notaTroncamento}
         }
 
         commitActualTokens(esito.entry, risposta.usage?.total_tokens);
+
+        // ---- fix #2: registriamo il messaggio consumato solo dopo il
+        // successo, con la stessa sentinella usata sopra per leggerlo ----
+        await registraInterazione(idUtente, idEsercitazione, ID_ESERCIZIO_SENTINEL_REVISIONE, {
+            incrementaHint: false,
+            faseSoluzione: false
+        });
 
         res.json({ reply: risposta.content });
 
@@ -545,4 +656,23 @@ module.exports = router;
 // del piano Groq di Giulio per openai/gpt-oss-20b (30 RPM / 1K RPD /
 // 8K TPM / 200K TPD, verificati dalla dashboard). Se cambi modello o piano,
 // aggiornali.
+//
+// MIGRAZIONE DB RICHIESTA (fix problemi #1 e #2):
+//
+//   CREATE TABLE IF NOT EXISTS tutor_progresso (
+//       id_utente INT NOT NULL,
+//       id_esercitazione INT NOT NULL,
+//       id_esercizio INT NOT NULL, -- 0 = sentinella per la modalità revisione
+//       hint_count INT NOT NULL DEFAULT 0,
+//       messaggi_count INT NOT NULL DEFAULT 0,
+//       fase_soluzione_raggiunta TINYINT(1) NOT NULL DEFAULT 0,
+//       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+//       PRIMARY KEY (id_utente, id_esercitazione, id_esercizio)
+//   );
+//
+// MODIFICA FRONTEND RICHIESTA (fix problema #3):
+//   Il body inviato a POST /api/tutor/esercitazione può ora includere
+//   anche `rispostaCorrente` (stringa: testo libero o codice che lo
+//   studente sta scrivendo nel workspace in questo momento). Vedi
+//   AITutorPanel.jsx per il punto di integrazione lato React.
 // =========================================================================

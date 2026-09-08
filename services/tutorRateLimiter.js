@@ -62,10 +62,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // più istanze, sostituisci con Redis (vedi nota in fondo al file) —
 // l'interfaccia pubblica può restare identica.
 
-/** @type {Map<number, number[]>} idUtente -> timestamp (ms) delle richieste (finestra breve) */
+// NOTA (fix problema #6): le mappe per-utente NON contengono più semplici
+// timestamp numerici, ma riferimenti diretti agli stessi oggetti `entry`
+// inseriti in `globalEntries`. Così il refund può rimuovere ESATTAMENTE
+// la entry della richiesta fallita tramite indexOf() sull'oggetto (identità
+// di riferimento), invece di assumere "l'ultima registrata" con pop() —
+// assunzione che sotto richieste concorrenti dello stesso utente poteva far
+// rimuovere per errore l'entry di un'altra richiesta ancora in corso.
+
+/** @type {Map<number, {ts:number, tokens:number}[]>} idUtente -> entry condivise con globalEntries (finestra breve) */
 const perUserRequests = new Map();
 
-/** @type {Map<number, number[]>} idUtente -> timestamp (ms) delle richieste (finestra 24h) */
+/** @type {Map<number, {ts:number, tokens:number}[]>} idUtente -> entry condivise con globalEntries (finestra 24h) */
 const perUserDailyRequests = new Map();
 
 /** @type {Array<{ts: number, tokens: number}>} tutte le richieste, tutti gli utenti */
@@ -77,8 +85,8 @@ setInterval(() => {
 
     globalEntries = globalEntries.filter(e => now - e.ts < DAY_MS);
 
-    for (const [idUtente, timestamps] of perUserRequests.entries()) {
-        const filtered = timestamps.filter(ts => now - ts < PER_USER_WINDOW_MS);
+    for (const [idUtente, entries] of perUserRequests.entries()) {
+        const filtered = entries.filter(e => now - e.ts < PER_USER_WINDOW_MS);
         if (filtered.length === 0) {
             perUserRequests.delete(idUtente);
         } else {
@@ -86,8 +94,8 @@ setInterval(() => {
         }
     }
 
-    for (const [idUtente, timestamps] of perUserDailyRequests.entries()) {
-        const filtered = timestamps.filter(ts => now - ts < DAY_MS);
+    for (const [idUtente, entries] of perUserDailyRequests.entries()) {
+        const filtered = entries.filter(e => now - e.ts < DAY_MS);
         if (filtered.length === 0) {
             perUserDailyRequests.delete(idUtente);
         } else {
@@ -144,38 +152,41 @@ function checkAndConsume(idUtente, estimatedTokens) {
     }
 
     // ---- controllo per utente (finestra breve, anti-spam) ----
-    const userTimestamps = (perUserRequests.get(idUtente) || [])
-        .filter(ts => now - ts < PER_USER_WINDOW_MS);
+    const userEntries = (perUserRequests.get(idUtente) || [])
+        .filter(e => now - e.ts < PER_USER_WINDOW_MS);
 
-    if (userTimestamps.length >= PER_USER_MAX_REQUESTS) {
+    if (userEntries.length >= PER_USER_MAX_REQUESTS) {
         return {
             allowed: false,
             reason: "USER_LIMIT",
-            retryAfterMs: Math.max(0, PER_USER_WINDOW_MS - (now - userTimestamps[0]))
+            retryAfterMs: Math.max(0, PER_USER_WINDOW_MS - (now - userEntries[0].ts))
         };
     }
 
     // ---- controllo per utente (finestra 24h, equità sul budget condiviso) ----
-    const userDailyTimestamps = (perUserDailyRequests.get(idUtente) || [])
-        .filter(ts => now - ts < DAY_MS);
+    const userDailyEntries = (perUserDailyRequests.get(idUtente) || [])
+        .filter(e => now - e.ts < DAY_MS);
 
-    if (userDailyTimestamps.length >= PER_USER_MAX_REQUESTS_PER_DAY) {
+    if (userDailyEntries.length >= PER_USER_MAX_REQUESTS_PER_DAY) {
         return {
             allowed: false,
             reason: "USER_DAILY_LIMIT",
-            retryAfterMs: Math.max(0, DAY_MS - (now - userDailyTimestamps[0]))
+            retryAfterMs: Math.max(0, DAY_MS - (now - userDailyEntries[0].ts))
         };
     }
 
     // ---- consumo ottimistico ----
+    // Un solo oggetto `entry` condiviso in tutte e tre le strutture: è la
+    // chiave del fix. Il refund() lo rimuove ovunque per identità, non per
+    // posizione, quindi resta corretto anche con richieste concorrenti.
     const entry = { ts: now, tokens: estimatedTokens };
     globalEntries.push(entry);
 
-    userTimestamps.push(now);
-    perUserRequests.set(idUtente, userTimestamps);
+    userEntries.push(entry);
+    perUserRequests.set(idUtente, userEntries);
 
-    userDailyTimestamps.push(now);
-    perUserDailyRequests.set(idUtente, userDailyTimestamps);
+    userDailyEntries.push(entry);
+    perUserDailyRequests.set(idUtente, userDailyEntries);
 
     return { allowed: true, entry };
 }
@@ -202,21 +213,24 @@ function commitActualTokens(entry, actualTokens) {
  * @param {object} [entry] - il riferimento restituito da checkAndConsume
  */
 function refund(idUtente, entry) {
-    if (entry) {
-        const idx = globalEntries.indexOf(entry);
-        if (idx !== -1) globalEntries.splice(idx, 1);
+    if (!entry) return;
+
+    // Rimozione per identità di riferimento (indexOf su oggetto), MAI per
+    // posizione: con richieste concorrenti dello stesso utente, "l'ultima
+    // registrata" non è affidabilmente quella che sta fallendo ora.
+    let idx = globalEntries.indexOf(entry);
+    if (idx !== -1) globalEntries.splice(idx, 1);
+
+    const userEntries = perUserRequests.get(idUtente);
+    if (userEntries) {
+        idx = userEntries.indexOf(entry);
+        if (idx !== -1) userEntries.splice(idx, 1);
     }
 
-    const userTimestamps = perUserRequests.get(idUtente);
-    if (userTimestamps && userTimestamps.length > 0) {
-        userTimestamps.pop();
-        perUserRequests.set(idUtente, userTimestamps);
-    }
-
-    const userDailyTimestamps = perUserDailyRequests.get(idUtente);
-    if (userDailyTimestamps && userDailyTimestamps.length > 0) {
-        userDailyTimestamps.pop();
-        perUserDailyRequests.set(idUtente, userDailyTimestamps);
+    const userDailyEntries = perUserDailyRequests.get(idUtente);
+    if (userDailyEntries) {
+        idx = userDailyEntries.indexOf(entry);
+        if (idx !== -1) userDailyEntries.splice(idx, 1);
     }
 }
 
@@ -232,9 +246,13 @@ module.exports = {
 // ---------------------------------------------------------------------
 // NOTA PER LO SCALING FUTURO (Redis)
 // ---------------------------------------------------------------------
-// Con più istanze del server, sostituisci `globalEntries` con una
-// struttura Redis condivisa (es. sorted set con ZADD/ZREMRANGEBYSCORE per
-// la sliding window, punteggio = timestamp, membro = token stimati).
-// L'interfaccia pubblica (checkAndConsume/commitActualTokens/refund) può
-// restare identica.
+// Con più istanze del server, sostituisci `globalEntries` (e le mappe
+// per-utente) con una struttura Redis condivisa (es. sorted set con
+// ZADD/ZREMRANGEBYSCORE per la sliding window, punteggio = timestamp,
+// membro = id univoco della entry). L'interfaccia pubblica
+// (checkAndConsume/commitActualTokens/refund) può restare identica: è
+// per questo che ogni consumo è già modellato come una "entry" con
+// identità propria, invece che come semplici contatori o timestamp nudi.
+// Finché resta una sola istanza (deploy iniziale), questo problema non è
+// prioritario.
 // ---------------------------------------------------------------------
