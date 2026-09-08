@@ -203,19 +203,18 @@ useEffect(() => {
       },
       body: JSON.stringify(payload)
     })
-      .then((r) => r.json())
       .then(async (r) => {
-
-    const data = await r.json();
-
-    if (!r.ok) {
+      const data = await r.json();
+      
+      // Verifica se il server ha risposto con uno stato di errore (es. 400, 500)
+      if (!r.ok) {
         throw new Error(
-            data.errore || "Errore durante la generazione dell'esercitazione"
+          data.errore || "Errore durante la generazione dell'esercitazione"
         );
-    }
+      }
 
-    return data;
-})
+      return data;
+    })
 .then((data) => {
         triggerNotification(
           "Esercitazione generata",

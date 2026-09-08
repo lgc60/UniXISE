@@ -19,6 +19,9 @@ import UserProfile from "../../global_components/userProfile/UserProfile.jsx";
 
 import Loader from "../../global_components/loader/Loader"
 
+import AITutorPanel from "../components/AITutorPanel.jsx";
+import "../components/AITutorPanel.css";
+
 
 
 // Sovrascrive temporaneamente il fetch nativo
@@ -77,6 +80,10 @@ export default function App() {
   const idCorso = params.get("idcorso")
 
   const [nomeMateria, setNomeMateria] = useState("")
+
+  // stato per il pannello del tutor AI (modalità revisione: Q&A libera
+  // su tutta l'esercitazione, non è legato al singolo esercizio)
+  const [tutorOpen, setTutorOpen] = useState(false)
 
 
 
@@ -410,6 +417,15 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 
 
 
+          <button
+            className="theme-toggle-btn"
+            onClick={() => setTutorOpen(true)}
+            title="Chiedi all'AI"
+            disabled={tutorOpen}
+          >
+            <span className="material-symbols-outlined">smart_toy</span>
+          </button>
+
           <UserProfile />
         </div>
       </header>
@@ -517,7 +533,15 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 
       </div>
     </div>
-  
+
+    <AITutorPanel
+      key={idEsercitazione}
+      mode="revisione"
+      idEsercitazione={idEsercitazione}
+      open={tutorOpen}
+      onClose={() => setTutorOpen(false)}
+    />
+
   </>
   );
 }

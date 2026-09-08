@@ -7,6 +7,17 @@ const { requireAuth } = require("../middleware/authorization");
 
 const { OAuth2Client } = require("google-auth-library");
 
+const rateLimit = require("express-rate-limit");
+
+// proteggo ESCLUSIVAMENTE route di register, login e google-login
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { errore: "Troppi tentativi. Riprova tra qualche minuto." }
+});
+
 
 
 // Inizializza il client Google
@@ -156,7 +167,7 @@ const risultato_punti = {
 
 // REGISTRAZIONE (POST)
 
-router.post("/register", async (req, res) => {
+router.post("/register", authLimiter, async (req, res) => {
  
     try {
  
@@ -203,7 +214,7 @@ router.post("/register", async (req, res) => {
 // ------------------------------------------------------------------
 // ROUTE NUOVA: GOOGLE LOGIN / REGISTRAZIONE AUTOMATICA
 // ------------------------------------------------------------------
-router.post("/google-login", async (req, res) => {
+router.post("/google-login", authLimiter, async (req, res) => {
     try {
         const { idToken } = req.body;
 
@@ -285,7 +296,7 @@ router.post("/google-login", async (req, res) => {
 
 // LOGIN
 
-router.post("/login", async (req, res) => {
+router.post("/login", authLimiter, async (req, res) => {
  
     try {
  

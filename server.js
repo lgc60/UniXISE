@@ -181,18 +181,8 @@ app.use("/api/admin", admin_router);
 
 //#region AUTH, LOGIN, REGISTRAZIONE, RECUPERO UTENTI
 
-// Limita i tentativi ripetuti su login/registrazione/google-login per
-// mitigare attacchi di brute-force e credential stuffing.
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minuti
-    max: 30, // massimo 30 richieste per IP nella finestra, su tutte le route di /api/utenti
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { errore: "Troppi tentativi. Riprova tra qualche minuto." }
-});
-
 const utenti_router = require("./routes/auth/utenti");
-app.use("/api/utenti", authLimiter, utenti_router);
+app.use("/api/utenti", utenti_router);
 
 //#endregion
 
@@ -220,6 +210,15 @@ app.use(express.static(frontendPublic));
 //#endregion
 
 
+
+
+
+//#region TUTOR AI
+
+const tutor_router = require('./routes/corsi_workspace/tutor');
+app.use("/api/tutor", tutor_router);
+
+//#endregion
 
 
 

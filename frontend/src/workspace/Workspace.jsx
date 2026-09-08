@@ -19,6 +19,9 @@ import UserProfile from "../global_components/userProfile/UserProfile.jsx";
 
 import Loader from "../global_components/loader/Loader"
 
+import AITutorPanel from "./components/AITutorPanel.jsx";
+import "./components/AITutorPanel.css";
+
 
 
 
@@ -80,6 +83,10 @@ export default function App() {
   const idCorso = params.get("idcorso")
 
   const [nomeMateria, setNomeMateria] = useState("")
+
+  // stato per il pannello del tutor AI (modalità esercitazione: hint
+  // progressivi legati al singolo esercizio corrente)
+  const [tutorOpen, setTutorOpen] = useState(false)
 
 
 
@@ -806,6 +813,17 @@ send
     </span>
 </button>
 
+{infoEsercitazione.tipo !== "ESAME" && (
+    <button
+        className="theme-toggle-btn"
+        onClick={() => setTutorOpen(true)}
+        title="Chiedi all'AI"
+        disabled={tutorOpen}
+    >
+        <span className="material-symbols-outlined">smart_toy</span>
+    </button>
+)}
+
 
           <UserProfile />
         </div>
@@ -909,7 +927,18 @@ send
 
       </div>
     </div>
-  
+
+    {infoEsercitazione.tipo !== "ESAME" && (
+      <AITutorPanel
+        key={activeExercise.id}
+        mode="esercitazione"
+        idEsercitazione={idEsercitazione}
+        idEsercizio={activeExercise.id}
+        open={tutorOpen}
+        onClose={() => setTutorOpen(false)}
+      />
+    )}
+
   </>
   );
 }
