@@ -36,9 +36,9 @@ app.use(
                 defaultSrc: ["'self'"],
                 scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "https://accounts.google.com/gsi/client"],
                 workerSrc: ["'self'", "blob:"],       // Monaco Editor usa web worker via blob:
-                styleSrc: ["'self'", "'unsafe-inline'"], // Monaco/TipTap iniettano stili inline
+                styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"], // Monaco/TipTap iniettano stili inline
                 imgSrc: ["'self'", "data:", "https:"],
-                fontSrc: ["'self'", "data:"],
+                fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
                 connectSrc: ["'self'", "https://accounts.google.com", "https://oauth2.googleapis.com"],
                 frameSrc: ["'self'", "https://accounts.google.com"] // popup/iframe login Google
             }
