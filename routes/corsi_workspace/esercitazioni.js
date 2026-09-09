@@ -5,6 +5,10 @@ const db = require("../../conn/db");
 
 const { executeJS, executeTS } = require("./executecode");
 
+const { requireAuth } = require("../middleware/authorization");
+
+router.use(requireAuth());
+
 
 
 // route get per info esercitazione

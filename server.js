@@ -29,7 +29,22 @@ if (!process.env.SESSION_SECRET) {
 const app = express();
 
 // Header di sicurezza di base (X-Content-Type-Options, X-Frame-Options, ecc.)
-app.use(helmet());
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "https://accounts.google.com/gsi/client"],
+                workerSrc: ["'self'", "blob:"],       // Monaco Editor usa web worker via blob:
+                styleSrc: ["'self'", "'unsafe-inline'"], // Monaco/TipTap iniettano stili inline
+                imgSrc: ["'self'", "data:", "https:"],
+                fontSrc: ["'self'", "data:"],
+                connectSrc: ["'self'", "https://accounts.google.com", "https://oauth2.googleapis.com"],
+                frameSrc: ["'self'", "https://accounts.google.com"] // popup/iframe login Google
+            }
+        }
+    })
+);
 
 // express middleware
 app.use(express.json({ limit: '10mb' }));
@@ -224,15 +239,24 @@ app.use("/api/utenti", utenti_router);
 
 //#region APP GET PAGINE
 
-
 const frontendSrc = path.join(__dirname, "frontend", "src");
-const frontendPublic = path.join(__dirname, "frontend", "public");
+const frontendDist = path.join(__dirname, "frontend", "dist");
 
+// --- Asset "grezzi", NON gestiti dal bundler di Vite ------------------------
+// Le index.html referenziano questi path in modo assoluto (es. "/css/global.css",
+// "/images/favicon/..."): Vite li lascia intenzionalmente invariati, quindi
+// vanno serviti da Express dai sorgenti, sia in sviluppo (proxati da Vite
+// sulla 5173) sia in produzione.
 app.use("/css", express.static(path.join(frontendSrc, "css")));
 app.use("/js", express.static(path.join(frontendSrc, "js")));
-app.use("/favicon", express.static(path.join(frontendPublic, "images", "favicon")));
-app.use(express.static(frontendPublic));
+app.use(express.static(path.join(frontendSrc, "public"))); // copre /images/favicon/*, site.webmanifest, ecc.
 
+// --- Bundle compilato da Vite (JS/CSS bundlati con hash, una index.html per pagina) ---
+app.use(express.static(frontendDist));
+
+app.get("/", (req, res) => {
+    res.redirect("/home/");
+});
 
 //#endregion
 
@@ -252,6 +276,23 @@ app.use("/api/tutor", tutor_router);
 
 
 
+
+
+
+// 404: API -> JSON, tutto il resto -> pagina di errore del frontend
+app.use((req, res) => {
+    if (req.path.startsWith("/api/")) {
+        return res.status(404).json({ errore: "Endpoint non trovato." });
+    }
+
+    const errorPagePath = path.join(frontendDist, "error_page", "index.html");
+
+    res.status(404).sendFile(errorPagePath, (err) => {
+        if (err) {
+            res.status(404).send("Pagina non trovata.");
+        }
+    });
+});
 
 
 // avvio server express (dopo pool connection con conn/db.js)

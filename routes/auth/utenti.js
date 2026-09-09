@@ -756,6 +756,14 @@ router.delete('/account', async (req, res) => {
 
 router.get("/", async (req, res) => {
     try {
+        const [ruolo] = await db.query(
+            "SELECT id FROM permessi_ruoli_utenti WHERE id_utente = ? AND id_ruolo = 3",
+            [req.session.user.id]
+        );
+        if (!ruolo.length) {
+            return res.status(403).json({ errore: "Accesso riservato ai superutenti." });
+        }
+
         const [results] = await db.query(
             "SELECT id, nome, cognome, email FROM utenti"
         );
