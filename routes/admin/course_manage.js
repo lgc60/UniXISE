@@ -540,7 +540,7 @@ router.get('/sessioni/:id', requireAuth(), async (req, res) => {
     const ids = esercizi.map(e => e.id);
     const opzioni = ids.length
       ? (await db.query(
-          'SELECT id_esercizio, testo_opzione, corretta FROM opzioni_risposta WHERE id_esercizio IN (?)',
+          'SELECT id, id_esercizio, testo_opzione, corretta FROM opzioni_risposta WHERE id_esercizio IN (?)',
           [ids]
         ))[0]
       : [];

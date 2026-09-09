@@ -46,6 +46,14 @@ function parseRisposta(risposta) {
   try { return JSON.parse(risposta); } catch { return risposta; }
 }
 
+// Risolve un id di opzione_risposta nel testo corrispondente.
+// Per i tipi a scelta (multipla/singola/select) `risposta` contiene l'id
+// (o gli id) dell'opzione selezionata, non il testo: va cercato in `opzioni`.
+function getOpzioneTesto(id, opzioni) {
+  const found = opzioni?.find(o => String(o.id) === String(id));
+  return found ? found.testo_opzione : `[opzione ${id} non trovata]`;
+}
+
 // Formatta punteggio decimal(5,4) → percentuale colorata
 function PunteggioChip({ punteggio }) {
   if (punteggio === null || punteggio === undefined) return <span style={{ color: "var(--text-muted)" }}>—</span>;
@@ -285,7 +293,7 @@ function SessioneDetailContent({ sessioneId }) {
                         }}>
                           {op.corretta ? "check_circle" : "radio_button_unchecked"}
                         </span>
-                        {op.testo_opzione}
+                        <MathText html={op.testo_opzione} />
                       </div>
                     ))}
                   </div>
@@ -321,6 +329,8 @@ function SessioneDetailContent({ sessioneId }) {
                     </pre>
                   );
 
+                  const haOpzioni = esercizio.opzioni?.length > 0;
+
                   if (Array.isArray(raw)) return (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {raw.map((v, i) => (
@@ -329,7 +339,7 @@ function SessioneDetailContent({ sessioneId }) {
                           border: "1px solid var(--primary)44",
                           padding: "3px 10px", borderRadius: "999px", fontSize: ".82rem", fontWeight: 600,
                         }}>
-                          {v}
+                          <MathText html={haOpzioni ? getOpzioneTesto(v, esercizio.opzioni) : v} />
                         </span>
                       ))}
                     </div>
@@ -341,7 +351,7 @@ function SessioneDetailContent({ sessioneId }) {
                       borderRadius: "var(--radius-sm)", padding: "10px 14px",
                       fontSize: ".9rem", lineHeight: 1.6,
                     }}>
-                      {String(raw)}
+                      <MathText html={haOpzioni ? getOpzioneTesto(raw, esercizio.opzioni) : String(raw)} />
                     </div>
                   );
                 })()}

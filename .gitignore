@@ -1,5 +1,6 @@
 .env
 node_modules/
+conn/conn/trova_latex_rotto.js
 views__backup__nexus/
 commit_edits_git.bat
 startreact_vite.bat

@@ -267,19 +267,29 @@ router.post("/google-login", authLimiter, async (req, res) => {
             utente.google_id = googleId;
         }
 
-        // Crea la sessione utente
-        req.session.user = {
-            id: utente.id,
-            nome: utente.nome,
-            cognome: utente.cognome,
-            email: utente.email,
-            isGoogleAccount: !utente.password_hash
-        };
-
-        res.json({
-            success: true,
-            user: req.session.user
+        // Rigenera la sessione dopo il login
+req.session.regenerate((err) => {
+    if (err) {
+        console.error("Errore nella rigenerazione della sessione:", err);
+        return res.status(500).json({
+            error: "Errore nella creazione della sessione"
         });
+    }
+
+    // Crea la sessione utente
+    req.session.user = {
+        id: utente.id,
+        nome: utente.nome,
+        cognome: utente.cognome,
+        email: utente.email,
+        isGoogleAccount: !utente.password_hash
+    };
+
+    res.json({
+        success: true,
+        user: req.session.user
+    });
+});
 
     } catch (err) {
         console.error("Errore autenticazione Google:", err);
@@ -326,17 +336,28 @@ router.post("/login", authLimiter, async (req, res) => {
             return res.status(401).json({ errore: "Credenziali non valide" });
         }
  
-        req.session.user = {
-            id: utente.id,
-            nome: utente.nome,
-            cognome: utente.cognome,
-            email: utente.email
-        };
- 
-        res.json({
-            success: true,
-            user: req.session.user
+        // Rigenera la sessione dopo il login
+req.session.regenerate((err) => {
+    if (err) {
+        console.error("Errore nella rigenerazione della sessione:", err);
+        return res.status(500).json({
+            error: "Errore nella creazione della sessione"
         });
+    }
+
+    // Crea la sessione
+    req.session.user = {
+        id: utente.id,
+        nome: utente.nome,
+        cognome: utente.cognome,
+        email: utente.email
+    };
+
+    res.json({
+        success: true,
+        user: req.session.user
+    });
+});
  
     }
     catch (err) {

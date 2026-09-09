@@ -14,9 +14,10 @@ export default function MathText({ html }) {
         if (!window.MathJax) {
             window.MathJax = {
                 tex: {
-                    inlineMath: [['$', '$'], ['\\(', '\\)']],
+                    inlineMath: [['$', '$'], ['\\(', '\\)'], ['[', ']']],
                     displayMath: [['$$', '$$'], ['\\[', '\\]']],
-                    processEscapes: true
+                    processEscapes: true,
+                    processEnvironments: true
                 },
                 options: {
                     skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
