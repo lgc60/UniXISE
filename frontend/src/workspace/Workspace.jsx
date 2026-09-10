@@ -8,6 +8,7 @@ import MultipleChoicePanel from './components/MultipleChoicePanel.jsx';
 import OpenAnswerPanel from './components/OpenAnswerPanel.jsx';
 import CompletionPanel from './components/CompletionPanel.jsx';
 import SelectChoicePanel from './components/SelectChoicePanel.jsx';
+import MultiQuestionPanel from './components/MultiQuestionPanel.jsx';
 import MathText from './components/MathText.jsx';
 import Timer from "./components/Timer.jsx";
 
@@ -172,10 +173,20 @@ useEffect(() => {
     const initialAnswers = {};
 
 
+    const idFiglioToPadre = {};
+
     const parsedExercises =
       data.map(ex => {
 
-        if (ex.id_tipo_domanda === 1) {
+        if (ex.figli && ex.figli.length > 0) {
+
+          initialAnswers[ex.id] = {};
+          ex.figli.forEach(f => {
+            idFiglioToPadre[f.id] = ex.id;
+          });
+
+        }
+        else if (ex.id_tipo_domanda === 1) {
 
           initialAnswers[ex.id] =
             ex.codiceIniziale || "";
@@ -210,6 +221,26 @@ useEffect(() => {
     const initialTestResults = {};
 
     risposteSalvate.forEach(r => {
+
+      const idPadre = idFiglioToPadre[r.id_esercizio];
+
+      if (idPadre) {
+        // Risposta di una sotto-domanda: va annidata sotto il container
+        initialAnswers[idPadre] = {
+          ...initialAnswers[idPadre],
+          [r.id_esercizio]: JSON.parse(r.risposta)
+        };
+        return;
+      }
+
+      if (
+        initialAnswers[r.id_esercizio] &&
+        typeof initialAnswers[r.id_esercizio] === "object" &&
+        !Array.isArray(initialAnswers[r.id_esercizio])
+      ) {
+        // Riga aggregata del container stesso: non contiene risposte utilizzabili qui
+        return;
+      }
 
       initialAnswers[
         r.id_esercizio
@@ -338,121 +369,75 @@ useEffect(() => {
 const handleSaveAnswer = async () => {
 
     const currentEx = exercises[currentIdx];
+    const answer = savedAnswers[currentEx.id];
 
-    const answer =
-        savedAnswers[currentEx.id];
+    const params = new URLSearchParams(window.location.search);
+    const idEsercitazione = params.get("id");
 
     try {
+        setSaveStatus("saving");
 
-        const params =
-            new URLSearchParams(
-                window.location.search
-            );
+        let response;
 
-        const idEsercitazione =
-            params.get("id");
+        if (currentEx.figli && currentEx.figli.length > 0) {
+            // Esercizio composito: invio batch di tutte le sotto-risposte
+            const risposteGruppo = currentEx.figli.map(figlio => ({
+                idEsercizio: figlio.id,
+                risposta: (answer && answer[figlio.id]) ?? "",
+                esitoTestCase: [],
+            }));
 
-        setSaveStatus(
-            "saving"
-        );
-
-        const response =
-            await fetch(
-                "/api/risposte",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-                    body: JSON.stringify({
-                        idEsercitazione:
-                            idEsercitazione,
-                        idEsercizio:
-                            currentEx.id,
-                        risposta:
-                            answer,
-                        esitoTestCase:
-                            savedTestResults[currentEx.id] || []
-                    })
-                }
-            );
+            response = await fetch("/api/risposte", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    idEsercitazione,
+                    idEsercizioPadre: currentEx.id,
+                    modalitaPunteggio: currentEx.modalita_punteggio,
+                    risposteGruppo,
+                }),
+            });
+        } else {
+            response = await fetch("/api/risposte", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    idEsercitazione,
+                    idEsercizio: currentEx.id,
+                    risposta: answer,
+                    esitoTestCase: savedTestResults[currentEx.id] || [],
+                }),
+            });
+        }
 
         if (!response.ok) {
-
-            throw new Error(
-                "Errore durante il salvataggio"
-            );
-
+            throw new Error("Errore durante il salvataggio");
         }
 
         let answered = false;
-
-        if (
-            currentEx.id_tipo_domanda === 1
-        ) {
-
-            answered =
-                typeof answer === "string" &&
-                answer.trim() !== "";
-
-        }
-        else if (
-            currentEx.id_tipo_domanda === 3
-        ) {
-
-            answered =
-                Array.isArray(answer) &&
-                answer.length > 0;
-
-        }
-        else {
-
-            answered =
-                typeof answer === "string" &&
-                answer.trim() !== "";
-
+        if (currentEx.figli && currentEx.figli.length > 0) {
+            answered = Object.values(answer || {}).some(
+                v => (typeof v === "string" && v.trim() !== "") || (Array.isArray(v) && v.length > 0)
+            );
+        } else if (currentEx.id_tipo_domanda === 1) {
+            answered = typeof answer === "string" && answer.trim() !== "";
+        } else if (currentEx.id_tipo_domanda === 3) {
+            answered = Array.isArray(answer) && answer.length > 0;
+        } else {
+            answered = typeof answer === "string" && answer.trim() !== "";
         }
 
-        setExercises(
-            prev =>
-                prev.map(
-                    ex =>
-                        ex.id === currentEx.id
-                            ? {
-                                  ...ex,
-                                  answered
-                              }
-                            : ex
-                )
+        setExercises(prev =>
+            prev.map(ex => ex.id === currentEx.id ? { ...ex, answered } : ex)
         );
 
-        triggerNotification(
-            "Risposta Salvata",
-            "La risposta è stata salvata sul server.",
-            "success"
-        );
-
-        setSaveStatus(
-            "saved"
-        );
+        triggerNotification("Risposta Salvata", "La risposta è stata salvata sul server.", "success");
+        setSaveStatus("saved");
 
     } catch (err) {
-
-        console.error(
-            err
-        );
-
-        setSaveStatus(
-            "error"
-        );
-
-        triggerNotification(
-            "Errore",
-            "Impossibile salvare la risposta.",
-            "error"
-        );
-
+        console.error(err);
+        setSaveStatus("error");
+        triggerNotification("Errore", "Impossibile salvare la risposta.", "error");
     }
 
 };
@@ -864,65 +849,77 @@ send
 </article>
 
         {/* RENDERING DINAMICO DEI PANNELLI DI RISPOSTA IN BASE AL TIPO DOMANDA */}
-        {activeExercise.id_tipo_domanda === 1 && (
-          <CodePanel
+        {activeExercise.figli && activeExercise.figli.length > 0 ? (
+          <MultiQuestionPanel
             exercise={activeExercise}
-            theme={theme}
-            codeValue={savedAnswers[activeExercise.id]}
-            onChange={handleUpdateAnswerState}
-            onRunCode={handleRunCode}
-            testResults={testResults}
-          />
-        )
-      }
-
-        {activeExercise.id_tipo_domanda === 2 && (
-          <SingleChoicePanel
-            exercise={activeExercise}
-            selectedValue={savedAnswers[activeExercise.id]}
-            onChange={handleUpdateAnswerState}
+            savedAnswers={savedAnswers[activeExercise.id] || {}}
+            onChange={(idFiglio, value) =>
+              handleUpdateAnswerState({
+                ...(savedAnswers[activeExercise.id] || {}),
+                [idFiglio]: value,
+              })
+            }
             onSave={handleSaveAnswer}
           />
+        ) : (
+          <>
+            {activeExercise.id_tipo_domanda === 1 && (
+              <CodePanel
+                exercise={activeExercise}
+                theme={theme}
+                codeValue={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onRunCode={handleRunCode}
+                testResults={testResults}
+              />
+            )}
+
+            {activeExercise.id_tipo_domanda === 2 && (
+              <SingleChoicePanel
+                exercise={activeExercise}
+                selectedValue={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onSave={handleSaveAnswer}
+              />
+            )}
+
+            {activeExercise.id_tipo_domanda === 3 && (
+              <MultipleChoicePanel
+                exercise={activeExercise}
+                selectedValues={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onSave={handleSaveAnswer}
+              />
+            )}
+
+            {(activeExercise.id_tipo_domanda === 4) && (
+              <OpenAnswerPanel
+                exercise={activeExercise}
+                value={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onSave={handleSaveAnswer}
+              />
+            )}
+
+            {activeExercise.id_tipo_domanda === 5 && (
+              <CompletionPanel
+                exercise={activeExercise}
+                selectedAnswers={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onSave={handleSaveAnswer}
+              />
+            )}
+
+            {activeExercise.id_tipo_domanda === 7 && (
+              <SelectChoicePanel
+                exercise={activeExercise}
+                selectedValue={savedAnswers[activeExercise.id]}
+                onChange={handleUpdateAnswerState}
+                onSave={handleSaveAnswer}
+              />
+            )}
+          </>
         )}
-
-        {activeExercise.id_tipo_domanda === 3 && (
-          <MultipleChoicePanel
-            exercise={activeExercise}
-            selectedValues={savedAnswers[activeExercise.id]}
-            onChange={handleUpdateAnswerState}
-            onSave={handleSaveAnswer}
-          />
-        )}
-
-        {(activeExercise.id_tipo_domanda === 4) && (
-          <OpenAnswerPanel
-            exercise={activeExercise}
-            value={savedAnswers[activeExercise.id]}
-            onChange={handleUpdateAnswerState}
-            onSave={handleSaveAnswer}
-          />
-        )}
-
-        {/* Gestione esercizi di tipo COMPLETAMENTO */}
-{activeExercise.id_tipo_domanda === 5 && (
-  <CompletionPanel
-    exercise={activeExercise}
-    selectedAnswers={savedAnswers[activeExercise.id]}
-    onChange={handleUpdateAnswerState}
-    onSave={handleSaveAnswer}
-  />
-)}
-
-
-
-{activeExercise.id_tipo_domanda === 7 && (
-  <SelectChoicePanel
-    exercise={activeExercise}
-    selectedValue={savedAnswers[activeExercise.id]}
-    onChange={handleUpdateAnswerState}
-    onSave={handleSaveAnswer}
-  />
-)}
 
 
       </div>

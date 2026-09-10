@@ -8,6 +8,7 @@ import MultipleChoicePanel from '../components/MultipleChoicePanel.jsx';
 import OpenAnswerPanel from '../components/OpenAnswerPanel.jsx';
 import CompletionPanel from '../components/CompletionPanel.jsx';
 import SelectChoicePanel from '../components/SelectChoicePanel.jsx';
+import MultiQuestionPanel from '../components/MultiQuestionPanel.jsx';
 import MathText from '../components/MathText.jsx';
 
 // context
@@ -163,11 +164,35 @@ useEffect(() => {
 
       const correctAnswersMap = {};
 
+      // Mappa figlio -> padre, per poter annidare le risposte dei compositi
+      // sotto la chiave del container invece che come chiavi separate.
+      const idFiglioToPadre = {};
+      eserciziStruttura.forEach(ex => {
+        if (ex.figli && ex.figli.length > 0) {
+          answersMap[ex.id] = {};
+          ex.figli.forEach(f => {
+            idFiglioToPadre[f.id] = ex.id;
+          });
+        }
+      });
+
       datiSalvati.forEach(item => {
 
   risposteMap[
     item.id_esercizio
   ] = item;
+
+  const idPadre = idFiglioToPadre[item.id_esercizio];
+
+  if (idPadre) {
+
+    // Risposta di una sotto-domanda: va annidata sotto il container
+    answersMap[idPadre] = {
+      ...answersMap[idPadre],
+      [item.id_esercizio]: item.risposta ? JSON.parse(item.risposta) : ""
+    };
+
+  } else if (!(answersMap[item.id_esercizio] && typeof answersMap[item.id_esercizio] === "object" && !Array.isArray(answersMap[item.id_esercizio]))) {
 
   answersMap[
     item.id_esercizio
@@ -177,6 +202,8 @@ useEffect(() => {
           item.risposta
         )
       : "";
+
+  }
 
   testResultsMap[
     item.id_esercizio
@@ -250,7 +277,23 @@ useEffect(() => {
               valutazione,
 
             correctAnswers:
-    correctAnswersMap[ex.id] || []
+    correctAnswersMap[ex.id] || [],
+
+            figli: ex.figli
+              ? ex.figli.map(f => {
+                  const datiSalvatiFiglio = risposteMap[f.id];
+                  const valutazioneFiglio = datiSalvatiFiglio?.valutazione || "NON_VALUTABILE";
+                  return {
+                    ...f,
+                    correctAnswers: correctAnswersMap[f.id] || [],
+                    punteggio: datiSalvatiFiglio?.punteggio !== null && datiSalvatiFiglio?.punteggio !== undefined
+                      ? Number(datiSalvatiFiglio.punteggio)
+                      : null,
+                    valutazione: valutazioneFiglio,
+                    isCorrect: valutazioneFiglio === "NON_VALUTABILE" ? null : valutazioneFiglio === "CORRETTA",
+                  };
+                })
+              : ex.figli
 
 
           };
@@ -463,8 +506,8 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 
   </div>
   
-  {/* Se l'esercizio è di tipo 5 o 6, nascondiamo il testo con i tag grezzi in alto */}
-  {activeExercise.id_tipo_domanda === 5 || activeExercise.id_tipo_domanda === 7 ? (
+  {/* Se l'esercizio è di tipo 5 o 7, o è un composito, nascondiamo il testo con i tag grezzi in alto */}
+  {(activeExercise.id_tipo_domanda === 5 || activeExercise.id_tipo_domanda === 7 || (activeExercise.figli && activeExercise.figli.length > 0)) ? (
     <div className="exercise-description" style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
       Completa il testo direttamente nel pannello inferiore inserendo o selezionando le opzioni mancanti.
     </div>
@@ -474,6 +517,18 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
 </article>
 
         {/* RENDERING DINAMICO DEI PANNELLI DI RISPOSTA IN BASE AL TIPO DOMANDA */}
+        {activeExercise.figli && activeExercise.figli.length > 0 ? (
+          <MultiQuestionPanel
+            exercise={activeExercise}
+            savedAnswers={savedAnswers[activeExercise.id] || {}}
+            rev={true}
+            correctAnswersMap={activeExercise.figli.reduce((acc, f) => {
+              acc[f.id] = f.correctAnswers || [];
+              return acc;
+            }, {})}
+          />
+        ) : (
+          <>
         {activeExercise.id_tipo_domanda === 1 && (
           <CodePanel
             exercise={activeExercise}
@@ -517,6 +572,7 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
     exercise={activeExercise}
     selectedAnswers={savedAnswers[activeExercise.id]}
             rev={true}
+            isCorrect={activeExercise.valutazione === "NON_VALUTABILE" ? null : activeExercise.valutazione === "CORRETTA"}
   />
 )}
 
@@ -527,8 +583,11 @@ if(!infoEsercitazione.consegnata || (Object.keys(infoEsercitazione).length === 0
     exercise={activeExercise}
     selectedValue={savedAnswers[activeExercise.id]}
             rev={true}
+            isCorrect={activeExercise.valutazione === "NON_VALUTABILE" ? null : activeExercise.valutazione === "CORRETTA"}
   />
 )}
+          </>
+        )}
 
 
       </div>

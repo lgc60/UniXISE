@@ -3,7 +3,6 @@ const router = express.Router();
 const db = require("../../conn/db"); 
 
 const { requireAuth } = require("../middleware/authorization");
-
 router.use(requireAuth());
 
 

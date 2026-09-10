@@ -5,7 +5,7 @@ import MathText from './MathText.jsx';
 /**
  * COMPONENTE: Completamento a Singolo Menu a Tendina (id_tipo_domanda = 6)
  */
-export default function SelectChoicePanel({ exercise, selectedValue, onSave, onChange, rev = false }) {
+export default function SelectChoicePanel({ exercise, selectedValue, onSave, onChange, rev = false, isCorrect = null }) {
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -45,7 +45,7 @@ export default function SelectChoicePanel({ exercise, selectedValue, onSave, onC
         
         <div className="quiz-container completion-text-block" style={{ lineHeight: '2.5', fontSize: '16px', padding: '16px' }}>
           {/* Prima parte del testo */}
-          <span dangerouslySetInnerHTML={{ __html: textParts[0] }} />
+          <MathText html={textParts[0]} />
           
           {/* Menu a tendina iniettato al posto di [select] */}
           {textParts.length > 1 && (
@@ -53,7 +53,7 @@ export default function SelectChoicePanel({ exercise, selectedValue, onSave, onC
               className="quiz-select-input"
               value={selectedValue || ""}
               onChange={(e) => onChange(e.target.value)}
-              disabled={true}
+              disabled={rev}
             >
               <option value="" disabled>-- Seleziona --</option>
               {options.map((opt) => (
@@ -64,8 +64,18 @@ export default function SelectChoicePanel({ exercise, selectedValue, onSave, onC
             </select>
           )}
 
+          {/* Segno di corretto/errato, solo in revisione */}
+          {rev && isCorrect !== null && (
+            <span
+              className={`material-symbols-outlined quiz-rev-mark ${isCorrect ? 'correct' : 'incorrect'}`}
+              title={isCorrect ? 'Risposta corretta' : 'Risposta errata'}
+            >
+              {isCorrect ? 'check_circle' : 'cancel'}
+            </span>
+          )}
+
           {/* Seconda parte del testo */}
-          {textParts.length > 1 && <span dangerouslySetInnerHTML={{ __html: textParts[1] }} />}
+          {textParts.length > 1 && <MathText html={textParts[1]} />}
         </div>
 
         <div className="quiz-actions" style={{ marginTop: '24px' }}>

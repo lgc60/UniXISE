@@ -93,6 +93,10 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError]               = useState("");
 
+  const [isComposito, setIsComposito] = useState(false);
+  const [modalitaPunteggio, setModalitaPunteggio] = useState("PROPORZIONALE");
+  const [figli, setFigli] = useState([]);
+
 
   // ── Carica dettaglio in modalità modifica ─────────────────────────────────
   useEffect(() => {
@@ -118,6 +122,9 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
             ? data.test_case
             : [{ nome_test: "", codice_test: "", visibile: true }]
         );
+        setIsComposito(!!data.figli?.length);
+        setModalitaPunteggio(data.modalita_punteggio || "PROPORZIONALE");
+        setFigli(data.figli || []);
       })
       .catch(() => setError("Errore nel caricamento dell'esercizio."))
       .finally(() => setLoadingDetail(false));
@@ -172,6 +179,44 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   }
 
 
+  // ── Sotto-domande helpers ─────────────────────────────────────────────────
+  function addFiglio() {
+    setFigli(prev => [...prev, {
+      titolo: "", testo: "", id_tipo_domanda: 2,
+      opzioni: [{ testo_opzione: "", corretta: false }],
+    }]);
+  }
+
+  function removeFiglio(i) {
+    setFigli(prev => prev.filter((_, idx) => idx !== i));
+  }
+
+  function updateFiglio(i, field, value) {
+    setFigli(prev => prev.map((f, idx) => idx === i ? { ...f, [field]: value } : f));
+  }
+
+  function addOpzioneFiglio(i) {
+    setFigli(prev => prev.map((f, idx) => idx === i
+      ? { ...f, opzioni: [...(f.opzioni || []), { testo_opzione: "", corretta: false }] }
+      : f
+    ));
+  }
+
+  function updateOpzioneFiglio(i, j, field, value) {
+    setFigli(prev => prev.map((f, idx) => idx === i
+      ? { ...f, opzioni: f.opzioni.map((o, oi) => oi === j ? { ...o, [field]: value } : o) }
+      : f
+    ));
+  }
+
+  function removeOpzioneFiglio(i, j) {
+    setFigli(prev => prev.map((f, idx) => idx === i
+      ? { ...f, opzioni: f.opzioni.filter((_, oi) => oi !== j) }
+      : f
+    ));
+  }
+
+
   // ── Salvataggio ───────────────────────────────────────────────────────────
   async function handleSave() {
     setError("");
@@ -183,11 +228,27 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
     }
 
     // Validazione opzioni per i tipi che le richiedono
-    if (USES_OPTIONS.includes(selectedType)) {
+    // Le opzioni del CONTENITORE contano solo se l'esercizio NON è composito:
+    // se è composito, il container non risponde da solo (rispondono i figli).
+    if (!isComposito && USES_OPTIONS.includes(selectedType)) {
       const valide = opzioni.filter(o => o.testo_opzione?.trim());
       if (!valide.length) { setError("Aggiungi almeno un'opzione."); return; }
       if (!valide.some(o => o.corretta)) {
         setError("Indica almeno una risposta corretta."); return;
+      }
+    }
+
+    if (isComposito) {
+      if (!figli.length) { setError("Aggiungi almeno una sotto-domanda."); return; }
+      for (const f of figli) {
+        if (!f.testo?.trim()) { setError("Ogni sotto-domanda deve avere un testo."); return; }
+        if (USES_OPTIONS.includes(f.id_tipo_domanda)) {
+          const valideF = (f.opzioni || []).filter(o => o.testo_opzione?.trim());
+          if (!valideF.length || !valideF.some(o => o.corretta)) {
+            setError("Ogni sotto-domanda a scelta deve avere opzioni con almeno una corretta.");
+            return;
+          }
+        }
       }
     }
 
@@ -201,12 +262,16 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
       id_tipo_domanda: selectedType,
       tag_ids:   selectedTagIds,
       nuovo_tag: nuovoTagNome.trim() || null,
-      opzioni: USES_OPTIONS.includes(selectedType)
+      opzioni: (!isComposito && USES_OPTIONS.includes(selectedType))
         ? opzioni.filter(o => o.testo_opzione?.trim())
         : [],
       test_case: selectedType === 1
         ? testCases.filter(tc => tc.codice_test?.trim())
         : [],
+      figli: isComposito
+        ? figli.map(f => ({ ...f, opzioni: (f.opzioni || []).filter(o => o.testo_opzione?.trim()) }))
+        : [],
+      modalita_punteggio: isComposito ? modalitaPunteggio : null,
     };
 
     const url    = esercizioId
@@ -540,6 +605,105 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                 </div>
               </div>
             )}
+
+            {/* ── Esercizio composito (sotto-domande) ── */}
+            <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: 16, marginTop: 4 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={isComposito}
+                  onChange={e => setIsComposito(e.target.checked)}
+                  style={{ width: 17, height: 17 }}
+                />
+                <span className="form-label" style={{ margin: 0 }}>
+                  Esercizio composito (più sotto-domande in un unico esercizio)
+                </span>
+              </label>
+
+              {isComposito && (
+                <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 16 }}>
+
+                  <div>
+                    <label className="form-label">Modalità di punteggio</label>
+                    <select
+                      className="form-input"
+                      value={modalitaPunteggio}
+                      onChange={e => setModalitaPunteggio(e.target.value)}
+                    >
+                      <option value="PROPORZIONALE">Proporzionale (es. 3/4 corrette = 0.75)</option>
+                      <option value="TUTTO_O_NIENTE">Tutto o niente</option>
+                    </select>
+                  </div>
+
+                  {figli.map((f, i) => (
+                    <div key={i} style={{ border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", padding: 14 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                        <strong>Sotto-domanda {i + 1}</strong>
+                        <button className="btn btn-ghost" onClick={() => removeFiglio(i)} title="Rimuovi">
+                          <span className="material-symbols-outlined" style={{ fontSize: 18, color: "var(--accent-danger)" }}>delete</span>
+                        </button>
+                      </div>
+
+                      <select
+                        className="form-input"
+                        style={{ marginBottom: 8 }}
+                        value={f.id_tipo_domanda}
+                        onChange={e => updateFiglio(i, "id_tipo_domanda", Number(e.target.value))}
+                      >
+                        {Object.values(TIPI).filter(t => t.id !== 1).map(t => (
+                          <option key={t.id} value={t.id}>{t.label}</option>
+                        ))}
+                      </select>
+
+                      <textarea
+                        className="form-input"
+                        style={{ width: "100%", minHeight: 60, marginBottom: 8 }}
+                        placeholder="Testo della sotto-domanda"
+                        value={f.testo}
+                        onChange={e => updateFiglio(i, "testo", e.target.value)}
+                      />
+
+                      {USES_OPTIONS.includes(f.id_tipo_domanda) && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          {(f.opzioni || []).map((op, j) => (
+                            <div key={j} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <input
+                                type="checkbox"
+                                checked={!!op.corretta}
+                                onChange={e => updateOpzioneFiglio(i, j, "corretta", e.target.checked)}
+                                style={{ width: 16, height: 16 }}
+                              />
+                              <input
+                                className="form-input"
+                                style={{ flex: 1 }}
+                                value={op.testo_opzione}
+                                onChange={e => updateOpzioneFiglio(i, j, "testo_opzione", e.target.value)}
+                                placeholder={`Opzione ${j + 1}`}
+                              />
+                              <button className="btn btn-ghost" onClick={() => removeOpzioneFiglio(i, j)}>
+                                <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            className="btn btn-secondary"
+                            style={{ padding: "4px 10px", fontSize: ".8rem", alignSelf: "flex-start" }}
+                            onClick={() => addOpzioneFiglio(i)}
+                          >
+                            + Opzione
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  <button className="btn btn-secondary" onClick={addFiglio} style={{ alignSelf: "flex-start" }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>add</span>
+                    Aggiungi sotto-domanda
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* ── Test case (tipo 1 - CODICE) ── */}
             {isCodice && (

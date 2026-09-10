@@ -2,12 +2,10 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db"); 
 
+const { requireAuth } = require("../middleware/authorization");
+router.use(requireAuth());
 
 const { executeJS, executeTS } = require("./executecode");
-
-const { requireAuth } = require("../middleware/authorization");
-
-router.use(requireAuth());
 
 
 
@@ -117,7 +115,8 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
                 risposte_utente.id_esercizio,
                 risposte_utente.risposta,
                 risposte_utente.esito_test_case,
-                esercizi.id_tipo_domanda
+                esercizi.id_tipo_domanda,
+                esercizi.id_esercizio_padre
             FROM risposte_utente
             INNER JOIN esercizi ON risposte_utente.id_esercizio = esercizi.id
             WHERE risposte_utente.id_esercitazione = ?
@@ -125,11 +124,23 @@ async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null)
             [idEsercitazione]
         );
 
+        // Esercizi che, in questo batch, sono CONTAINER (hanno sotto-domande):
+        // la loro riga in risposte_utente non va corretta come le altre (non ha
+        // opzioni_risposta proprie), va invece aggregata DOPO aver corretto i figli.
+        const idContainer = new Set(
+            risultati
+                .map(r => r.id_esercizio_padre)
+                .filter(id => id !== null && id !== undefined)
+        );
+
         // ESECUZIONE TEST CASE ALLA CONSEGNA
 
         for (const risposta of risultati) {
 
     if (risposta.id_tipo_domanda !== 1)
+        continue;
+
+    if (idContainer.has(risposta.id_esercizio))
         continue;
 
     const [testCases] = await db.execute(
@@ -250,6 +261,15 @@ const EPS = 1e-9;   // tolleranza per confronti in virgola mobile
 
 for (const risposta of risultati) {
 
+    // I container vengono aggregati DOPO, non corretti qui (non hanno opzioni proprie)
+    if (idContainer.has(risposta.id_esercizio)) {
+        continue;
+    }
+
+    // Le sotto-domande (figli) vengono corrette normalmente qui sotto, ma non
+    // devono contribuire a puntiPieni/totaleEsercizi: quel conteggio è a livello
+    // di esercizio "top level" (il container), non di singola sotto-domanda.
+    const eSottoDomanda = !!risposta.id_esercizio_padre;
 
     if (
         risposta.id_tipo_domanda === 2 ||
@@ -293,7 +313,7 @@ for (const risposta of risultati) {
             idUtenteRisposta === idCorretto
         ) {
             punteggio = 1;
-            puntiPieni++;
+            if (!eSottoDomanda) puntiPieni++;
         }
 
 
@@ -370,7 +390,7 @@ for (const risposta of risultati) {
         }
 
         if (Math.abs(punteggio - 1) < EPS) {
-            puntiPieni++;
+            if (!eSottoDomanda) puntiPieni++;
         }
 
 
@@ -414,7 +434,7 @@ for (const risposta of risultati) {
             superati / esiti.length;
 
         if (superati === esiti.length) {
-            puntiPieni++;
+            if (!eSottoDomanda) puntiPieni++;
         }
 
 
@@ -439,6 +459,71 @@ for (const risposta of risultati) {
 
 
 /* ============================================================
+   AGGREGAZIONE ESERCIZI COMPOSITI (container -> figli)
+   ============================================================ */
+
+for (const idPadre of idContainer) {
+
+    const [padreRows] = await db.execute(
+        `SELECT modalita_punteggio FROM esercizi WHERE id = ?`,
+        [idPadre]
+    );
+
+    if (!padreRows.length) continue;
+
+    const modalitaPunteggio = padreRows[0].modalita_punteggio || "PROPORZIONALE";
+
+    const [figliRows] = await db.execute(
+        `SELECT id FROM esercizi WHERE id_esercizio_padre = ?`,
+        [idPadre]
+    );
+
+    const idsFigli = figliRows.map(f => f.id);
+
+    if (!idsFigli.length) continue;
+
+    const [punteggiFigli] = await db.execute(
+        `
+        SELECT punteggio
+        FROM risposte_utente
+        WHERE id_esercitazione = ?
+          AND id_utente = ?
+          AND id_esercizio IN (${idsFigli.map(() => "?").join(",")})
+        `,
+        [idEsercitazione, idUtente, ...idsFigli]
+    );
+
+    const punteggi = punteggiFigli.map(r => r.punteggio !== null ? Number(r.punteggio) : 0);
+
+    let punteggioContainer;
+
+    if (modalitaPunteggio === "TUTTO_O_NIENTE") {
+        punteggioContainer = punteggi.every(p => Math.abs(p - 1) < EPS) ? 1 : 0;
+    } else {
+        punteggioContainer = punteggi.length
+            ? punteggi.reduce((a, b) => a + b, 0) / punteggi.length
+            : 0;
+    }
+
+    if (Math.abs(punteggioContainer - 1) < EPS) {
+        puntiPieni++;
+    }
+
+    await db.execute(
+        `
+        UPDATE risposte_utente
+        SET punteggio = ?
+        WHERE id_esercitazione = ?
+          AND id_utente = ?
+          AND id_esercizio = ?
+        `,
+        [punteggioContainer, idEsercitazione, idUtente, idPadre]
+    );
+
+}
+
+
+/* ============================================================
    CALCOLO PUNTEGGIO TOTALE
    ============================================================ */
 
@@ -452,10 +537,14 @@ const [somma_punteggi] = await db.execute(
     FROM risposte_utente
     WHERE id_esercitazione = ?
       AND id_utente = ?
+      AND id_esercizio IN (
+          SELECT id_esercizio FROM esercizi_esercitazioni WHERE id_esercitazione = ?
+      )
     `,
     [
         idEsercitazione,
-        idUtente
+        idUtente,
+        idEsercitazione
     ]
 );
 
@@ -810,7 +899,8 @@ router.get("/", async (req, res) => {
                 esercizi.testo,
                 esercizi.id_tipo_domanda,
                 esercizi.lang,
-                esercizi.evaluate_complexity
+                esercizi.evaluate_complexity,
+                esercizi.modalita_punteggio
             FROM esercizi
             INNER JOIN esercizi_esercitazioni ON esercizi.id = esercizi_esercitazioni.id_esercizio
             INNER JOIN esercitazioni ON esercizi_esercitazioni.id_esercitazione = esercitazioni.id
@@ -820,6 +910,27 @@ router.get("/", async (req, res) => {
             `,
             [id, idUtente]
         );
+
+        // Per ogni esercizio composito, recupero l'elenco delle sotto-domande
+        // (le opzioni di ciascuna le carica il pannello figlio da /api/esercizi/:id/opzioni)
+        const idsConFigli = results.map(e => e.id);
+        if (idsConFigli.length) {
+            const [figli] = await db.execute(
+                `
+                SELECT * FROM esercizi
+                WHERE id_esercizio_padre IN (${idsConFigli.map(() => "?").join(",")})
+                ORDER BY ordine_nel_gruppo ASC
+                `,
+                idsConFigli
+            );
+
+            results.forEach(es => {
+                const figliDiQuestoEsercizio = figli.filter(f => f.id_esercizio_padre === es.id);
+                if (figliDiQuestoEsercizio.length) {
+                    es.figli = figliDiQuestoEsercizio;
+                }
+            });
+        }
 
         const [esame_params] = await db.execute(
             'SELECT esercitazioni.data_ora_scadenza, esercitazioni.tipo, esercitazioni.consegnata FROM esercitazioni, utenti WHERE esercitazioni.id_utente = utenti.id AND utenti.id = ? AND esercitazioni.id = ?',

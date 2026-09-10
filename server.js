@@ -35,12 +35,12 @@ app.use(
             directives: {
                 defaultSrc: ["'self'"],
                 scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "https://accounts.google.com/gsi/client"],
-                workerSrc: ["'self'", "blob:"],       // Monaco Editor usa web worker via blob:
-                styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"], // Monaco/TipTap iniettano stili inline
+                workerSrc: ["'self'", "blob:"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
                 imgSrc: ["'self'", "data:", "https:"],
-                fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+                fontSrc: ["'self'", "data:"],
                 connectSrc: ["'self'", "https://accounts.google.com", "https://oauth2.googleapis.com"],
-                frameSrc: ["'self'", "https://accounts.google.com"] // popup/iframe login Google
+                frameSrc: ["'self'", "https://accounts.google.com"]
             }
         }
     })
@@ -237,12 +237,12 @@ app.use("/api/utenti", utenti_router);
 
 
 
-//#region APP GET PAGINE
+//#region APP GET PAGINE (frontend buildato con Vite)
 
 const frontendSrc = path.join(__dirname, "frontend", "src");
-const frontendDist = path.join(__dirname, "frontend", "dist");
+const frontendDist = path.join(__dirname, "frontend", "src", "dist");
 
-// --- Asset "grezzi", NON gestiti dal bundler di Vite ------------------------
+// --- Asset "grezzi", NON gestiti dal bundler di Vite -----------------------
 // Le index.html referenziano questi path in modo assoluto (es. "/css/global.css",
 // "/images/favicon/..."): Vite li lascia intenzionalmente invariati, quindi
 // vanno serviti da Express dai sorgenti, sia in sviluppo (proxati da Vite
@@ -272,27 +272,25 @@ app.use("/api/tutor", tutor_router);
 //#endregion
 
 
-
-
-
-
-
-
-
-// 404: API -> JSON, tutto il resto -> pagina di errore del frontend
+// 404: API -> JSON, tutto il resto -> pagina di errore del frontend (se presente in dist)
 app.use((req, res) => {
     if (req.path.startsWith("/api/")) {
         return res.status(404).json({ errore: "Endpoint non trovato." });
     }
 
     const errorPagePath = path.join(frontendDist, "error_page", "index.html");
-
     res.status(404).sendFile(errorPagePath, (err) => {
         if (err) {
             res.status(404).send("Pagina non trovata.");
         }
     });
 });
+
+
+
+
+
+
 
 
 // avvio server express (dopo pool connection con conn/db.js)

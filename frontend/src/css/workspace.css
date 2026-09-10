@@ -403,7 +403,7 @@
     padding: clamp(14px, 3vw, 24px);
     flex-grow: 1;
     overflow-y: auto;
-    height: 515px;
+    max-height: 515px;
 }
 
 /* Console Output */
@@ -540,7 +540,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    height: 100%;
 }
 .quiz-option {
     display: flex;
@@ -634,6 +633,24 @@
     vertical-align: middle;
     cursor: pointer;
     outline: none;
+}
+
+/* Segno di corretto/errato in revisione, accanto a select/completamento */
+.quiz-rev-mark {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-left: 6px;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.quiz-rev-mark.correct {
+    color: var(--ws-correct-text);
+}
+
+.quiz-rev-mark.incorrect {
+    color: var(--ws-uncorrect-text);
 }
 
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 /**
  * COMPONENTE: Completamento a Singolo Input Testuale (id_tipo_domanda = 5)
  */
-export default function CompletionPanel({ exercise, selectedAnswers = "", onSave, onChange, rev = false }) {
+export default function CompletionPanel({ exercise, selectedAnswers = "", onSave, onChange, rev = false, isCorrect = null }) {
   // Segnaposto standard per l'unico input richiesto
   const placeholderRegex = /\[input\]|___/;
   
@@ -32,6 +32,16 @@ export default function CompletionPanel({ exercise, selectedAnswers = "", onSave
               onChange={(e) => onChange(e.target.value)}
               disabled={rev}
               placeholder="Scrivi qui..."  />
+          )}
+
+          {/* Segno di corretto/errato, solo in revisione */}
+          {rev && isCorrect !== null && (
+            <span
+              className={`material-symbols-outlined quiz-rev-mark ${isCorrect ? 'correct' : 'incorrect'}`}
+              title={isCorrect ? 'Risposta corretta' : 'Risposta errata'}
+            >
+              {isCorrect ? 'check_circle' : 'cancel'}
+            </span>
           )}
           
           {/* Seconda parte del testo */}

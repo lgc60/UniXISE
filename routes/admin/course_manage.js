@@ -94,6 +94,7 @@ router.get('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (re
       LEFT JOIN esercizi_tag et ON e.id = et.id_esercizio
       LEFT JOIN tag t           ON et.id_tag = t.id
       WHERE e.id_materia = ?
+        AND e.id_esercizio_padre IS NULL
       GROUP BY e.id
       ORDER BY e.data_creazione DESC
     `, [req.params.id]);
@@ -124,12 +125,19 @@ router.get('/esercizi/:id', requireAuth(), async (req, res) => {
     const [opzioni]   = await db.query('SELECT * FROM opzioni_risposta WHERE id_esercizio = ? ORDER BY id', [req.params.id]);
     const [testCases] = await db.query('SELECT * FROM test_case WHERE id_esercizio = ? ORDER BY id',       [req.params.id]);
     const [tagRows]   = await db.query('SELECT id_tag FROM esercizi_tag WHERE id_esercizio = ?',           [req.params.id]);
+    const [figli]     = await db.query('SELECT * FROM esercizi WHERE id_esercizio_padre = ? ORDER BY ordine_nel_gruppo', [req.params.id]);
+
+    for (const figlio of figli) {
+      const [figlioOpzioni] = await db.query('SELECT * FROM opzioni_risposta WHERE id_esercizio = ? ORDER BY id', [figlio.id]);
+      figlio.opzioni = figlioOpzioni;
+    }
 
     res.json({
       ...esercizio,
       opzioni,
       test_case: testCases,
       tag_ids: tagRows.map(r => r.id_tag),
+      figli,
     });
   } catch (err) {
     console.error(err);
@@ -146,6 +154,7 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
     id_tipo_domanda,
     tag_ids = [], nuovo_tag,
     opzioni = [], test_case: testCases = [],
+    figli = [], modalita_punteggio = null,
   } = req.body;
 
   if (!titolo?.trim())       return res.status(400).json({ error: 'Il titolo è obbligatorio.' });
@@ -207,6 +216,31 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
       );
     }
 
+    // Sotto-domande (esercizio composito)
+    if (figli.length) {
+      if (!['TUTTO_O_NIENTE', 'PROPORZIONALE'].includes(modalita_punteggio)) {
+        throw new Error("modalita_punteggio obbligatoria per esercizi compositi.");
+      }
+      await conn.query('UPDATE esercizi SET modalita_punteggio = ? WHERE id = ?', [modalita_punteggio, esercizioId]);
+
+      let ordine = 1;
+      for (const figlio of figli) {
+        const [figlioResult] = await conn.query(
+          `INSERT INTO esercizi
+             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, id_esercizio_padre, ordine_nel_gruppo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, req.params.id, req.session.user.id, figlio.id_tipo_domanda, esercizioId, ordine++]
+        );
+        const figlioId = figlioResult.insertId;
+        for (const op of (figlio.opzioni || []).filter(o => o.testo_opzione?.trim())) {
+          await conn.query(
+            'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
+            [figlioId, op.testo_opzione.trim(), op.corretta ? 1 : 0]
+          );
+        }
+      }
+    }
+
     await conn.commit();
     res.json({ id: esercizioId, nuovo_tag_id: nuovoTagId });
   } catch (err) {
@@ -226,6 +260,7 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
     titolo, testo, tipo = 'PUBBLICO', lang,
     tag_ids = [], nuovo_tag,
     opzioni = [], test_case: testCases = [],
+    figli = [], modalita_punteggio = null,
   } = req.body;
 
   if (!titolo?.trim()) return res.status(400).json({ error: 'Il titolo è obbligatorio.' });
@@ -288,6 +323,34 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
       );
     }
 
+    // Sotto-domande (rimpiazza)
+    if (figli.length) {
+      if (!['TUTTO_O_NIENTE', 'PROPORZIONALE'].includes(modalita_punteggio)) {
+        throw new Error("modalita_punteggio obbligatoria per esercizi compositi.");
+      }
+      await conn.query('UPDATE esercizi SET modalita_punteggio = ? WHERE id = ?', [modalita_punteggio, req.params.id]);
+      await conn.query('DELETE FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
+
+      let ordine = 1;
+      for (const figlio of figli) {
+        const [figlioResult] = await conn.query(
+          `INSERT INTO esercizi
+             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, id_esercizio_padre, ordine_nel_gruppo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, existing[0].id_materia, req.session.user.id, figlio.id_tipo_domanda, req.params.id, ordine++]
+        );
+        const figlioId = figlioResult.insertId;
+        for (const op of (figlio.opzioni || []).filter(o => o.testo_opzione?.trim())) {
+          await conn.query(
+            'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
+            [figlioId, op.testo_opzione.trim(), op.corretta ? 1 : 0]
+          );
+        }
+      }
+    } else {
+      await conn.query('UPDATE esercizi SET modalita_punteggio = NULL WHERE id = ?', [req.params.id]);
+    }
+
     await conn.commit();
     res.json({ success: true });
   } catch (err) {
@@ -312,6 +375,11 @@ router.delete('/esercizi/:id', requireAuth(), async (req, res) => {
     const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
     if (!ok) return;
 
+    const [figliRows] = await db.query('SELECT id FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
+    for (const f of figliRows) {
+      await db.query('DELETE FROM opzioni_risposta WHERE id_esercizio = ?', [f.id]);
+    }
+    await db.query('DELETE FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
     await db.query('DELETE FROM opzioni_risposta WHERE id_esercizio = ?', [req.params.id]);
     await db.query('DELETE FROM esercizi WHERE id = ?',                   [req.params.id]);
 
@@ -545,12 +613,40 @@ router.get('/sessioni/:id', requireAuth(), async (req, res) => {
         ))[0]
       : [];
 
+    // Sotto-domande (esercizi compositi), con la risposta/punteggio di ciascuna
+    const figli = ids.length
+      ? (await db.query(
+          `SELECT ex.*, td.nome_tipo,
+                  ru.risposta, ru.punteggio, ru.esito_test_case, ru.data_ora AS data_risposta
+           FROM esercizi ex
+           JOIN tipi_domanda td ON td.id = ex.id_tipo_domanda
+           LEFT JOIN risposte_utente ru
+             ON ru.id_esercizio = ex.id AND ru.id_esercitazione = ?
+           WHERE ex.id_esercizio_padre IN (?)
+           ORDER BY ex.ordine_nel_gruppo`,
+          [req.params.id, ids]
+        ))[0]
+      : [];
+
+    const idsFigli = figli.map(f => f.id);
+    const opzioniFigli = idsFigli.length
+      ? (await db.query(
+          'SELECT id, id_esercizio, testo_opzione, corretta FROM opzioni_risposta WHERE id_esercizio IN (?)',
+          [idsFigli]
+        ))[0]
+      : [];
+
     res.json({
       ...sessione,
       esercizi: esercizi.map(e => ({
         ...e,
         esito_test_case: e.esito_test_case ? JSON.parse(e.esito_test_case) : [],
         opzioni: opzioni.filter(o => o.id_esercizio === e.id),
+        figli: figli.filter(f => f.id_esercizio_padre === e.id).map(f => ({
+          ...f,
+          esito_test_case: f.esito_test_case ? JSON.parse(f.esito_test_case) : [],
+          opzioni: opzioniFigli.filter(o => o.id_esercizio === f.id),
+        })),
       })),
     });
   } catch (err) {

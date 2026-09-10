@@ -357,6 +357,55 @@ function SessioneDetailContent({ sessioneId }) {
                 })()}
               </div>
 
+              {/* Sotto-domande (esercizio composito) */}
+              {esercizio.figli?.length > 0 && (
+                <div>
+                  <div style={{ fontSize: ".72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".5px", color: "var(--text-muted)", marginBottom: 6 }}>
+                    Sotto-domande
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {esercizio.figli.map((f, fi) => {
+                      const rawF = parseRisposta(f.risposta);
+                      const haOpzioniF = f.opzioni?.length > 0;
+                      return (
+                        <div key={f.id} style={{ border: "1px solid var(--border-color)", borderRadius: "var(--radius-sm)", padding: "10px 14px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                            <strong style={{ fontSize: ".85rem" }}>{fi + 1}. <MathText html={f.testo} /></strong>
+                            <PunteggioChip punteggio={f.punteggio} />
+                          </div>
+
+                          {haOpzioniF && (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 6 }}>
+                              {f.opzioni.map((op, oi) => (
+                                <div key={oi} style={{
+                                  display: "flex", alignItems: "center", gap: 6,
+                                  fontSize: ".82rem",
+                                  color: op.corretta ? "var(--accent-success)" : "var(--text-secondary)",
+                                }}>
+                                  <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
+                                    {op.corretta ? "check_circle" : "radio_button_unchecked"}
+                                  </span>
+                                  <MathText html={op.testo_opzione} />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <div style={{ fontSize: ".82rem", color: "var(--text-muted)" }}>
+                            Risposta:{" "}
+                            {rawF === null || rawF === undefined || rawF === ""
+                              ? <em>nessuna risposta</em>
+                              : Array.isArray(rawF)
+                                ? rawF.map(v => haOpzioniF ? getOpzioneTesto(v, f.opzioni) : v).join(", ")
+                                : (haOpzioniF ? getOpzioneTesto(rawF, f.opzioni) : String(rawF))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Esito test case (solo per CODICE) */}
               {esercizio.id_tipo_domanda === 1 && esercizio.esito_test_case?.length > 0 && (
                 <div>

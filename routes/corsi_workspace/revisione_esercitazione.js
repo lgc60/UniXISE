@@ -3,9 +3,7 @@ const router = express.Router();
 const db = require("../../conn/db");
 
 const { requireAuth } = require("../middleware/authorization");
-
 router.use(requireAuth());
-
 
 
 // =========================================================================
@@ -23,12 +21,16 @@ router.get("/punteggi/:id_esercitazione", async (req, res) => {
                 ru.risposta,
                 ru.esito_test_case,
                 ru.punteggio,
+                ex.id_esercizio_padre,
                 op.id AS id_corretta,
                 op.testo_opzione
             FROM risposte_utente ru
             -- 1. Collega la risposta all'esercitazione per verificare che sia consegnata
             JOIN esercitazioni e 
                 ON ru.id_esercitazione = e.id
+            -- 1b. Serve per sapere se questa riga è una sotto-domanda di un container
+            JOIN esercizi ex
+                ON ru.id_esercizio = ex.id
             -- 2. LEFT JOIN per prendere l'opzione corretta SE esiste (per scelte multiple),
             -- senza scartare gli esercizi che non ne hanno (es. codice)
             LEFT JOIN opzioni_risposta op 
