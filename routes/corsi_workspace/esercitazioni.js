@@ -273,9 +273,8 @@ for (const risposta of risultati) {
 
     if (
         risposta.id_tipo_domanda === 2 ||
-        risposta.id_tipo_domanda === 5 ||
         risposta.id_tipo_domanda === 7
-    ) { // SCELTA SINGOLA, COMPLETAMENTO, SELECT
+    ) { // SCELTA SINGOLA, SELECT
 
 
         const [corretta] = await db.execute(
@@ -311,6 +310,74 @@ for (const risposta of risultati) {
 
         if (
             idUtenteRisposta === idCorretto
+        ) {
+            punteggio = 1;
+            if (!eSottoDomanda) puntiPieni++;
+        }
+
+
+        await db.execute(
+            `
+            UPDATE risposte_utente
+            SET punteggio = ?
+            WHERE id = ?
+            `,
+            [
+                punteggio,
+                risposta.id
+            ]
+        );
+
+
+    } else if (
+        risposta.id_tipo_domanda === 5
+    ) { // COMPLETAMENTO (testo libero: si confronta con il testo dell'opzione corretta)
+
+
+        const [corretta] = await db.execute(
+            `
+            SELECT testo_opzione
+            FROM opzioni_risposta
+            WHERE id_esercizio = ? AND corretta = 1
+            `,
+            [
+                risposta.id_esercizio
+            ]
+        );
+
+
+        if (corretta.length === 0) {
+            continue;
+        }
+
+
+        // Normalizzazione: minuscolo, spazi ai bordi rimossi, spazi multipli collassati
+        const normalizza = (s) =>
+            String(s || "")
+                .trim()
+                .toLowerCase()
+                .replace(/\s+/g, " ");
+
+        const testoCorretto =
+            normalizza(corretta[0].testo_opzione);
+
+        let rispostaUtente = "";
+        try {
+            rispostaUtente = JSON.parse(risposta.risposta);
+        } catch {
+            rispostaUtente = risposta.risposta;
+        }
+
+        const testoUtente =
+            normalizza(rispostaUtente);
+
+
+        let punteggio = 0;
+
+
+        if (
+            testoUtente !== "" &&
+            testoUtente === testoCorretto
         ) {
             punteggio = 1;
             if (!eSottoDomanda) puntiPieni++;
