@@ -49,19 +49,19 @@ function findMethodCalls(code) {
     }
 
     try {
-        const ast   = _acorn.parse(code, { ecmaVersion: 2020 });
-        const found = new Set();
+        const ast   = _acorn.parse(code, { ecmaVersion: 2020 }); // parsing del codice studente
+        const found = new Set(); // set dei metodi nativi finora trovati
 
         let visited = 0;
         let aborted = false;
 
         (function walk(node) {
-            if (aborted) return;
-            if (!node || typeof node !== "object") return;
-            if (Array.isArray(node)) { node.forEach(walk); return; }
+            if (aborted) return; // se il processo è stato abortito, ritorna
+            if (!node || typeof node !== "object") return; // caso base - nodo AST vuoto o metodo non object, ritorna
+            if (Array.isArray(node)) { node.forEach(walk); return; } // se il nodo ha più figli, applica la funzione walk su ognuno di essi
 
             visited++;
-            if (visited > MAX_AST_NODES) {
+            if (visited > MAX_AST_NODES) { // AST troppo grande, ritorna (no-op)
                 aborted = true;
                 return;
             }

@@ -11,6 +11,41 @@ router.use(requireAuth())
 
 
 
+
+
+
+
+// =========================================================================
+// GETTING RISORSE UTILI MATERIA
+// =========================================================================
+router.get("/risorse_corso/:idMateria", async (req, res) => {
+    try {
+
+        // risorse materia
+        const [results_materia] = await db.execute(
+            `
+            SELECT
+                titolo,
+                contenuto
+            FROM risorse
+            WHERE id_materia = ?
+            `,
+            [req.params.idMateria]
+        );
+        
+
+        res.json(results_materia);
+
+    } catch (err) {
+        res.status(500).json(err);
+    }
+});
+
+
+
+
+
+
 // GET STATISTICHE UTENTI PER MATERIA (ORDINATE PER SALDO PUNTI CON POSIZIONE IN CLASSIFICA)
 
 router.get("/stats/:idMateria", async (req, res) => {

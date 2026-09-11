@@ -188,6 +188,8 @@ function assertTreeComplexity(fn, classKey, generator,
    Il Proxy conta:
      • ogni accesso G[i]               (visita di un vertice)
      • ogni accesso G[i][j]            (attraversamento di un arco)
+
+questo approccio va bene anche per matrici, perché la cella (i, j) di una matrice C è proprio C[i][j]
    ═══════════════════════════════════════════════════════════════════════════ */
 function assertGraphComplexity(fn, classKey, generator,
                                 sizes = [100, 1000, 10000]) {

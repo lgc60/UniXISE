@@ -47,6 +47,10 @@ export default function App() {
   const [statCorso, setStatCorso] = useState(null) // statistiche corso da mostrare nel banner
 
   
+  
+  // risorse utili materia
+  const [risorseCorso, setRisorseCorso] = useState([])
+
 
 
   const [availableTagsExercise, setAvailableTagsExercise] = useState(null); // esercizi pubblici
@@ -122,6 +126,17 @@ useEffect(() => {
       });
       })
       .catch((err) => console.error("Errore nel recupero della materia:", err));
+
+
+
+
+      // Recupera risorse materia
+    fetch(`/api/materie/risorse_corso/${idCorso}`)
+      .then((r) => r.json())
+      .then((res) => {
+        setRisorseCorso(res)
+      })
+      .catch((err) => console.error("Errore nel recupero delle risorse della materia:", err));
 
 
 
@@ -696,29 +711,38 @@ Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
                 </button>
               </div>
 
-              {/* Widget Informazioni Corso 
+              { /* Widget RISORSE UTILI Corso */ }
               <div className="sidebar-widget" style={{ backgroundColor: "var(--bg-primary)", borderStyle: "dashed" }}>
                 <h3 className="widget-title" style={{ fontSize: "1rem" }}>Risorse Utili</h3>
                 <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.85rem", padding: 0, margin: 0 }}>
-                  <li>
-                    <a href="#" style={{ color: "var(--primary)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+       
+                    {
+                      (risorseCorso.length === 0) ? <i>Nessuna risorsa al momento</i> :
+                      risorseCorso.map((item, index) => (
+                          <li key={index}>
+                            <a href="#" style={{ color: "var(--primary)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }} onClick={ () =>
+                              openModal({
+      title: item.titolo,
+      content: (
+        <div dangerouslySetInnerHTML={{ __html: item.contenuto}} />
+      ),
+      confirmText: "Ok",
+      max_width: "80%"
+    })
+                            }>
                       <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                       </svg>
-                      Dispensa del corso (PDF)
+                      {item.titolo}
                     </a>
-                  </li>
-                  <li>
-                    <a href="#" style={{ color: "var(--primary)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                      </svg>
-                      Soluzioni proposte
-                    </a>
-                  </li>
+                    </li>
+                      ))
+                    }
+                  
                 </ul>
               </div>
-              */}
+              
+
             </div>
           </div>
         </div>
