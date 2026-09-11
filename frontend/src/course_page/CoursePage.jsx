@@ -524,11 +524,9 @@ if (loading) return <Loader />
           <div className="welcome-banner">
             <div className="welcome-text">
               <h1 style={{ fontSize: "2.2rem", fontWeight: 800 }} id="course_title2">{materia.info_materia.nome_materia || "mat_ERR_name"}</h1>
-              <p style={{fontStyle: 'italic'}}>
-                {
-                  materia.info_materia.descrizione
-                }
-                </p>
+              <p style={{fontStyle: 'italic'}} dangerouslySetInnerHTML={{ 
+    __html: materia.info_materia.descrizione 
+  }} />
               <p>
                 {
                   materia.responsabili_materia.map((item, i) => (
