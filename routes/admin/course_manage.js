@@ -534,6 +534,114 @@ router.put('/materia/:id/limiti', requireAuth(), checkManagerAccess, async (req,
 
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 4. RISORSE CORSO (risorse_corso)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// GET /api/manager/materia/:id/risorse
+router.get('/materia/:id/risorse', requireAuth(), checkManagerAccess, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      'SELECT * FROM risorse_corso WHERE id_materia = ? ORDER BY id DESC',
+      [req.params.id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// GET /api/manager/risorse/:id
+// Dettaglio di una singola risorsa (usato per eventuali refresh puntuali)
+router.get('/risorse/:id', requireAuth(), async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM risorse_corso WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Risorsa non trovata.' });
+
+    const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
+    if (!ok) return;
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// POST /api/manager/materia/:id/risorse
+// Crea una nuova risorsa utile per la materia
+router.post('/materia/:id/risorse', requireAuth(), checkManagerAccess, async (req, res) => {
+  const { titolo, contenuto } = req.body;
+
+  if (!titolo?.trim())    return res.status(400).json({ error: 'Il titolo è obbligatorio.' });
+  if (!contenuto?.trim()) return res.status(400).json({ error: 'Il contenuto è obbligatorio.' });
+
+  try {
+    const [result] = await db.query(
+      'INSERT INTO risorse_corso (titolo, contenuto, id_materia) VALUES (?, ?, ?)',
+      [titolo.trim(), contenuto.trim(), req.params.id]
+    );
+    res.json({
+      id: result.insertId,
+      titolo: titolo.trim(),
+      contenuto: contenuto.trim(),
+      id_materia: parseInt(req.params.id),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// PUT /api/manager/risorse/:id
+// Aggiorna una risorsa esistente
+router.put('/risorse/:id', requireAuth(), async (req, res) => {
+  const { titolo, contenuto } = req.body;
+
+  if (!titolo?.trim())    return res.status(400).json({ error: 'Il titolo è obbligatorio.' });
+  if (!contenuto?.trim()) return res.status(400).json({ error: 'Il contenuto è obbligatorio.' });
+
+  try {
+    const [rows] = await db.query('SELECT id_materia FROM risorse_corso WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Risorsa non trovata.' });
+
+    const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
+    if (!ok) return;
+
+    await db.query(
+      'UPDATE risorse_corso SET titolo = ?, contenuto = ? WHERE id = ?',
+      [titolo.trim(), contenuto.trim(), req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// DELETE /api/manager/risorse/:id
+router.delete('/risorse/:id', requireAuth(), async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT id_materia FROM risorse_corso WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Risorsa non trovata.' });
+
+    const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
+    if (!ok) return;
+
+    await db.query('DELETE FROM risorse_corso WHERE id = ?', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // SESSIONI (esercitazioni + simulazioni) di un corso
 // ─────────────────────────────────────────────────────────────────────────────
 

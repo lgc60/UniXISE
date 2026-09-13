@@ -27,7 +27,7 @@ router.get("/risorse_corso/:idMateria", async (req, res) => {
             SELECT
                 titolo,
                 contenuto
-            FROM risorse
+            FROM risorse_corso
             WHERE id_materia = ?
             `,
             [req.params.idMateria]

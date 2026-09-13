@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import ModalContext from "../global_components/modal/ModalContext";
 import TriggerNotificationContext from "../global_components/triggerNotification/TriggerNotificationContext";
 import ModalTagsContent from "./components/ModalTagsContent";
+import MathText from "../workspace/components/MathText"
 
 import UserProfile from "../global_components/userProfile/UserProfile";
 import Loader from "../global_components/loader/Loader"
@@ -724,7 +725,7 @@ Disponibile fino a: {formattaData(item.data_ora_scadenza_revisione)}
                               openModal({
       title: item.titolo,
       content: (
-        <div dangerouslySetInnerHTML={{ __html: item.contenuto}} />
+        <MathText html={item.contenuto} />
       ),
       confirmText: "Ok",
       max_width: "80%"

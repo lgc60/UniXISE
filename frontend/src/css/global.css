@@ -918,3 +918,7 @@ pre {
   overflow-wrap: break-word;   /* Spezza le stringhe/variabili molto lunghe se superano il margine */
   max-width: 100%;             /* Impedisce di superare il contenitore */
 }
+
+
+
+p:empty {min-height: 1.5em;}

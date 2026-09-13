@@ -137,11 +137,13 @@ export default function App() {
   const [materia,  setMateria]  = useState(null);
   const [esercizi, setEsercizi] = useState([]);
   const [tags,     setTags]     = useState([]);
+  const [risorse,  setRisorse]  = useState([]);
   const [loading,  setLoading]  = useState(true);
 
   // ── Sezioni espandibili/comprimibili (chiuse di default) ────────────────────
   const [tagsSectionOpen,     setTagsSectionOpen]     = useState(false);
   const [eserciziSectionOpen, setEserciziSectionOpen] = useState(false);
+  const [risorseSectionOpen,  setRisorseSectionOpen]  = useState(false);
 
   useEffect(() => {
     if (!materiaId) { setLoading(false); return; }
@@ -149,8 +151,9 @@ export default function App() {
       fetch(`/api/manager/materia/${materiaId}`).then(r => r.json()),
       fetch(`/api/manager/materia/${materiaId}/esercizi`).then(r => r.json()),
       fetch(`/api/manager/materia/${materiaId}/tag`).then(r => r.json()),
+      fetch(`/api/manager/materia/${materiaId}/risorse`).then(r => r.json()),
     ])
-      .then(([mat, eser, tg]) => { setMateria(mat); setEsercizi(eser); setTags(tg); })
+      .then(([mat, eser, tg, ris]) => { setMateria(mat); setEsercizi(eser); setTags(tg); setRisorse(ris); })
       .catch(err => console.error("Errore caricamento dati:", err))
       .finally(() => setLoading(false));
   }, []);
@@ -166,6 +169,12 @@ export default function App() {
   function reloadTags() {
     fetch(`/api/manager/materia/${materiaId}/tag`)
       .then(r => r.json()).then(setTags);
+  }
+
+  // Ricarica solo risorse utili (dopo create/update/delete)
+  function reloadRisorse() {
+    fetch(`/api/manager/materia/${materiaId}/risorse`)
+      .then(r => r.json()).then(setRisorse);
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -444,6 +453,130 @@ export default function App() {
   }, {});
 
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // GESTIONE RISORSE UTILI
+  // ══════════════════════════════════════════════════════════════════════════
+  const [risorsaSearch,          setRisorsaSearch]          = useState("");
+  const [showAddRisorsa,         setShowAddRisorsa]         = useState(false);
+  const [newRisorsaTitolo,       setNewRisorsaTitolo]       = useState("");
+  const [newRisorsaContenuto,    setNewRisorsaContenuto]    = useState("");
+  const [savingRisorsa,          setSavingRisorsa]          = useState(false);
+  const [editingRisorsaId,       setEditingRisorsaId]       = useState(null);
+  const [editingRisorsaTitolo,   setEditingRisorsaTitolo]   = useState("");
+  const [editingRisorsaContenuto, setEditingRisorsaContenuto] = useState("");
+
+  function stripHtml(html) {
+    return (html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  async function handleAddRisorsa() {
+    if (!newRisorsaTitolo.trim() || !newRisorsaContenuto.trim()) return;
+    setSavingRisorsa(true);
+    try {
+      const r    = await fetch(`/api/manager/materia/${materiaId}/risorse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ titolo: newRisorsaTitolo.trim(), contenuto: newRisorsaContenuto.trim() }),
+      });
+      const data = await r.json();
+      if (!r.ok) { triggerNotification("Errore", data.error, "error"); return; }
+      setRisorse(prev => [data, ...prev]);
+      setNewRisorsaTitolo("");
+      setNewRisorsaContenuto("");
+      setShowAddRisorsa(false);
+      triggerNotification("Risorsa creata", `"${data.titolo}" aggiunta.`, "success");
+    } catch {
+      triggerNotification("Errore", "Errore di rete.", "error");
+    } finally {
+      setSavingRisorsa(false);
+    }
+  }
+
+  function startEditRisorsa(ris) {
+    setRisorseSectionOpen(true);
+    setEditingRisorsaId(ris.id);
+    setEditingRisorsaTitolo(ris.titolo || "");
+    setEditingRisorsaContenuto(ris.contenuto || "");
+  }
+
+  async function handleSaveRisorsa(id) {
+    if (!editingRisorsaTitolo.trim() || !editingRisorsaContenuto.trim()) return;
+    try {
+      const r = await fetch(`/api/manager/risorse/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ titolo: editingRisorsaTitolo.trim(), contenuto: editingRisorsaContenuto.trim() }),
+      });
+      const data = await r.json();
+      if (!r.ok) { triggerNotification("Errore", data.error, "error"); return; }
+      setRisorse(prev => prev.map(x =>
+        x.id === id ? { ...x, titolo: editingRisorsaTitolo.trim(), contenuto: editingRisorsaContenuto.trim() } : x
+      ));
+      setEditingRisorsaId(null);
+      triggerNotification("Risorsa aggiornata", "Modifiche salvate.", "success");
+    } catch {
+      triggerNotification("Errore", "Errore di rete.", "error");
+    }
+  }
+
+  function confirmDeleteRisorsa(ris) {
+    openModal({
+      title: "Elimina risorsa",
+      content: (
+        <>
+          Sei sicuro di voler eliminare <strong>"{ris.titolo || "questa risorsa"}"</strong>?
+          <br />
+          <span style={{ color: "var(--accent-danger)", fontSize: ".9rem" }}>
+            L'operazione è irreversibile.
+          </span>
+        </>
+      ),
+      confirmText: "Elimina",
+      cancelText: "Annulla",
+      style: "warning",
+      onConfirm: async () => {
+        try {
+          const r    = await fetch(`/api/manager/risorse/${ris.id}`, { method: "DELETE" });
+          const data = await r.json();
+          if (!r.ok) { triggerNotification("Errore", data.error, "error"); return; }
+          setRisorse(prev => prev.filter(x => x.id !== ris.id));
+          triggerNotification("Risorsa eliminata", `"${ris.titolo}" rimossa.`, "success");
+        } catch {
+          triggerNotification("Errore", "Errore di rete.", "error");
+        }
+      },
+    });
+  }
+
+  function openRisorsaDetail(ris) {
+    openModal({
+      title: ris.titolo || "Risorsa senza titolo",
+      max_width: "52rem",
+      content: (
+        <div style={{
+          background: "var(--bg-primary)",
+          border: "1px solid var(--border-color)",
+          borderRadius: "var(--radius-sm)",
+          padding: "14px 16px", lineHeight: 1.7, fontSize: ".95rem",
+        }}>
+          <MathText html={ris.contenuto || "<em>Nessun contenuto.</em>"} />
+        </div>
+      ),
+      confirmText: "Modifica",
+      cancelText: "Chiudi",
+      style: "normal",
+      onConfirm: () => startEditRisorsa(ris),
+    });
+  }
+
+  // Lista filtrata risorse
+  const filteredRisorse = risorse.filter(r =>
+    !risorsaSearch ||
+    (r.titolo || "").toLowerCase().includes(risorsaSearch.toLowerCase()) ||
+    stripHtml(r.contenuto).toLowerCase().includes(risorsaSearch.toLowerCase())
+  );
+
+
   // ════════════════════════════════════════════════════════════════════════════
   // LOADER
   // ════════════════════════════════════════════════════════════════════════════
@@ -539,7 +672,7 @@ export default function App() {
                 {materia?.nome_materia}
               </h1>
               <p style={{ opacity: .85, fontSize: ".92rem", maxWidth: 520 }}>
-                {materia?.descrizione || "Nessuna descrizione."}
+                <MathText html={materia?.descrizione || "Nessuna descrizione."} />
               </p>
             </div>
 
@@ -547,6 +680,7 @@ export default function App() {
               {[
                 { label: "Esercizi", value: esercizi.length },
                 { label: "Tag",      value: tags.length },
+                { label: "Risorse",  value: risorse.length },
               ].map(({ label, value }) => (
                 <div key={label} style={{
                   background: "rgba(255,255,255,.12)", backdropFilter: "blur(8px)",
@@ -661,7 +795,7 @@ export default function App() {
   <div className="section-header">
     <h2 className="section-title">Gestione sessioni</h2>
     <span style={{ fontSize: ".85rem", color: "var(--text-muted)" }}>
-      {tags.length} {tags.length === 1 ? "tag" : "tag"} disponibili
+      Esercitazioni ed esami degli utenti
     </span>
   </div>
 
@@ -1025,6 +1159,195 @@ export default function App() {
               )}
             </div>
           </CollapsibleSection>
+
+
+
+          {/* ══ 4. GESTIONE RISORSE UTILI ═════════════════════════════════════════ */}
+          <CollapsibleSection
+            title="Risorse Utili"
+            badge={`${risorse.length} ${risorse.length === 1 ? "risorsa" : "risorse"}`}
+            open={risorseSectionOpen}
+            onToggle={() => setRisorseSectionOpen(o => !o)}
+            headerExtra={
+              <button className="btn btn-primary" onClick={() => setShowAddRisorsa(o => !o)}>
+                <span className="material-symbols-outlined" style={{ fontSize: 18, verticalAlign: "middle", marginRight: 4 }}>add</span>
+                Nuova risorsa
+              </button>
+            }
+          >
+            <div className="admin-table-card">
+
+              {/* Form aggiunta nuova risorsa */}
+              {showAddRisorsa && (
+                <div className="practice-creator-box" style={{ marginBottom: 20 }}>
+                  <p className="practice-subtitle" style={{ marginBottom: 14 }}>
+                    Aggiungi una nuova risorsa utile per questo corso (es. materiale di approfondimento, dispense, link).
+                  </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <input
+                      className="form-input"
+                      placeholder="Titolo della risorsa..."
+                      value={newRisorsaTitolo}
+                      onChange={e => setNewRisorsaTitolo(e.target.value)}
+                    />
+                    <textarea
+                      className="form-input"
+                      placeholder="Contenuto (HTML supportato)..."
+                      rows={6}
+                      style={{ resize: "vertical", fontFamily: "inherit" }}
+                      value={newRisorsaContenuto}
+                      onChange={e => setNewRisorsaContenuto(e.target.value)}
+                    />
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button
+                        className="btn btn-primary"
+                        onClick={handleAddRisorsa}
+                        disabled={!newRisorsaTitolo.trim() || !newRisorsaContenuto.trim() || savingRisorsa}
+                      >
+                        <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>check</span>
+                        {savingRisorsa ? "Salvataggio..." : "Salva risorsa"}
+                      </button>
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => { setShowAddRisorsa(false); setNewRisorsaTitolo(""); setNewRisorsaContenuto(""); }}
+                      >
+                        Annulla
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Toolbar ricerca */}
+              {risorse.length > 0 && (
+                <div className="admin-toolbar" style={{ flexWrap: "wrap", gap: 12 }}>
+                  <div className="admin-search">
+                    <input
+                      className="form-input"
+                      placeholder="Cerca per titolo o contenuto..."
+                      value={risorsaSearch}
+                      onChange={e => setRisorsaSearch(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ fontSize: ".85rem", color: "var(--text-muted)", whiteSpace: "nowrap", marginLeft: "auto" }}>
+                    {filteredRisorse.length} / {risorse.length} risorse
+                  </div>
+                </div>
+              )}
+
+              {/* Tabella risorse utili */}
+              {filteredRisorse.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--text-muted)" }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 44, display: "block", marginBottom: 10 }}>menu_book</span>
+                  {risorse.length === 0
+                    ? <>Nessuna risorsa pubblicata.<br />Usa il pulsante "Nuova risorsa" per iniziare.</>
+                    : `Nessun risultato per "${risorsaSearch}".`}
+                </div>
+              ) : (
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th style={{ minWidth: 200 }}>Titolo</th>
+                      <th>Anteprima contenuto</th>
+                      <th style={{ textAlign: "right", minWidth: 100 }}>Azioni</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRisorse.map(ris => (
+                      editingRisorsaId === ris.id ? (
+                        /* Modalità modifica inline */
+                        <tr key={ris.id}>
+                          <td colSpan={3} style={{ padding: "14px 12px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                              <input
+                                className="form-input"
+                                value={editingRisorsaTitolo}
+                                onChange={e => setEditingRisorsaTitolo(e.target.value)}
+                                autoFocus
+                              />
+                              <textarea
+                                className="form-input"
+                                rows={6}
+                                style={{ resize: "vertical", fontFamily: "inherit" }}
+                                value={editingRisorsaContenuto}
+                                onChange={e => setEditingRisorsaContenuto(e.target.value)}
+                                onKeyDown={e => { if (e.key === "Escape") setEditingRisorsaId(null); }}
+                              />
+                              <div style={{ display: "flex", gap: 8 }}>
+                                <button
+                                  className="btn btn-primary"
+                                  onClick={() => handleSaveRisorsa(ris.id)}
+                                  disabled={!editingRisorsaTitolo.trim() || !editingRisorsaContenuto.trim()}
+                                >
+                                  <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>check</span>
+                                  Salva
+                                </button>
+                                <button className="btn btn-ghost" onClick={() => setEditingRisorsaId(null)}>
+                                  <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>close</span>
+                                  Annulla
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        /* Riga standard */
+                        <tr key={ris.id}>
+
+                          {/* Titolo cliccabile */}
+                          <td style={{ padding: "14px 12px" }}>
+                            <div
+                              style={{
+                                fontWeight: 600, maxWidth: 240,
+                                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                                color: "var(--primary)", cursor: "pointer",
+                              }}
+                              onClick={() => openRisorsaDetail(ris)}
+                              title="Visualizza dettaglio"
+                            >
+                              {ris.titolo || <em style={{ color: "var(--text-muted)" }}>Senza titolo</em>}
+                            </div>
+                          </td>
+
+                          {/* Anteprima contenuto (testo semplice, HTML rimosso) */}
+                          <td style={{ padding: "14px 12px", color: "var(--text-muted)", fontSize: ".85rem" }}>
+                            <div style={{ maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {stripHtml(ris.contenuto).slice(0, 140) || "—"}
+                              {stripHtml(ris.contenuto).length > 140 ? "…" : ""}
+                            </div>
+                          </td>
+
+                          {/* Azioni */}
+                          <td style={{ padding: "14px 12px" }}>
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                              <button
+                                className="btn btn-secondary"
+                                style={{ padding: "6px 10px" }}
+                                title="Modifica"
+                                onClick={() => startEditRisorsa(ris)}
+                              >
+                                <span className="material-symbols-outlined" style={{ fontSize: 16 }}>edit</span>
+                              </button>
+                              <button
+                                className="btn btn-ghost"
+                                style={{ padding: "6px 10px", color: "var(--accent-danger)" }}
+                                title="Elimina"
+                                onClick={() => confirmDeleteRisorsa(ris)}
+                              >
+                                <span className="material-symbols-outlined" style={{ fontSize: 16 }}>delete</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </CollapsibleSection>
+
+
 
         </div>{/* fine dashboard-body */}
       </main>
