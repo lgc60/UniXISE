@@ -1,9 +1,9 @@
 "use strict";
 // ═══════════════════════════════════════════════════════════════════════════
-// UniXISE – Algoritmi & Strutture Dati | Helper di complessità  v1.0
+// UniXISE | Helper di complessità  v1.1
 //
 // Questo file viene iniettato (come stringa di codice) all'inizio di ogni
-// esecuzione VM per gli esercizi di id_materia = 3.
+// esecuzione VM per gli esercizi con evaluate_complexity = 1.
 //
 // Variabili attese nel contesto VM (iniettate dall'executor via sandbox):
 //   __foundMethods__  : string[]   – metodi chiamati nel codice studente
@@ -33,6 +33,8 @@ const __CLASSES = {
    Dato un vettore di conteggi [c0, c1, ..., ck] per dimensioni [n0, n1, ..., nk]
    (con ni = n0 * scala^i), verifica che ogni rapporto consecutivo c_{i}/c_{i-1}
    sia compatibile con la classe di complessità attesa, a meno di una tolleranza.
+
+   Se un algoritmo è davvero, per esempio, O(n), allora il numero di operazioni fatte per input di dimensione n1 diviso quelle fatte per n0 dovrebbe essere circa uguale al rapporto f(n1)/f(n0) = n1/n0.
    ────────────────────────────────────────────────────────────────────────── */
 function __checkGrowth(counts, sizes, classKey) {
     const f = __CLASSES[classKey];
@@ -53,9 +55,9 @@ function __checkGrowth(counts, sizes, classKey) {
             continue;
         }
 
-        const actR = c1 / c0;
-        const expR = f(n1) / f(n0);
-        const pass = actR >= expR * (1 - TOL) && actR <= expR * (1 + TOL);
+        const actR = c1 / c0; // rapporto OSSERVATO tra i conteggi reali
+        const expR = f(n1) / f(n0); // rapporto ATTESO secondo la classe dichiarata
+        const pass = actR >= expR * (1 - TOL) && actR <= expR * (1 + TOL); // tolleranza ±55%
 
         if (!pass) allPass = false;
         details.push({ pass, n: n1,
@@ -114,13 +116,14 @@ function __isIdx(p) {
    ═══════════════════════════════════════════════════════════════════════════ */
 function assertArrayComplexity(fn, classKey, generator,
                                 sizes = [100, 1000, 10000, 100000]) {
-    const counts = [];
+    const counts = []; // prepara array dove memorizziamo il risultato delle funzioni f(n) sulle sizes
 
-    for (const n of sizes) {
+    for (const n of sizes) { // per ogni dimensione nell'array delle sizes, registra il numero di accessi in counts[]
         const arr     = generator(n);
-        const counter = { v: 0 };
+        const counter = { v: 0 }; // counter per gli accessi
 
-        const proxied = new Proxy(arr, {
+        const proxied = new Proxy(arr, { // avvolgo array in un proxy
+            // ridefinisco proprietà get e set per contare, in lettura e scrittura, gli accessi agli elementi dell'array (solo accessi a elementi, quindi eseguo if(_isIdx))
             get(t, p) {
                 if (__isIdx(p)) counter.v++;
                 return t[p];
@@ -132,10 +135,12 @@ function assertArrayComplexity(fn, classKey, generator,
             }
         });
 
-        fn(proxied);
-        counts.push(counter.v);
+        fn(proxied); // eseguo funzione su array avvolto nel proxy, così che a ogni get e set (lettura e scrittura) sugli elementi, counter.v venga incrementato
+        counts.push(counter.v); // aggiungo il numero di accessi rilevato su questa dimensione, a counts[]
     }
 
+    // adesso abbiamo counts = [c0, c1, c2, c3] per sizes = [100, 1000, 10000, 100000]
+    // e verifichi che il RAPPORTO tra conteggi consecutivi sia coerente con la classe attesa (tramite checkGrowth)
     const { allPass, details } = __checkGrowth(counts, sizes, classKey);
     if (!allPass) throw new Error(__failMsg(classKey, details));
 }
@@ -158,12 +163,13 @@ function assertTreeComplexity(fn, classKey, generator,
         const root    = generator(n);
         const counter = { v: 0 };
 
+        // per alberi: conta accessi ai campi val/sx/dx, e avvolge ricorsivamente i sottoalberi
         function __wrap(node) {
             if (node === null || node === undefined) return node;
             return new Proxy(node, {
                 get(t, p) {
                     if (p === "val" || p === "sx" || p === "dx") counter.v++;
-                    if (p === "sx" || p === "dx") return __wrap(t[p]);
+                    if (p === "sx" || p === "dx") return __wrap(t[p]); // il figlio deve ESSERE anch'esso un Proxy!
                     return t[p];
                 }
             });
@@ -222,6 +228,60 @@ function assertGraphComplexity(fn, classKey, generator,
     const { allPass, details } = __checkGrowth(counts, sizes, classKey);
     if (!allPass) throw new Error(__failMsg(classKey, details));
 }
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   assertMatrixComplexity(fn, classKey, generator [, sizes])
+
+   generator(n) → matrice (array di array).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+   function assertMatrixComplexity(fn, classKey, generator, sizes) {
+    const counts = [];
+
+    for (const n of sizes) {
+        const matrix = generator(n);
+        const counter = { v: 0 };
+
+
+        const matrixProxy = new Proxy(matrix, {
+            get(t, p) {
+                if (__isIdx(p)) {
+                    counter.v++;               // conta anche l'accesso alla riga stessa
+
+                    return new Proxy(t[p], { // avvolgo anche il sotto-array in un proxy
+                        get(t, p) {
+                            if (__isIdx(p)) counter.v++;
+                            return t[p];
+                        },
+                        set(t, p, val) {
+                            if (__isIdx(p)) counter.v++;
+                            t[p] = val;
+                            return true;              
+                        }
+                    });
+                }
+                
+                return t[p]
+            },
+            set(t, p, val) {
+                if (__isIdx(p)) counter.v++;
+                t[p] = val;                    
+                return true;                   
+            }
+        });
+
+        fn(matrixProxy);
+        counts.push(counter.v);
+    }
+
+    const { allPass, details } = __checkGrowth(counts, sizes, classKey);
+    if (!allPass) throw new Error(__failMsg(classKey, details));
+}
+
+
 
 /* ═══════════════════════════════════════════════════════════════════════════
    avoidNative__([customForbidden])
