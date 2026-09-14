@@ -182,13 +182,13 @@ router.get("/corsi", async (req, res) => {
 
 // POST /api/admin/corsi  — crea corso
 router.post("/corsi", async (req, res) => {
-  const { nome_materia, descrizione, max_esercizi_esercitazione = 10, max_esercizi_esame = 20, minuti_per_es_simulazione = 15 } = req.body;
+  const { nome_materia, descrizione, max_esercizi_esercitazione = 10, max_esercizi_esame = 20, minuti_per_es_simulazione = 15, unipi_restricted = 0 } = req.body;
   if (!nome_materia?.trim()) return res.status(400).json({ error: "Nome corso obbligatorio." });
 
   try {
     const [result] = await db.query(
-      "INSERT INTO materie (nome_materia, descrizione, max_esercizi_esercitazione, max_esercizi_esame, minuti_per_es_simulazione) VALUES (?, ?, ?, ?, ?)",
-      [nome_materia.trim(), descrizione?.trim() || null, Number(max_esercizi_esercitazione), Number(max_esercizi_esame), Number(minuti_per_es_simulazione)]
+      "INSERT INTO materie (nome_materia, descrizione, max_esercizi_esercitazione, max_esercizi_esame, minuti_per_es_simulazione, unipi_restricted) VALUES (?, ?, ?, ?, ?, ?)",
+      [nome_materia.trim(), descrizione?.trim() || null, Number(max_esercizi_esercitazione), Number(max_esercizi_esame), Number(minuti_per_es_simulazione), unipi_restricted || 0]
     );
     res.json({ id: result.insertId, success: true });
   } catch (err) {
@@ -199,13 +199,13 @@ router.post("/corsi", async (req, res) => {
 
 // PUT /api/admin/corsi/:id  — modifica corso
 router.put("/corsi/:id", async (req, res) => {
-  const { nome_materia, descrizione, max_esercizi_esercitazione, max_esercizi_esame, minuti_per_es_simulazione } = req.body;
+  const { nome_materia, descrizione, max_esercizi_esercitazione, max_esercizi_esame, minuti_per_es_simulazione, unipi_restricted = 0 } = req.body;
   if (!nome_materia?.trim()) return res.status(400).json({ error: "Nome corso obbligatorio." });
 
   try {
     await db.query(
-      "UPDATE materie SET nome_materia = ?, descrizione = ?, max_esercizi_esercitazione = ?, max_esercizi_esame = ?, minuti_per_es_simulazione = ? WHERE id = ?",
-      [nome_materia.trim(), descrizione?.trim() || null, Number(max_esercizi_esercitazione), Number(max_esercizi_esame), Number(minuti_per_es_simulazione), req.params.id]
+      "UPDATE materie SET nome_materia = ?, descrizione = ?, max_esercizi_esercitazione = ?, max_esercizi_esame = ?, minuti_per_es_simulazione = ?, unipi_restricted = ? WHERE id = ?",
+      [nome_materia.trim(), descrizione?.trim() || null, Number(max_esercizi_esercitazione), Number(max_esercizi_esame), Number(minuti_per_es_simulazione), unipi_restricted || 0, req.params.id]
     );
     res.json({ success: true });
   } catch (err) {

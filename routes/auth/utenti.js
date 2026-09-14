@@ -282,7 +282,8 @@ req.session.regenerate((err) => {
         nome: utente.nome,
         cognome: utente.cognome,
         email: utente.email,
-        isGoogleAccount: !utente.password_hash
+        isGoogleAccount: !utente.password_hash,
+        loginMethod: "google"
     };
 
     res.json({
@@ -350,7 +351,8 @@ req.session.regenerate((err) => {
         id: utente.id,
         nome: utente.nome,
         cognome: utente.cognome,
-        email: utente.email
+        email: utente.email,
+        loginMethod: "local"
     };
 
     res.json({

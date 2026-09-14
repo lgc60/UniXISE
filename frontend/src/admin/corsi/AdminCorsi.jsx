@@ -112,6 +112,7 @@ export default function App() {
         max_esercizi_esercitazione: corso?.max_esercizi_esercitazione ?? 10,
         max_esercizi_esame:         corso?.max_esercizi_esame         ?? 20,
         minuti_per_es_simulazione:  corso?.minuti_per_es_simulazione  ?? 15,
+        unipi_restricted: corso?.unipi_restricted ?? 0,
       });
       const [saving, setSaving] = useState(false);
       const [errore, setErrore] = useState("");
@@ -174,6 +175,15 @@ export default function App() {
               <input className="form-input" type="number" min={1}
                 value={form.minuti_per_es_simulazione}
                 onChange={e => setForm(p => ({ ...p, minuti_per_es_simulazione: e.target.value }))} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">
+                <input type="checkbox"
+                checked={form.unipi_restricted === 1 ? true : false}
+                onChange={e => setForm(p => ({ ...p, unipi_restricted: e.target.checked ? 1 : 0 }))} /> Restrizione a dominio @unipi.it
+              </label>
             </div>
           </div>
           {errore && (
