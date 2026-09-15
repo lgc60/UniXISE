@@ -103,3 +103,126 @@ function requireUnipiAuth() {
 }
 
 module.exports = { requireAuth, unipiAuth, requireUnipiAuth, isUnipiDomain };
+
+// ===========================================================================
+// PROTEZIONE MATERIE CON unipi_restricted = 1
+// ===========================================================================
+
+// true / false / null (materia inesistente)
+async function isMateriaRestricted(idMateria) {
+    const [[materia]] = await db.query(
+        "SELECT unipi_restricted FROM materie WHERE id = ?",
+        [idMateria]
+    );
+    if (!materia) return null;
+    return !!materia.unipi_restricted;
+}
+
+// risolve id_materia a partire dall'id di un esercizio
+async function getIdMateriaDaEsercizio(idEsercizio) {
+    const [[row]] = await db.query(
+        "SELECT id_materia FROM esercizi WHERE id = ?",
+        [idEsercizio]
+    );
+    return row ? row.id_materia : null;
+}
+
+// risolve id_materia a partire dall'id di un'esercitazione (o simulazione d'esame)
+async function getIdMateriaDaEsercitazione(idEsercitazione) {
+    const [[row]] = await db.query(
+        "SELECT id_materia FROM esercitazioni WHERE id = ?",
+        [idEsercitazione]
+    );
+    return row ? row.id_materia : null;
+}
+
+// true se l'utente è MANAGER (id_ruolo = 2) proprio di questa materia
+async function isManagerDiMateria(idUtente, idMateria) {
+    const [righe] = await db.query(
+        "SELECT id FROM permessi_ruoli_utenti WHERE id_utente = ? AND id_ruolo = 2 AND id_materia = ?",
+        [idUtente, idMateria]
+    );
+    return righe.length > 0;
+}
+
+// Nucleo del controllo: dato un id_materia già risolto, decide se si può proseguire
+// e scrive direttamente la risposta di errore se serve.
+// Accesso consentito se la materia non è riservata, oppure se l'utente è:
+// SUPERUSER, MANAGER di QUESTA materia, o login Google con dominio unipi.it.
+async function verificaAccessoMateria(req, res, idMateria) {
+    if (idMateria === null || idMateria === undefined) {
+        res.status(404).json({ errore: "Risorsa non trovata." });
+        return false;
+    }
+
+    const restricted = await isMateriaRestricted(idMateria);
+    if (restricted === null) {
+        res.status(404).json({ errore: "Materia non trovata." });
+        return false;
+    }
+
+    if (!restricted) return true; // materia libera: nessun controllo aggiuntivo
+
+    // SUPERUSER o login Google unipi.it
+    if (await unipiAuth(req)) return true;
+
+    // MANAGER proprio di questa materia
+    if (await isManagerDiMateria(req.session.user.id, idMateria)) return true;
+
+    res.status(403).json({ errore: "Materia riservata agli utenti unipi.it, ai manager del corso o ai superuser." });
+    return false;
+}
+
+// ---- Adapter 1: da usare con router.param(nomeParam, ...) -----------------
+// resolver(value) -> Promise<idMateria|null>. Passare null se "value" è già
+// direttamente l'id_materia (caso di :idMateria nel path).
+function unipiParamGuard(resolver = null) {
+    return async (req, res, next, value) => {
+        try {
+            const idMateria = resolver ? await resolver(value) : value;
+            const ok = await verificaAccessoMateria(req, res, idMateria);
+            if (ok) next();
+        } catch (err) {
+            console.error("unipiParamGuard:", err);
+            res.status(500).json({ errore: "Errore nel controllo di autorizzazione." });
+        }
+    };
+}
+
+// ---- Adapter 2: middleware normale, per id passati via query string o body -
+// extractor(req) -> idMateria oppure Promise<idMateria>
+function unipiGuard(extractor) {
+    return async (req, res, next) => {
+        try {
+            const idMateria = await extractor(req);
+            const ok = await verificaAccessoMateria(req, res, idMateria);
+            if (ok) next();
+        } catch (err) {
+            console.error("unipiGuard:", err);
+            res.status(500).json({ errore: "Errore nel controllo di autorizzazione." });
+        }
+    };
+}
+
+// Restituisce gli id delle materie di cui l'utente è MANAGER (id_ruolo = 2)
+async function getMaterieGestite(idUtente) {
+    const [righe] = await db.query(
+        "SELECT id_materia FROM permessi_ruoli_utenti WHERE id_utente = ? AND id_ruolo = 2 AND id_materia IS NOT NULL",
+        [idUtente]
+    );
+    return righe.map(r => r.id_materia);
+}
+
+module.exports = {
+    requireAuth,
+    unipiAuth,
+    requireUnipiAuth,
+    isUnipiDomain,
+    isMateriaRestricted,
+    isManagerDiMateria,
+    getMaterieGestite,
+    getIdMateriaDaEsercizio,
+    getIdMateriaDaEsercitazione,
+    unipiParamGuard,
+    unipiGuard
+};

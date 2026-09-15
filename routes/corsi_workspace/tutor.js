@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db");
 
+const { requireAuth, unipiGuard, getIdMateriaDaEsercizio } = require("../middleware/authorization");
+
+
+
 const { chatCompletion } = require("../../services/groqClient");
 const {
     checkAndConsume,
@@ -194,7 +198,8 @@ router.use((req, res, next) => {
 //   fase: "hint" | "soluzione"   // decisa dal client in base al conteggio hint
 // }
 //
-router.post("/esercitazione", async (req, res) => {
+router.post("/esercitazione", requireAuth(), unipiGuard(req => getIdMateriaDaEsercizio(req.body.idEsercizio)), async (req, res) => {
+
     const idUtente = req.session.user.id;
 
     try {
@@ -400,7 +405,7 @@ ${contestoEsercizio}
 //   messages: [{ role: "user"|"assistant", content: string }, ...]
 // }
 //
-router.post("/revisione", async (req, res) => {
+router.post("/revisione", requireAuth(), unipiGuard(req => getIdMateriaDaEsercitazione(req.body.idEsercitazione)), async (req, res) => {
     const idUtente = req.session.user.id;
 
     try {

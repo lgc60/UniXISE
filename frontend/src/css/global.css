@@ -922,3 +922,32 @@ pre {
 
 
 p:empty {min-height: 1.5em;}
+
+
+
+
+/* ==========================================================================
+   BADGE MATERIE RISERVATE (unipi_restricted)
+   ========================================================================== */
+.course-badge-unipi {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 6px 0 2px;
+    padding: 3px 10px 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--primary);
+    background-color: var(--primary-light);
+    border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    border-radius: 999px;
+    white-space: nowrap;
+    line-height: 1.5;
+}
+
+.course-badge-unipi .material-symbols-outlined {
+    font-size: 14px;
+    font-variation-settings: 'wght' 500, 'opsz' 20;
+}

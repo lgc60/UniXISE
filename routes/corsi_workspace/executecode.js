@@ -7,7 +7,7 @@ const ts = require("typescript");
 const { COMPLEXITY_HELPERS_CODE, findMethodCalls } = require("./complexity/complexityHelpers");
 const { executeInProcess } = require("./sandbox/processExecutor");
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiGuard, getIdMateriaDaEsercizio } = require("../middleware/authorization");
 
 const rateLimit = require("express-rate-limit");
 
@@ -26,7 +26,7 @@ const executeLimiter = rateLimit({
 
 const MAX_CODICE_LENGTH = 20000;   // caratteri; oltre questa soglia si rifiuta subito
 
-router.post("/", requireAuth(), executeLimiter, async (req, res) => {
+router.post("/", requireAuth(), executeLimiter, unipiGuard(req => getIdMateriaDaEsercizio(req.body.idEsercizio)), async (req, res) => {
 
     try {
 

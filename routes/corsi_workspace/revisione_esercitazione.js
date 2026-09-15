@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db");
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiParamGuard, getIdMateriaDaEsercitazione } = require("../middleware/authorization");
 router.use(requireAuth());
+router.param("id_esercitazione", unipiParamGuard(getIdMateriaDaEsercitazione));
 
 
 // =========================================================================

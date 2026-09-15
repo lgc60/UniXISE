@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db"); 
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiParamGuard, unipiGuard, getIdMateriaDaEsercitazione } = require("../middleware/authorization");
 router.use(requireAuth());
+router.param("id", unipiParamGuard(getIdMateriaDaEsercitazione)); // copre /:id/info e /:id/consegna
 
 const { executeJS, executeTS } = require("./executecode");
 
@@ -827,7 +828,7 @@ router.post("/:id/consegna", async (req, res) => {
 // =========================================================================
 // POST PER INIZIO ESERCITAZIONE (POST /api/esercitazioni)
 // =========================================================================
-router.post("/PUBBLICO", async (req, res) => {
+router.post("/PUBBLICO", unipiGuard(req => req.body.idMateria), async (req, res) => {
     const idUtente = req.session.user.id
     
     try {
@@ -954,7 +955,8 @@ router.post("/PUBBLICO", async (req, res) => {
 // =========================================================================
 // ROUTE GET PER CARICAMENTO ESERCITAZIONE IN WORKSPACE (Risponde a: GET /api/esercitazioni)
 // =========================================================================
-router.get("/", async (req, res) => {
+router.get("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.query.id)), async (req, res) => {
+
     try {
         const id = req.query.id; 
         const idUtente = req.session.user.id

@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db"); 
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiParamGuard, unipiGuard } = require("../middleware/authorization");
 router.use(requireAuth());
+router.param("idMateria", unipiParamGuard()); // copre /esame_fatto_oggi/:idMateria e /durata_per_esercizio/:idMateria
 
 
 
@@ -52,7 +53,7 @@ router.get("/durata_per_esercizio/:idMateria", async (req, res) => {
 // =========================================================================
 // POST PER INIZIO SIMULAZIONE ESAME (POST /api/simulazioni_esami)
 // =========================================================================
-router.post("/ESAME", async (req, res) => {
+router.post("/ESAME", unipiGuard(req => req.body.idMateria), async (req, res) => {
     const idUtente = req.session.user.id
     
     try {

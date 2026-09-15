@@ -2,8 +2,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db");
 
-const { requireAuth } = require("../middleware/authorization");
-
+const { requireAuth, unipiGuard, getIdMateriaDaEsercitazione } = require("../middleware/authorization");
 router.use(requireAuth());
 
 
@@ -11,7 +10,8 @@ router.use(requireAuth());
 // =========================================================================
 // ROUTE POST PER SALVATAGGIO RISPOSTE UTENTE
 // =========================================================================
-router.post("/", async (req, res) => {
+router.post("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.body.idEsercitazione)), async (req, res) => {
+
     const conn = await db.getConnection();
     try {
         const idUtente = req.session.user.id;
@@ -104,7 +104,7 @@ router.post("/", async (req, res) => {
 // =========================================================================
 // ROUTE GET PER CARICARE RISPOSTE UTENTE
 // =========================================================================
-router.get("/", async (req, res) => {
+router.get("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.query.idEsercitazione)), async (req, res) => {
     try {
         const idUtente = req.session.user.id;
         const idEsercitazione = req.query.idEsercitazione;

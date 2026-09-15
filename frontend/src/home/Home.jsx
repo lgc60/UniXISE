@@ -194,6 +194,11 @@ export default function App() {
                     </div>
 
                     <h3 className="course-title">{materia.nome_materia}</h3>
+                      {materia.unipi_restricted === 1 && (
+                        <span className="course-badge-unipi">
+                          <span className="material-symbols-outlined">lock</span> Riservato UniPi
+                        </span>
+                      )}
                     <div className="course-prof">{materia.nome} {materia.cognome}</div>
                     <p className="course-description">{materia.descrizione}</p>
                   </div>

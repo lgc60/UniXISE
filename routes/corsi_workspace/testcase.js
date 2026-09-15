@@ -3,13 +3,13 @@ const router = express.Router();
 
 const db = require("../../conn/db");
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiGuard, getIdMateriaDaEsercizio } = require("../middleware/authorization");
 router.use(requireAuth());
 
 
 /* GET TEST CASE STATICI */
 
-router.get("/", async (req, res) => {
+router.get("/", unipiGuard(req => getIdMateriaDaEsercizio(req.query.idEsercizio)), async (req, res) => {
 
     try {
 

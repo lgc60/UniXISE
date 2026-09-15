@@ -2,12 +2,18 @@ const express = require("express");
 const router = express.Router();
 const db = require("../../conn/db");
 
-const { requireAuth } = require("../middleware/authorization");
+const { requireAuth, unipiParamGuard, unipiGuard, unipiAuth, getMaterieGestite } = require("../middleware/authorization");
 
 
 
 // protezione route sottostanti
 router.use(requireAuth())
+
+// Blocca l'accesso a qualunque route con :idMateria nel path se la materia
+// ha unipi_restricted = 1 e l'utente non è unipi/superuser.
+// Copre: /risorse_corso/:idMateria, /stats/:idMateria,
+//        /:idMateria/:tipoTag/tags, /:idMateria/count_tags_exercises, /:idMateria
+router.param("idMateria", unipiParamGuard());
 
 
 
@@ -202,7 +208,7 @@ router.get("/:idMateria/count_tags_exercises", async (req, res) => {
 // =========================================================================
 // ROUTE GET ESERCITAZIONI COMPLETATE E NON
 // =========================================================================
-router.get("/esercitazioni_lista", async (req, res) => {
+router.get("/esercitazioni_lista", unipiGuard(req => req.query.idMateria), async (req, res) => {
     try {
         const idMateria = req.query.idMateria;
         const idUtente = req.session.user.id
@@ -337,12 +343,24 @@ router.get("/", async (req, res) => {
             SELECT DISTINCT
                 materie.id,
                 materie.nome_materia,
-                materie.descrizione
+                materie.descrizione,
+                materie.unipi_restricted
             FROM materie
             `
         );
 
-        for(let materia of elenco_materie){
+        // Filtro delle materie riservate (unipi_restricted = 1):
+        // restano visibili solo a superuser, utenti unipi.it e manager del corso.
+        const accessoGlobale = await unipiAuth(req);
+        const materieGestite = accessoGlobale ? [] : await getMaterieGestite(req.session.user.id);
+
+        const materie_visibili = elenco_materie.filter(materia =>
+            !materia.unipi_restricted ||
+            accessoGlobale ||
+            materieGestite.includes(materia.id)
+        );
+
+        for(let materia of materie_visibili){
             // seleziona tutti i responsabili della materia
             const [elenco_responsabili_materia] = await db.execute(
             `
@@ -362,7 +380,7 @@ router.get("/", async (req, res) => {
 
 
 
-        res.json(elenco_materie);
+        res.json(materie_visibili);
     } catch (err) {
         res.status(500).json(err);
     }
