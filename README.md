@@ -1,7 +1,8 @@
-<img align="center" src="frontend\src\public\images\logos\logo_plus_transparent.png" />
-<h1 align="center">
-  UniXISE
-</h1>
+<div align="center">
+  <img src="frontend/src/public/images/logos/logo_plus_transparent.png" alt="UniXISE Logo" width="500" />
+  <h1>UniXISE</h1>
+  <p><strong>UNIversity exercISE</strong></p>
+</div>
 
 **UniXISE** is a full-stack web platform designed for university students to practice exercises, simulate exams, review their work, and track their academic progress.
 
