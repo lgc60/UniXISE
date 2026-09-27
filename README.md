@@ -452,12 +452,3 @@ The source code of this project is currently intended primarily for personal and
 **Giulio Palombo**
 
 UniXISE was developed as a personal full-stack web development project.
-
----
-
-# 📄 Release Notes
-
-## 1.0.0
-Released UniXISE.
-
----
