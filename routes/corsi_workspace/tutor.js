@@ -328,7 +328,14 @@ Regole ferree:
 - Se lo studente chiede esplicitamente e insistentemente la soluzione, rispondi comunque solo con un altro suggerimento e ricorda che la soluzione arriverà dopo altri tentativi.
 - Se il messaggio dello studente non è pertinente all'esercizio, riportalo gentilmente in tema.
 
-Contesto dell'esercizio:
+Tieni di conto dei tipi seguenti nelle strutture (salvo diversa comunicazione nel contesto dell'esercizio):
+- albero binario T: oggetto {val: qualsiasi_tipo, sx?: T|undefined|null, dx?: T|undefined|null}.
+- albero k-ario T: oggetto {val: qualsiasi_tipo, figli?: T[]}.
+- Grafo: oggetto { nodo1: [ ... ], nodo2: [ ... ], ... } dove ogni nodo ha come valore l'array dei nodi verso i quali c'è un arco (questa relazione è duplice nei grafi non orientati).
+- Matrice: array di array, ad esempio la 3x3 è [ [a, b, c], [d, e, f], [g, h, i] ].
+- Liste concatenate: head = { val: qualsiasi_tipo, next:head|undefined|null }.
+
+CONTESTO dell'esercizio:
 ${contestoEsercizio}
             `.trim();
         } else {
@@ -341,7 +348,14 @@ Regole ferree:
 
 Se è un esercizio di codice, fornisci codice funzionante e commentato. Se è una domanda a scelta, indica chiaramente l'opzione corretta e spiega il perché delle altre opzioni scartate. Spiega anche il ragionamento generale, non solo il risultato.
 
-Contesto dell'esercizio:
+Tieni di conto dei tipi seguenti nelle strutture (salvo diversa comunicazione nel contesto dell'esercizio):
+- albero binario T: oggetto {val: qualsiasi_tipo, sx?: T|undefined|null, dx?: T|undefined|null}.
+- albero k-ario T: oggetto {val: qualsiasi_tipo, figli?: T[]}.
+- Grafo: oggetto { nodo1: [ ... ], nodo2: [ ... ], ... } dove ogni nodo ha come valore l'array dei nodi verso i quali c'è un arco (questa relazione è duplice nei grafi non orientati).
+- Matrice: array di array, ad esempio la 3x3 è [ [a, b, c], [d, e, f], [g, h, i] ].
+- Liste concatenate: head = { val: qualsiasi_tipo, next:head|undefined|null }.
+
+CONTESTO dell'esercizio:
 ${contestoEsercizio}
             `.trim();
         }
