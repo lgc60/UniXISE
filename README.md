@@ -9,6 +9,7 @@ The platform combines a React/Vite frontend, a Node.js/Express backend, and a My
 ## ✨ Highlights
 
 - 📚 Course-based exercise platform
+- 🏷️ Tag-driven, randomized exercise-set and exam generation
 - 📝 Multiple exercise types
 - 💻 Integrated JavaScript/TypeScript programming workspace
 - 🧪 Automatic test-case evaluation in a sandboxed environment
@@ -67,6 +68,12 @@ Exercises are organized around university courses and can be associated with top
 - Programming exercises (JavaScript/TypeScript)
 
 Each type has its own evaluation logic.
+
+## 🏷️ Tags & Exercise Selection
+
+Exercises aren't picked one by one when starting an exercise set or exam — they're **generated from tags**. Each tag belongs to a course (`materia`) and is linked to any number of exercises (`esercizi_tag`, many-to-many). To start an `ESERCITAZIONE` or `ESAME`, the student picks a course and a list of `{ tag, quantita }` pairs — "N exercises tagged with X, M tagged with Y", and so on.
+
+The backend then, per tag, randomly picks the requested quantity of `PUBBLICO` exercises carrying that tag, merges the results across all requested tags (deduplicating any exercise matched by more than one tag), and persists the final, ordered list as rows in `esercizi_esercitazioni` — this table is what actually defines "this exercise set contains these exercises, in this order", decoupling the *selection logic* (tags) from the *fixed content* of the resulting session. Exam simulations follow the exact same selection mechanism, with a server-side expiration timestamp layered on top (see below).
 
 ## 💻 Programming Workspace
 
