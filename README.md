@@ -11,14 +11,16 @@ The platform combines a React/Vite frontend, a Node.js/Express backend, and a My
 - 📚 Course-based exercise platform
 - 📝 Multiple exercise types
 - 💻 Integrated JavaScript/TypeScript programming workspace
-- 🧪 Automatic test-case evaluation
+- 🧪 Automatic test-case evaluation in a sandboxed environment
 - 🎓 Timed exam simulations
+- 🤖 AI Tutor for guided help and review Q&A
 - 🔎 Detailed exercise and exam review
 - 🏆 Points, rankings, and progress statistics
 - 👤 User accounts and session-based authentication
 - 🛠️ Full administration panel
 - 🔐 Server-side authorization
-- ⚙️ Isolated code-execution process with Node.js Permission Model and VM sandboxing
+- 🧩 Modular, component-based architecture (frontend and backend)
+- 📱 Fully responsive UI, usable on desktop, tablet, and mobile
 - 🗄️ MySQL-backed persistent data model
 
 ---
@@ -29,7 +31,7 @@ UniXISE provides a single environment where students can:
 
 - practice exercises organized by university course and topic;
 - complete timed exam simulations;
-- submit and review their answers;
+- submit and review their answers, with optional AI Tutor support;
 - solve programming exercises directly in the browser;
 - receive automatic scores;
 - track their points and statistics;
@@ -45,295 +47,88 @@ The project originally started as a traditional web application and was progress
 
 ## 👤 User Management
 
-UniXISE includes:
-
-- User registration
-- Login and logout
+- Registration, login, logout
 - Session-based authentication
-- Account management
-- User profiles
+- Account management and user profiles
 - Role-based access control
 - Protected administrative functionality
 
-Authentication and authorization are handled server-side.
-
----
-
 ## 📚 Courses and Exercises
 
-Exercises are organized around university courses and can be associated with topics and tags.
-
-The platform supports:
-
-- Course management
-- Course sessions
-- Exercise management
-- Exercise tags
-- Multiple exercise types
-- Dynamic exercise workspaces
-- Mathematical content
-- Programming exercises
-
----
+Exercises are organized around university courses and can be associated with topics and tags. The platform supports course/session management, exercise tagging, multiple exercise types, dynamic exercise workspaces, and both mathematical and programming content.
 
 ## 📝 Exercise Types
-
-UniXISE currently supports:
 
 - Single-choice questions
 - Multiple-choice questions
 - Select/completion questions
 - Open-answer questions
-- Programming exercises
+- Programming exercises (JavaScript/TypeScript)
 
-Each exercise type has its own evaluation logic.
+Each type has its own evaluation logic.
 
----
+## 💻 Programming Workspace
 
-# 💻 Programming Workspace
+Students write code directly in the browser, run it against predefined test cases, inspect individual results, and submit for an automatically calculated score. Exercises can also include algorithmic complexity requirements. Submitted code runs in an isolated sandbox (separate Node.js process, Permission Model, `node:vm`, timeouts and resource limits) so untrusted code execution never touches the main Express process.
 
-One of the main components of UniXISE is its integrated programming environment.
+## 🤖 AI Tutor
 
-Students can:
+An integrated AI assistant, powered by Groq, is available directly from the exercise workspace to support students with contextual, on-demand help.
 
-1. Write code directly in the browser
-2. Execute their solution
-3. Run predefined test cases
-4. Inspect individual test-case results
-5. Submit their solution
-6. Receive an automatically calculated score
+- **During an exercise session:** the tutor guides the student step by step instead of giving the answer away. It provides progressive hints, and only reveals the full worked solution after a set number of attempts — encouraging genuine problem-solving rather than answer-copying.
+- **During review of a submitted exercise set or exam:** the tutor switches to a free Q&A mode, answering questions about the exercises, the student's own answers, and the correct solutions — with no hint restrictions.
+- **During a live exam simulation:** the tutor is disabled entirely, to preserve exam integrity.
 
-The platform supports both JavaScript and TypeScript.
+The assistant opens as a slide-in side panel and supports Markdown and LaTeX rendering for clear, well-formatted explanations. Usage is rate-limited per user and globally to keep the feature sustainable at scale.
 
-Programming exercises can also include complexity-evaluation requirements.
+## 🎓 Exam Simulations
 
----
+Users generate timed exam simulations based on a selected course and configured topics/tags. The server selects the exercises, stores the authoritative expiration timestamp, and handles submission, automatic evaluation (including programming test cases), scoring, and review — the frontend only displays the countdown.
 
-## 🧪 Automatic Test-Case Evaluation
+## 🔎 Exercise and Exam Review
 
-Programming exercises are evaluated through predefined test cases.
+After completing an exercise or simulation, users can review submitted answers, results, test-case outcomes, scores, correct answers where applicable, and simulation statistics — with the AI Tutor available for follow-up questions.
 
-```text
-User code
-    ↓
-Test cases
-    ↓
-Sandboxed execution
-    ↓
-Test-case results
-    ↓
-Passed / failed tests
-    ↓
-Exercise score
-```
+## 🏆 Points and Rankings
 
-The resulting test-case information is stored together with the user's answer and is used during exercise evaluation and review.
+UniXISE includes a point-based progression system. Rather than storing only a final balance, point changes are recorded as historical operations, enabling current balance, point history, course/exercise/exam statistics, and both course-specific and overall rankings.
+
+## 🛠️ Administration
+
+A dedicated administration panel lets admins manage users, courses, sessions, exercises and their content, tags, answer options, and programming test cases. Administrative routes are protected by server-side authorization middleware — frontend visibility is never relied on for security.
 
 ---
 
-## 🔒 Code Execution Isolation
+# 🧩 Modularity & Responsiveness
 
-Executing arbitrary user-provided code is isolated from the main Express process.
+UniXISE is built as a set of independent, composable modules rather than a monolithic application:
 
-```text
-Express server
-      │
-      ▼
-Child Node.js process
-      │
-      ├── Node.js Permission Model
-      │
-      ▼
-VM sandbox
-      │
-      ▼
-Student code
-      │
-      ▼
-Test cases
-      │
-      ▼
-Results
-```
+- **Frontend:** separate entry points per functional area (home, auth, workspace, course page, admin, user management, etc.), each built from small, reusable components and shared global components/contexts (modals, notifications, user profile, loaders). The AI Tutor itself is a good example: a fully self-contained panel component that plugs into both the live workspace and the review workspace without duplicating logic.
+- **Backend:** functionality is split into focused route modules by domain (auth, courses, exercises, code execution, review, exams, admin), each with a single responsibility and communicating through a shared DB connection layer.
 
-The sandboxed execution uses:
+This modularity keeps features independently maintainable and testable, and made it straightforward to add entirely new capabilities (like the AI Tutor) without touching unrelated parts of the codebase.
 
-- a separate Node.js child process;
-- Node.js Permission Model;
-- `node:vm`;
-- execution timeouts;
-- memory limits;
-- output-size limits.
-
-This keeps the code-execution workload separate from the main Express process.
-
----
-
-# 🎓 Exam Simulations
-
-Users can generate timed exam simulations based on a selected course and configured topics/tags.
-
-A simulation includes:
-
-- Randomized exercise selection
-- Exercise associations
-- Time limits
-- Server-side expiration timestamps
-- Answer submission
-- Automatic evaluation
-- Programming test-case execution
-- Automatic scoring
-- Exam review
-
-The server stores the authoritative expiration timestamp, while the React frontend displays the remaining time.
-
-### Simulation workflow
-
-```text
-1. User selects a course
-          ↓
-2. User selects topics/tags
-          ↓
-3. Server selects exercises
-          ↓
-4. Simulation is created
-          ↓
-5. Exercises are associated
-          ↓
-6. Expiration timestamp is calculated
-          ↓
-7. User completes the simulation
-          ↓
-8. Answers are submitted
-          ↓
-9. Answers are evaluated
-          ↓
-10. Programming test cases are executed
-          ↓
-11. Scores are calculated
-          ↓
-12. Points are assigned
-          ↓
-13. User can review the simulation
-```
-
----
-
-# 🔎 Exercise and Exam Review
-
-After completing an exercise or simulation, users can review their work.
-
-The review system can display:
-
-- Submitted answers
-- Exercise results
-- Test-case results
-- Scores
-- Correct answers where applicable
-- Simulation statistics
-
----
-
-# 🏆 Points and Rankings
-
-UniXISE includes a point-based progression system.
-
-Instead of storing only a final balance, point changes are recorded as historical operations.
-
-A point movement contains information such as:
-
-```text
-id
-description
-points
-type
-id_materia
-id_utente
-data_ora_operazione
-```
-
-This allows the application to track:
-
-- Current points balance
-- Point history
-- Course-specific statistics
-- Exercise statistics
-- Exam statistics
-- Course rankings
-- Overall rankings
-
----
-
-# 🛠️ Administration
-
-UniXISE includes a dedicated administration panel.
-
-Administrators can manage:
-
-- Users
-- Courses
-- Course sessions
-- Exercises
-- Exercise content
-- Tags
-- Answer options
-- Programming test cases
-- Other platform data
-
-Administrative routes are protected by server-side authorization middleware.
-
-Frontend visibility is not used as the security mechanism: authorization is enforced by the backend.
+The UI is designed mobile-first and is fully responsive across desktop, tablet, and mobile viewports — every core flow (exercises, exams, review, AI Tutor panel) is fully usable regardless of screen size.
 
 ---
 
 # 🧱 Technology Stack
 
-## Frontend
+**Frontend:** React, Vite, JavaScript/JSX, HTML5, CSS3, Monaco Editor, TipTap
 
-- **React**
-- **Vite**
-- JavaScript / JSX
-- HTML5
-- CSS3
-- Monaco Editor
-- TipTap
+**Backend:** Node.js, Express.js, REST API, `express-session`, `bcrypt`, `dotenv`
 
-## Backend
+**Database:** MySQL, `mysql2`, parameterized SQL queries
 
-- **Node.js**
-- **Express.js**
-- REST API
-- `express-session`
-- `bcrypt`
-- `dotenv`
+**Code Execution:** isolated Node.js child processes, Permission Model, `node:vm`, execution timeouts, memory/output limits
 
-## Database
+**AI Tutor:** Groq API (LLM inference), server-side rate limiting
 
-- **MySQL**
-- `mysql2`
-- Parameterized SQL queries
-
-## Code Execution
-
-- Node.js child processes
-- Node.js Permission Model
-- `node:vm`
-- Execution timeouts
-- Memory limits
-- Output limits
-
-## Development
-
-- npm
-- Git
-- GitHub
-- VS Code
+**Development:** npm, Git, GitHub, VS Code
 
 ---
 
 # 🏗️ Architecture
-
-UniXISE follows a full-stack architecture.
 
 ```text
                          ┌─────────────────────┐
@@ -348,83 +143,24 @@ UniXISE follows a full-stack architecture.
                          │   Node.js / Express │
                          └──────────┬──────────┘
                                     │
-                    ┌───────────────┴───────────────┐
-                    │                               │
-                    ▼                               ▼
-             ┌─────────────┐              ┌─────────────────┐
-             │    MySQL    │              │ Code Execution  │
-             │   Database  │              │    Sandbox      │
-             └─────────────┘              └─────────────────┘
-```
-
----
-
-# ⚛️ Frontend Architecture
-
-The frontend uses multiple React entry points rather than a single `App.jsx` responsible for the entire application.
-
-```text
-frontend/
-└── src/
-    ├── home/
-    ├── login_page/
-    ├── register_page/
-    ├── workspace/
-    ├── course_page/
-    ├── admin/
-    ├── user_manage/
-    ├── error_page/
-    ├── work_in_progress_page/
-    └── global_components/
-```
-
-Shared functionality is implemented through reusable global components and contexts.
-
----
-
-# 🖥️ Backend Architecture
-
-Backend functionality is separated into route modules:
-
-```text
-routes/
-├── middleware/
-├── home/
-├── auth/
-├── corsi_workspace/
-└── admin/
-```
-
-The main API areas include:
-
-```text
-/api/home
-/api/utenti
-/api/materie
-/api/esercizi
-/api/esercitazioni
-/api/risposte
-/api/testcase
-/api/execute
-/api/revisione_esercitazione
-/api/simulazioni_esami
-/api/manager
-/api/admin
+                 ┌──────────────────┼──────────────────┐
+                 │                  │                  │
+                 ▼                  ▼                  ▼
+          ┌─────────────┐  ┌─────────────────┐  ┌─────────────┐
+          │    MySQL    │  │ Code Execution  │  │  Groq API   │
+          │   Database  │  │    Sandbox      │  │ (AI Tutor)  │
+          └─────────────┘  └─────────────────┘  └─────────────┘
 ```
 
 ---
 
 # 📁 Project Structure
 
-A simplified project structure is:
-
 ```text
 UniXISE/
 │
 ├── server.js
 ├── package.json
-├── package-lock.json
-├── .gitignore
 │
 ├── conn/
 │   └── db.js
@@ -435,93 +171,48 @@ UniXISE/
 │   ├── auth/
 │   ├── corsi_workspace/
 │   │   ├── complexity/
-│   │   └── sandbox/
-│   │       ├── processExecutor.js
-│   │       └── runner.js
+│   │   ├── sandbox/
+│   │   └── tutor.js
 │   └── admin/
 │
+├── services/
+│   ├── groqClient.js
+│   └── tutorRateLimiter.js
+│
 └── frontend/
-    ├── package.json
-    ├── package-lock.json
     ├── vite.config.js
-    │
     ├── public/
-    │   └── images/
-    │
     └── src/
         ├── home/
         ├── login_page/
         ├── register_page/
         ├── workspace/
+        │   └── components/
+        │       └── AITutorPanel.jsx
         ├── course_page/
         ├── admin/
         ├── user_manage/
         ├── error_page/
-        ├── work_in_progress_page/
-        ├── global_components/
-        ├── css/
-        └── js/
+        └── global_components/
 ```
 
 ---
 
 # 🗄️ Database
 
-The application uses MySQL as its persistent data store.
-
-The database contains entities related to:
-
-- Users
-- Roles
-- Courses
-- Course sessions
-- Exercises
-- Exercise types
-- Tags
-- Exam simulations
-- Exercise/exam relationships
-- User answers
-- Test cases
-- Answer options
-- Point movements
-
-The backend communicates with MySQL through parameterized SQL queries.
+MySQL entities cover users, roles, courses, course sessions, exercises, exercise types, tags, exam simulations, exercise/exam relationships, user answers, test cases, answer options, and point movements. The backend communicates with MySQL exclusively through parameterized queries.
 
 ---
 
 # 🔐 Authentication and Authorization
 
-Authentication is implemented using server-side sessions.
-
-After successful authentication, the server maintains the user's session and makes the authenticated user available to protected backend routes.
-
-Authorization is handled independently from authentication.
-
-Administrative endpoints use server-side authorization middleware to ensure that only users with the appropriate role can access administrative functionality.
-
-The frontend is therefore not trusted to enforce authorization.
+Authentication uses server-side sessions with HTTP-only cookies. Authorization is handled independently: administrative endpoints use dedicated server-side middleware, and ownership checks are enforced on the backend for user-specific data (answers, submissions, AI Tutor requests) — the frontend is never trusted as the security boundary.
 
 ---
 
 # ⚙️ Configuration
 
-UniXISE uses environment variables for sensitive and environment-specific configuration.
-
-Example:
-
-```env
-SESSION_SECRET=your_session_secret
-
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=nlearning
-DB_PORT=3306
-```
-
-The `.env` file must **not** be committed to Git.
-
-For production deployments, the same variables should be configured through the hosting provider's environment-variable system.
+Environment variables are used for sensitive/environment-specific configuration (session secret, DB credentials, Groq API key, rate-limit thresholds). The `.env` file is never committed to Git; the same variables are configured through the hosting provider in production.
 
 ---
 
@@ -529,60 +220,28 @@ For production deployments, the same variables should be configured through the 
 
 ## Requirements
 
-Before running UniXISE locally, install:
-
 - Node.js **22.13.0 or newer**
 - npm
 - MySQL
 
-## 1. Clone the repository
+## Steps
 
 ```bash
 git clone https://github.com/lgc60/UniXISE.git
 cd UniXISE
-```
 
-## 2. Install backend dependencies
-
-```bash
 npm install
-```
 
-## 3. Install frontend dependencies
-
-```bash
 cd frontend
 npm install
 cd ..
 ```
 
-## 4. Configure environment variables
-
-Create a `.env` file in the project root:
-
-```env
-SESSION_SECRET=your_session_secret
-
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=nlearning
-DB_PORT=3306
-```
-
-Configure the MySQL database according to your local environment.
-
-## 5. Start the backend
-
-From the project root:
+Create a `.env` file in the project root with your database, session, and Groq credentials, then:
 
 ```bash
 npm start
 ```
-
-The Express server uses the `PORT` environment variable when available and falls back to port `3000` for local development.
-
-## 6. Start the frontend development server
 
 In another terminal:
 
@@ -591,169 +250,85 @@ cd frontend
 npm run dev
 ```
 
-Vite will start the frontend development server.
-
----
-
-# 📦 Production Build
-
-To create a production frontend build:
+## Production build
 
 ```bash
 cd frontend
 npm run build
 ```
 
-The generated frontend assets can then be served by the production environment together with the Node.js backend.
-
----
-
-# 🔌 API
-
-The backend exposes REST-style endpoints organized by functionality.
-
-Examples:
-
-```text
-/api/utenti
-/api/materie
-/api/esercizi
-/api/esercitazioni
-/api/risposte
-/api/testcase
-/api/execute
-/api/simulazioni_esami
-/api/admin
-```
-
-The API handles:
-
-- Authentication
-- User information
-- Courses
-- Exercises
-- Answers
-- Exercise sessions
-- Exam simulations
-- Test-case execution
-- Evaluation
-- Points
-- Administrative operations
-
 ---
 
 # 🔒 Security
 
-UniXISE includes several server-side security mechanisms:
-
-- Session-based authentication
-- HTTP-only session cookies
-- Server-side authorization
+- Session-based authentication with HTTP-only cookies
+- Server-side authorization and ownership checks
 - Parameterized SQL queries
-- User ownership checks
-- Protected administrative routes
-- Isolated programming-code execution
-- Execution timeouts
-- Memory limits
-- Output-size limits
-- Node.js Permission Model for the execution process
-
-Sensitive configuration is supplied through environment variables rather than being stored directly in the source code.
-
-Because the platform executes user-provided programming code, code execution is treated as a separate security-sensitive component of the application.
+- Isolated, resource-limited programming-code execution
+- Per-user and global rate limiting on the AI Tutor
+- Sensitive configuration supplied via environment variables
 
 ---
 
 # 📊 Project Status
 
-**UniXISE is functionally complete.**
+**UniXISE is functionally complete.** The current version includes the user-facing platform, the administration panel, and the AI Tutor, and is being prepared for deployment.
 
-The current version includes both the user-facing platform and the administration panel.
+---
 
-Implemented functionality includes:
+# 🖼️ Screenshots
 
-- User authentication
-- Account management
-- Course management
-- Exercise management
-- Exercise workspace
-- Multiple exercise types
-- JavaScript/TypeScript programming exercises
-- Test-case execution
-- Automatic evaluation
-- Exam simulations
-- Exercise and exam review
-- Points system
-- Course rankings
-- Overall rankings
-- Administration panel
-- User management
-- Course/session management
-- Exercise/test-case management
+_Screenshots coming soon._
 
-The project is currently being prepared for deployment.
+<!--
+Add screenshots below, for example:
+
+## Exercise Workspace
+![Exercise workspace](docs/screenshots/workspace.png)
+
+## AI Tutor
+![AI Tutor panel](docs/screenshots/ai-tutor.png)
+
+## Exam Simulation
+![Exam simulation](docs/screenshots/exam.png)
+
+## Review
+![Exercise review](docs/screenshots/review.png)
+
+## Admin Panel
+![Admin panel](docs/screenshots/admin.png)
+-->
 
 ---
 
 # 🎯 Motivation
 
-UniXISE was developed as a personal full-stack project focused on building a complete university exercise and exam platform from the ground up.
-
-The project provided practical experience with:
-
-- React and Vite
-- Node.js and Express
-- REST API design
-- MySQL and SQL
-- Authentication and sessions
-- Authorization
-- Frontend/backend integration
-- Dynamic user interfaces
-- Code execution
-- Automated evaluation
-- Application architecture
-- Production-oriented configuration
-
-The project was developed progressively over several months, with both the user-facing platform and administration system implemented as part of the same application.
+UniXISE was developed as a personal full-stack project focused on building a complete university exercise and exam platform from the ground up, providing practical experience with React/Vite, Node.js/Express, REST API design, MySQL, authentication/authorization, sandboxed code execution, automated evaluation, LLM integration, and production-oriented application architecture.
 
 ---
 
 # 🔮 Future Improvements
 
-Possible future improvements include:
-
 - Production deployment
-- More detailed user statistics
-- More advanced ranking systems
+- More detailed user statistics and ranking systems
 - Additional exercise types
 - Automated database migrations
 - Automated backend/frontend testing
 - Expanded API documentation
-- Performance optimization
 - Further hardening of code execution
-- Improved responsive design
+- Expanded AI Tutor capabilities
 
 ---
 
 # ⚠️ Educational Content
 
-Some educational material contained in the database may originate from university examinations, exercises, or other third-party educational material.
-
-Such content may be subject to rights held by the respective university, instructors, authors, or other rights holders.
-
-The source code and educational content should therefore be considered separately when evaluating redistribution and licensing.
-
-Where necessary, appropriate authorization should be obtained before publicly redistributing third-party educational material.
+Some educational material contained in the database may originate from university examinations, exercises, or other third-party educational material, and may be subject to rights held by the respective university, instructors, authors, or other rights holders. The source code and educational content should be considered separately when evaluating redistribution and licensing; where necessary, appropriate authorization should be obtained before publicly redistributing third-party educational material.
 
 ---
 
 # 📄 License
 
-The source code of this project is currently intended primarily for personal and educational use.
-
-No separate open-source license is currently granted for third-party educational content contained in the project.
-
-Educational content originating from external sources remains subject to the rights of its respective owners.
+The source code of this project is currently intended primarily for personal and educational use. No separate open-source license is currently granted for third-party educational content contained in the project, which remains subject to the rights of its respective owners.
 
 ---
 
