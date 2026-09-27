@@ -364,26 +364,51 @@ npm run build
 
 # 🖼️ Screenshots
 
-_Screenshots coming soon._
+## Home
 
-<!--
-Add screenshots below, for example:
+![Home page](screenshot/home.png)
+*The landing/home page after login, with an overview of courses and quick access to the main platform sections.*
+
+![Home page — mobile](screenshot/home_phone.png)
+*The same home page on a mobile viewport, showing the platform's fully responsive layout.*
+
+## Courses
+
+![Course page — dark theme](screenshot/course_dark.png)
+*A course page in dark theme, showing available exercise sets/exams and course-specific information.*
+
+![Course page — light theme](screenshot/course_light.png)
+*The same course page in light theme — theme switching is available platform-wide.*
+
+![Course classification/ranking](screenshot/course_classification.png)
+*Course-specific ranking, showing students' relative standing based on the points system.*
 
 ## Exercise Workspace
-![Exercise workspace](docs/screenshots/workspace.png)
+
+![Exercise workspace](screenshot/workspace.png)
+*The main exercise workspace, with the exercise text and its answer panel side by side.*
+
+![Single-choice exercise](screenshot/workspace_singlechoice.png)
+*A single-choice exercise type rendered in the workspace.*
+
+![Exam simulation workspace](screenshot/workspace_exam.png)
+*The workspace during a timed exam simulation, with the countdown to the server-side expiration.*
+
+![Workspace — attempt/review view](screenshot/workspace_try.png)
+*An exercise attempt in progress in the workspace.*
 
 ## AI Tutor
-![AI Tutor panel](docs/screenshots/ai-tutor.png)
 
-## Exam Simulation
-![Exam simulation](docs/screenshots/exam.png)
+![AI Tutor panel](screenshot/tutor_AI.png)
+*The AI Tutor side panel, providing guided, step-by-step help on an exercise.*
 
-## Review
-![Exercise review](docs/screenshots/review.png)
+## Administration
 
-## Admin Panel
-![Admin panel](docs/screenshots/admin.png)
--->
+![Admin console](screenshot/admin_console.png)
+*The administration console, used to manage users, courses, exercises, and platform content.*
+
+![Course management (admin)](screenshot/course_manage.png)
+*Course management from the administration panel — sessions, exercises, and course-level configuration.*
 
 ---
 
