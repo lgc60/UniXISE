@@ -40,7 +40,7 @@ function pagineReact() {
                 }
 
                 if (url === "/") {
-                    url = "/home/";
+                    url = "/";
                 }
 
                 const percorsoIndex = path.join(
@@ -89,6 +89,10 @@ export default defineConfig({
             "/js": {
                 target: "http://localhost:3000",
                 changeOrigin: true
+            },
+            "/uploads": {
+            target: "http://localhost:3000",
+            changeOrigin: true
             }
         },
         allowedHosts: true

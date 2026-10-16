@@ -2,7 +2,7 @@
   "name": "unixise",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "backend/server.js",
   "scripts": {
     "build": "npm --prefix frontend ci && npm --prefix frontend run build",
     "start": "npm run build && node server.js"

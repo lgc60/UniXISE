@@ -1,7 +1,11 @@
 .env
+backend/uploads/*
 node_modules/
-conn/conn/trova_latex_rotto.js
+backend/conn/conn/trova_latex_rotto.js
 views__backup__nexus/
 commit_edits_git.bat
 startreact_vite.bat
 startserver.bat
+frontend/src/index.html
+frontend/src/Index.jsx
+frontend/src/main.jsx

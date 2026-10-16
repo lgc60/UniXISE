@@ -16,7 +16,9 @@ const rateLimit = require("express-rate-limit");
 const MySQLStoreFactory = require("express-mysql-session");
 const MySQLStore = MySQLStoreFactory(session);
 
-require("dotenv").config();
+require("dotenv").config({
+    path: path.join(__dirname, ".env")
+});
 
 // Controllo esplicito: senza un SESSION_SECRET valido le sessioni sarebbero
 // facilmente falsificabili. Meglio fermare subito il server che avviarlo in
@@ -235,12 +237,20 @@ app.use("/api/utenti", utenti_router);
 
 
 
+//#region UPLOADS
+
+const uploadsDir = path.join(__dirname, "backend", "uploads");
+
+app.use("/uploads", express.static(uploadsDir));
+
+//#endregion
+
 
 
 //#region APP GET PAGINE (frontend buildato con Vite)
 
-const frontendSrc = path.join(__dirname, "frontend", "src");
-const frontendDist = path.join(__dirname, "frontend", "src", "dist");
+const frontendSrc = path.join(__dirname, "..", "frontend", "src");
+const frontendDist = path.join(__dirname, "..", "frontend", "src", "dist");
 
 // --- Asset "grezzi", NON gestiti dal bundler di Vite -----------------------
 // Le index.html referenziano questi path in modo assoluto (es. "/css/global.css",

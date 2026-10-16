@@ -25,3 +25,8 @@ dist-ssr
 *.sw?
 .env
 README.md
+
+src/index.html
+src/Index.jsx
+src/main.jsx
+src/css/web_page.css
