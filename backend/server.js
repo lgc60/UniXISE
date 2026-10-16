@@ -239,7 +239,7 @@ app.use("/api/utenti", utenti_router);
 
 //#region UPLOADS
 
-const uploadsDir = path.join(__dirname, "backend", "uploads");
+const uploadsDir = path.join(__dirname, "uploads");
 
 app.use("/uploads", express.static(uploadsDir));
 

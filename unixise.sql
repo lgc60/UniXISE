@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Creato il: Ott 15, 2026 alle 19:36
+-- Creato il: Ott 16, 2026 alle 19:37
 -- Versione del server: 10.4.32-MariaDB
 -- Versione PHP: 8.2.12
 
@@ -2203,10 +2203,6 @@ INSERT INTO `esercizi` (`id`, `titolo`, `testo`, `debug_code`, `tipo`, `lang`, `
 (2025, 'Valutazione di espressioni aritmetiche', '<p>Si vogliono rappresentare e valutare le espressioni aritmetiche in Typescript.</p><p><br></p><p>Un\'espressione aritmetica può essere:</p><p>- un numero;</p><p>- una somma tra due espressioni;</p><p>- una differenza tra due espressioni;</p><p>- un prodotto tra due espressioni, o</p><p>- un rapporto tra due espressioni.</p><p><br></p><p>Per prima cosa, si definisca il tipo ricorsivo <b>Expression</b>, che può essere</p><p>1) un numero, rappresentante un\'espressione formata da un singolo valore numerico;</p><p>2) oppure un oggetto con tre campi:</p><p>- <b>op</b>, una stringa che indica l\'operatore e può assumere uno dei valori \"+\", \"-\", \"*\", o \"/\";</p><p>- <b>left</b>, che rappresenta l\'operando sinistro ed è a sua volta di tipo Expression;</p><p>- <b>right</b>, che rappresenta l\'operando destro ed è a sua volta di tipo Expression.</p><p><br></p><p>Si scrivano poi le seguenti funzioni <u>ricorsive</u>:</p><p>- <code>evaluate(expr)</code>, che restituisce il valore numerico dell\'espressione;</p><p>- <code>countNumbers(expr)</code>, che restituisce il numero di valori numerici presenti nell\'espressione;</p><p>- <code>toString(expr)</code>, che restituisce una stringa che rappresenta l\'espressione, racchiudendo ogni operazione tra parentesi.</p><p><br></p><p><b>Tutte e tre le funzioni devono essere implementate in modo ricorsivo; le soluzioni non ricorsive non saranno valutate.</b></p><p><br></p><p><u>Esempio:</u></p><p><br></p><pre class=\"ql-syntax\" spellcheck=\"false\">let expr: Expression = {\n  op: \"/\",\n  left: {\n    op: \"-\",\n    left: {\n      op: \"*\",\n      left: 2,\n      right: 5\n    },\n    right: 4\n  },\n  right: {\n    op: \"+\",\n    left: 1,\n    right: 2\n  }\n};</pre><p><br></p><p>L\'espressione rappresentata è:</p><p>(((2 * 5) - 4) / (1 + 2))</p><p><br></p><p>e quindi:</p><pre class=\"ql-syntax\" spellcheck=\"false\">evaluate(expr) // 2\ncountNumbers(expr) // 5\ntoString(expr) // \"(((2 * 5) - 4) / (1 + 2))\"</pre><p><br></p><p>Si curi di documentare il codice, annotando il più precisamente possibile tutti i tipi e commentandolo opportunamente.</p>', NULL, 'ESAME', 'typescript', 1, '2026-09-07 09:47:32', 9, 1, 0, NULL, NULL, NULL),
 (2026, 'Ordine delle priorità', '<p>Un ambulatorio medico deve gestire l\'ordine con cui i pazienti vengono chiamati per una visita.</p><p>Ogni paziente è caratterizzato da:</p><p>- nome;</p><p>- età;</p><p>- priorità.</p><p>La priorità deve essere rappresentata mediante una enum <b>Priorita</b> contenente i seguenti valori: Normale, Prioritario, Urgente.</p><p>Si richiede di realizzare in Typescript una funzione generatore <b><i>prossimoPaziente(pazienti)</i></b> in Typescript che:</p><p>- rappresenti opportunamente i dati relativi ai pazienti tramite una <b>interface</b>;</p><p>- definisca e utilizzi l\'eccezione personalizzata <b>EtaNonValida</b> per segnalare un\'età minore di 0 o maggiore di 100;</p><p>- definisca e utilizzi l\'eccezione personalizzata <b>PrioritàNonValida</b> per segnalare un valore di priorità non valido;</p><p>- produca, una alla volta, le coppie <i>(nome, età)</i> dei pazienti nell\'ordine in cui devono essere visitati;</p><p><br></p><p>La funzione stabilisce l\'ordine delle visite in base alla priorità (prima Urgente, poi Prioritario, poi Normale), e mantenga tra pazienti con la stessa priorità, lo stesso ordine con cui essi compaiono inizialmente. Non si può modificare la lista originale dei pazienti.</p><p><br></p><p><u>Documentare il codice commentandolo e annotando opportunamente i tipi.</u></p><p><br></p><p>Esempio:</p><pre class=\"ql-syntax\" spellcheck=\"false\">let pazienti = [\n    { nome: \"Anna\", eta: 35, priorita: Priorita.Normale },\n    { nome: \"Marco\", eta: 72, priorita: Priorita.Urgente },\n    { nome: \"Lucia\", eta: 50, priorita: Priorita.Prioritario }\n];\n\nlet g = prossimoPaziente(pazienti);\n\ng.next(); // [\"Marco\", 72]\ng.next(); // [\"Lucia\", 50]\ng.next(); // [\"Anna\", 35]</pre>', NULL, 'ESAME', 'typescript', 1, '2026-09-07 09:47:32', 9, 1, 0, NULL, NULL, NULL),
 (2027, 'Gestione delle prenotazioni', '<p>Si implementi in TypeScript un sistema di prenotazione per un ristorante aperto a pranzo e a cena, con una capienza massima di persone per turno.</p><p>È richiesta l\'implementazione di due classi, Prenotazione e Ristorante, che soddisfino le specifiche elencate di seguito.</p><p><br></p><p><u>Prenotazione</u></p><p><i>Costruttore</i>: Prenotazione(nome, persone, data, turno).</p><p><i>Campi</i> pubblici accessibili in sola lettura nelle istanze:</p><p>- \"id\" numerico, incrementato per ogni nuovo oggetto Prenotazione (la prima prenotazione ha id = 1)</p><p>- \"nome\" del cliente</p><p>- \"persone\", il numero di persone, strettamente maggiore di zero (si lanci un\'eccezione TypeError in caso contrario)</p><p>- \"data\", un oggetto della classe di sistema Date</p><p>- \"turno\", che può avere come valori solo \"pranzo\" o \"cena\"</p><p><br></p><p><u>Ristorante</u></p><p>Il sistema di prenotazione verifica che ci siano posti liberi sufficienti per il turno richiesto e che la prenotazione sia richiesta per una data futura. A supporto si implementino anche le eccezioni \"CapienzaEsaurita\", \"DataInvalida\" e \"PrenotazioneAssente\".</p><p>Costruttore: Ristorante(capienza).</p><p><i>Metodi</i> pubblici:</p><p>- aggiungiPrenotazione(nome, persone, data, turno), con parametri come nel costruttore di Prenotazione, che restituisce l\'id della prenotazione in caso di successo; altrimenti lancia un\'eccezione \"CapienzaEsaurita\" in caso non ci siano posti sufficienti disponibili in quel turno o \"DataInvalida\" se la data è prima di domani.</p><p>- cancellaPrenotazione(id), che rimuove la prenotazione con id specificato se presente nel sistema, o lancia un\'eccezione \"PrenotazioneAssente\" in caso contrario.</p><p>- modificaPrenotazione(id, persone), da implementare sfruttando i due metodi precedenti, che ritorna l\'id della nuova prenotazione in caso di successo o lancia eccezioni come in aggiungiPrenotazione() e cancellaPrenotazione() in caso contrario.</p><p>- elencaPrenotazioni(data, turno), che restituisce una lista di prenotazioni per data e turno specificati.</p><p>- postiDisponibili(data, turno), che restituisce i posti disponibili per data e turno specificati.</p><p><br></p><p>Si annotino i tipi nel modo più completo possibile.</p><p><br></p><p>Esempio d\'uso:</p><pre class=\"ql-syntax\" spellcheck=\"false\">const r = new Ristorante(50);\n\nconst domani = new Date();\ndomani.setDate(domani.getDate() + 1);\n\nconst id1 = r.aggiungiPrenotazione(\n    \"Rossi\",\n    10,\n    domani,\n    \"pranzo\"\n);\n\nconst id2 = r.aggiungiPrenotazione(\n    \"Bianchi\",\n    15,\n    domani,\n    \"pranzo\"\n);\n\nconsole.log(r.postiDisponibili(domani, \"pranzo\"));\n// 25\n\nconst nuovoId = r.modificaPrenotazione(id1, 20);\n\nconsole.log(nuovoId);\n\nconsole.log(\n    r.elencaPrenotazioni(domani, \"pranzo\")\n);</pre>', NULL, 'ESAME', 'typescript', 1, '2026-09-07 09:47:32', 9, 1, 0, NULL, NULL, NULL),
-(2029, 'Dimostrazione per sostituzione', '<p>La seguente dimostrazione per sostituzione mostra che l\'uguaglianza</p><p>$(\\overline{Y} \\cap Z) \\setminus X = \\overline{Y} \\cap (Z \\setminus X)$</p><p>è sempre vera. Completare la dimostrazione scegliendo dai menù a tendina le leggi applicate nei vari passi.</p>', NULL, 'PUBBLICO', NULL, 4, '2026-09-10 10:53:59', 9, 7, 0, NULL, NULL, 'PROPORZIONALE'),
-(2033, 'Passo 1', '<p>$(\\overline{Y} \\cap Z) \\setminus X = ($ [select] $) = (\\overline{Y} \\cap Z) \\cap \\overline{X}$</p>', NULL, 'PUBBLICO', NULL, 4, '2026-09-10 11:26:08', 9, 7, 0, 2029, 1, NULL),
-(2034, 'Passo 2', '<p>$(\\overline{Y} \\cap Z) \\cap \\overline{X} = ($ [select] $) = \\overline{Y} \\cap (Z \\cap \\overline{X})$</p>', NULL, 'PUBBLICO', NULL, 4, '2026-09-10 11:26:08', 9, 7, 0, 2029, 2, NULL),
-(2035, 'Passo 3', '<p>$\\overline{Y} \\cap (Z \\cap \\overline{X}) = ($ [select] $) = \\overline{Y} \\cap (Z \\setminus X)$</p>', NULL, 'PUBBLICO', NULL, 4, '2026-09-10 11:26:08', 9, 7, 0, 2029, 3, NULL),
 (2036, 'Problem Solving su Array', '<p>Sia A un array di interi non nulli e indicizzato da 0 a n-1 che, a partire dal primo elemento, alterna segno positivo e segno negativo (o viceversa), fino a un indice $i^′$ $(0 \\leq i^′ \\leq n-1)$ a partire dal quale si mantiene il segno di $A[i^′]$.<br>Si noti che una delle due porzioni dell’array può essere vuota, ossia $i^′$ può anche essere il primo o l’ultimo elemento dell’array.<br>L\'indice $i\'$ è detto <em>segno</em>. <br><br></p><ol><li><p>Si scriva una funzione <em>verificaSegno(A)</em> che, dato in input un array, verifichi in tempo <strong>lineare</strong> la suddetta proprietà.</p></li><li><p>Si scriva una funzione <em>trovaSegno(A)</em> che, dato un array non vuoto con la suddetta proprietà, restituisca $i\'$ in tempo <strong>logaritmico</strong>.</p></li></ol><p></p>', NULL, 'ESAME', 'javascript', 3, '2026-09-10 21:00:58', 9, 1, 1, NULL, NULL, NULL),
 (2037, 'Problem Solving su Array', '<p>Sia A un array di interi non nulli e indicizzato da 0 a n-1 che, a partire dal primo elemento, alterna elementi pari ed elementi dispari (o viceversa), fino a un indice $i^′$ $(0 \\leq i^′ \\leq n-1)$ a partire dal quale si mantiene la parità o disparità di $A[i^′]$.<br>Si noti che una delle due porzioni dell’array può essere vuota, ossia $i′$ può anche essere il primo o l’ultimo elemento dell’array.<br>L\'indice $i\'$ è detto <em>parità</em>. <br><br></p><ol><li><p>Si scriva una funzione <em>verificaParita(A)</em> che, dato in input un array, verifichi in tempo <strong>lineare</strong> la suddetta proprietà.</p></li><li><p>Si scriva una funzione <em>trovaParita(A)</em> che, dato un array non vuoto con la suddetta proprietà, restituisca $i\'$ in tempo <strong>logaritmico</strong>.</p></li></ol><p></p>', NULL, 'ESAME', 'javascript', 3, '2026-09-10 21:00:58', 9, 1, 1, NULL, NULL, NULL),
 (2038, 'Problem Solving su Array', 'Sia A un array di interi indicizzato da 0 a n-1 che gode della seguente proprietà:<br><br>\r\n\r\n<center>\r\n$\\exists\\, i\',\\ 0 \\leq i\' < n \\quad \\text{tale che}$\r\n\r\n$\r\n\\forall\\, i,\\ 0 \\leq i < i\',\\ A[i] = A[i+1] - 2 \\quad \\&\\& \\quad \\forall\\, i,\\ i\' \\leq i < n-1,\\ A[i] = A[i+1] - 1.\r\n$\r\n</center><br><br>\r\nL\'indice $i\'$ è detto $slowdown$.<br>\r\nSi noti che una delle due porzioni dell\'array può essere vuota, ossia $i\'$ può anche essere il primo o l\'ultimo elemento dell\'array.<br><br>\r\n\r\n<ol>\r\n<li>\r\nSi scriva una funzione <i>verificaSlowdown(A)</i> che, dato in input un array, verifichi in tempo <b>lineare</b> la suddetta proprietà.\r\n</li>\r\n<li>\r\nSi scriva una funzione <i>trovaSlowdown(A)</i> che, dato un array non vuoto con la suddetta proprietà, restituisca $i\'$ in tempo <b>logaritmico</b>.\r\n</li>\r\n</ol>', NULL, 'ESAME', 'javascript', 3, '2026-09-10 21:00:36', 9, 1, 1, NULL, NULL, NULL),
@@ -2278,11 +2274,11 @@ INSERT INTO `esercizi` (`id`, `titolo`, `testo`, `debug_code`, `tipo`, `lang`, `
 (2141, 'Albero stabile', '<p>Un albero binario è detto <em>stabile</em> se tutte le sue chiavi sono pari.</p><p>Si scriva una funzione efficiente <em>isStabile(T)</em> che verifichi tale proprietà, restituendo <em>true</em> se vera, <em>false</em> altrimenti.</p><p></p><p>La complessità deve risultare $\\Theta(n)$.</p>', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2142, 'Nodi con almeno un figlio', 'Dato un albero binario, si scriva una funzione efficiente <i>contaNodiConFiglio(T)</i> che restituisca il numero di nodi che abbiano almeno un figlio.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2143, 'Nodi con al più un figlio', 'Dato un albero binario, si scriva una funzione efficiente <i>contaNodiAlPiuUnFiglio(T)</i> che restituisca il numero di nodi che hanno al più un figlio.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
-(2144, 'Stampa condizionata ordinata (ABR)', 'Dato un albero binario di ricerca, si scriva una funzione efficiente <i>stampaCrescFiglioPari(T)</i> che restituisca in ordine crescente le chiavi dei nodi che hanno almeno un figlio a chiave pari.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL);
-INSERT INTO `esercizi` (`id`, `titolo`, `testo`, `debug_code`, `tipo`, `lang`, `id_materia`, `data_creazione`, `id_autore`, `id_tipo_domanda`, `evaluate_complexity`, `id_esercizio_padre`, `ordine_nel_gruppo`, `modalita_punteggio`) VALUES
+(2144, 'Stampa condizionata ordinata (ABR)', 'Dato un albero binario di ricerca, si scriva una funzione efficiente <i>stampaCrescFiglioPari(T)</i> che restituisca in ordine crescente le chiavi dei nodi che hanno almeno un figlio a chiave pari.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2145, 'Somma nodi con due figli', 'Dato un albero binario a chiavi intere, si scriva una funzione <i>sommaDueFigli(T)</i> che restituisca la somma delle chiavi di tutti i nodi che hanno esattamente due figli.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2146, 'Discendenti rossi e neri', 'Dato un albero binario i cui nodi hanno un campo <i>colore</i> (\'rosso\'|\'nero\'), si scriva una funzione efficiente <i>contaStessiDiscendenti(T)</i> che calcoli il numero di nodi aventi lo stesso numero di discendenti rossi e neri (un nodo è discendente di se stesso).', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 0, NULL, NULL, NULL),
-(2147, 'Delta-bilanciamento minimo', 'Dato un albero binario, si scriva una funzione efficiente <i>minDelta(T)</i> che determini il minimo valore di ∆ per cui l\'albero risulti ∆-bilanciato.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
+(2147, 'Delta-bilanciamento minimo', 'Dato un albero binario, si scriva una funzione efficiente <i>minDelta(T)</i> che determini il minimo valore di ∆ per cui l\'albero risulti ∆-bilanciato.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL);
+INSERT INTO `esercizi` (`id`, `titolo`, `testo`, `debug_code`, `tipo`, `lang`, `id_materia`, `data_creazione`, `id_autore`, `id_tipo_domanda`, `evaluate_complexity`, `id_esercizio_padre`, `ordine_nel_gruppo`, `modalita_punteggio`) VALUES
 (2148, 'LCA in un ABR', '<p>Dati due valori $p$ e $q$ tali che $p &lt; q$ presenti in un albero binario di ricerca a chiavi distinte, si scriva una funzione efficiente <em>lcaABR(T, p, q)</em> che trovi il loro Antenato Comune Più Basso (LCA), sfruttando le proprietà dell\'ABR.</p>', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2149, 'Ricerca in range con pruning (ABR)', 'Dato un albero binario di ricerca e due valori A e B (A ≤ B), si scriva una funzione ricorsiva <i>contaRange(T, A, B)</i> che restituisca il numero di nodi con chiave in [A,B], effettuando pruning sui sottoalberi che non possono contenere chiavi valide.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
 (2150, 'K-esimo elemento più piccolo (ABR)', 'Dato un albero binario di ricerca e un intero positivo k, si scriva una funzione <i>kEsimo(T, k)</i> che restituisca la chiave del k-esimo nodo più piccolo dell\'albero, arrestando la ricerca appena trovato.', NULL, 'PUBBLICO', 'javascript', 3, '2026-09-13 14:46:44', 9, 1, 1, NULL, NULL, NULL),
@@ -2406,9 +2402,6 @@ INSERT INTO `esercizi_esercitazioni` (`id_esercitazione`, `id_esercizio`, `ordin
 (81, 849, 1),
 (82, 2013, 1),
 (83, 8, 1),
-(84, 2029, 1),
-(85, 2029, 1),
-(86, 2029, 1),
 (87, 2039, 1),
 (88, 2133, 1),
 (89, 2112, 2),
@@ -6271,7 +6264,6 @@ INSERT INTO `esercizi_tag` (`id_esercizio`, `id_tag`) VALUES
 (2025, 4),
 (2026, 9),
 (2027, 6),
-(2029, 608),
 (2036, 590),
 (2036, 596),
 (2036, 607),
@@ -6455,6 +6447,75 @@ INSERT INTO `esercizi_tag` (`id_esercizio`, `id_tag`) VALUES
 (2172, 48),
 (2172, 212),
 (2172, 440);
+
+-- --------------------------------------------------------
+
+--
+-- Struttura della tabella `immagini_uploads`
+--
+
+CREATE TABLE `immagini_uploads` (
+  `id` int(11) NOT NULL,
+  `id_utente` int(11) NOT NULL,
+  `id_materia` int(11) NOT NULL,
+  `nome_file` text NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dump dei dati per la tabella `immagini_uploads`
+--
+
+INSERT INTO `immagini_uploads` (`id`, `id_utente`, `id_materia`, `nome_file`) VALUES
+(1, 9, 4, 'dfa3.jpg'),
+(2, 9, 4, 'PARSETREE3.png'),
+(3, 9, 4, 'ndfa1.jpg'),
+(4, 9, 4, 'dfa2.jpg'),
+(5, 9, 4, 'scatola.png'),
+(6, 9, 4, 'GRAFO3.jpg'),
+(7, 9, 4, 'Relazione-Grafo-1.jpg'),
+(8, 9, 4, 'GRAFODIRETTO2.jpg'),
+(9, 9, 4, 'adj-2.png'),
+(10, 9, 4, 'GRAFO4.jpg'),
+(11, 9, 4, 'GRAFODIRETTO1.jpg'),
+(12, 9, 4, 'grafo1a.jpg'),
+(13, 9, 4, 'adj-3.png'),
+(14, 9, 4, 'GRAFO2.jpg'),
+(15, 9, 4, 'grafo2a.jpg'),
+(16, 9, 4, 'grafo2b.jpg'),
+(17, 9, 4, 'albero_1.png'),
+(18, 9, 4, 'albero_2.png'),
+(19, 9, 4, 'albero_4.png'),
+(20, 9, 4, 'Venn-diagram-A-B-C-U.png'),
+(21, 9, 4, 'VennDiagramEsercizio1.png'),
+(22, 9, 4, 'ex1.png'),
+(23, 9, 4, 'ex2a.png'),
+(24, 9, 4, 'ex2b.png'),
+(25, 9, 4, 'GRAFO1.jpg'),
+(26, 9, 4, 'GRAFODIRETTO3.jpg'),
+(27, 9, 4, 'image (1).png'),
+(28, 9, 4, 'Nuova cricca 6.png'),
+(29, 9, 4, 'unnamed.jpg'),
+(30, 9, 4, 'albero_5.png'),
+(31, 9, 4, 'fib(n)_=_0__tex.png'),
+(32, 9, 4, 'tusi-rasto rstar.png'),
+(33, 9, 4, 'tusi-rasto grafica2.png'),
+(34, 9, 4, 'func.png'),
+(35, 9, 4, 'automa_3.png'),
+(36, 9, 4, 'vdiag4.jpg'),
+(37, 9, 4, 'rel.jpg'),
+(38, 9, 4, 'grafoorientato.png'),
+(39, 9, 4, 'grafononorientato.jpg'),
+(40, 9, 4, 'automa_12.jpg'),
+(41, 9, 4, 'GrafoNonOrientatoCompitinoperm.png'),
+(42, 9, 4, 'GrafoOrientatoSecondoCompitino.png'),
+(43, 9, 4, '_=_stealth,_aut-1.png'),
+(44, 9, 4, 'appartenenza relazione esponente.png'),
+(45, 9, 4, 'pad.png'),
+(46, 9, 4, 'unnamed.png'),
+(47, 9, 4, 'image (2).png'),
+(48, 9, 4, 'image.png'),
+(49, 9, 4, 'image_2.png'),
+(50, 9, 4, 'automa.png');
 
 -- --------------------------------------------------------
 
@@ -10644,21 +10705,6 @@ INSERT INTO `opzioni_risposta` (`id`, `id_esercizio`, `testo_opzione`, `corretta
 (4152, 2020, '6, 10, 7, 9, 8, 1, 4, 2, 3, 5', 0),
 (4153, 2020, '1, 6, 4, 7, 2, 10, 9, 8, 3, 5', 0),
 (4154, 2020, '1, 6, 7, 2, 4, 10, 8, 9, 3, 5', 0),
-(4173, 2033, 'Differenza', 1),
-(4174, 2033, 'Associativa', 0),
-(4175, 2033, 'Commutativa', 0),
-(4176, 2033, 'Distributiva', 0),
-(4177, 2033, 'Idempotenza', 0),
-(4178, 2034, 'Differenza', 0),
-(4179, 2034, 'Associativa', 1),
-(4180, 2034, 'Commutativa', 0),
-(4181, 2034, 'Distributiva', 0),
-(4182, 2034, 'Idempotenza', 0),
-(4183, 2035, 'Differenza', 1),
-(4184, 2035, 'Associativa', 0),
-(4185, 2035, 'Commutativa', 0),
-(4186, 2035, 'Distributiva', 0),
-(4187, 2035, 'Idempotenza', 0),
 (4251, 2061, '3', 0),
 (4252, 2061, '2', 0),
 (4253, 2061, '1', 1),
@@ -10835,17 +10881,8 @@ INSERT INTO `risposte_utente` (`id`, `id_utente`, `id_esercizio`, `risposta`, `d
 (533, 9, 2015, '\"4136\"', '2026-09-08 12:06:29', 77, NULL, NULL, NULL, NULL, '[]'),
 (534, 9, 472, '\"class Kom {\\r\\n    \\r\\n}\"', '2026-09-09 12:32:00', 78, NULL, NULL, NULL, NULL, '[{\"id\":1018,\"titolo\":\"\",\"passato\":false,\"risultato\":\"k.do is not a function\"},{\"id\":1019,\"titolo\":\"\",\"passato\":false,\"risultato\":\"k.do is not a function\"},{\"id\":1020,\"titolo\":\"\",\"passato\":false,\"risultato\":\"k.do is not a function\"},{\"id\":1021,\"titolo\":\"\",\"passato\":false,\"risultato\":\"k.do is not a function\"},{\"id\":1022,\"titolo\":\"\",\"passato\":false,\"risultato\":\"k.do is not a function\"}]'),
 (536, 9, 8, '\"3\"', '2026-09-09 12:32:39', 83, NULL, 1.0000, NULL, NULL, '[]'),
-(542, 9, 2029, '{\"2030\":\"4158\",\"2031\":\"4164\",\"2032\":\"4172\"}', '2026-09-10 11:22:31', 84, NULL, 0.0000, NULL, NULL, NULL),
-(557, 9, 2033, '\"4173\"', '2026-09-10 11:37:58', 85, NULL, 1.0000, NULL, NULL, '[]'),
-(558, 9, 2034, '\"4179\"', '2026-09-10 11:37:58', 85, NULL, 1.0000, NULL, NULL, '[]'),
-(559, 9, 2035, '\"4187\"', '2026-09-10 11:37:58', 85, NULL, 0.0000, NULL, NULL, '[]'),
-(560, 9, 2029, '{\"2033\":\"4173\",\"2034\":\"4179\",\"2035\":\"4187\"}', '2026-09-10 11:38:00', 85, NULL, 0.6667, NULL, NULL, NULL),
-(563, 9, 2033, '\"4173\"', '2026-09-10 11:46:32', 86, NULL, 1.0000, NULL, NULL, '[]'),
-(564, 9, 2034, '\"4181\"', '2026-09-10 11:46:32', 86, NULL, 0.0000, NULL, NULL, '[]'),
-(565, 9, 2035, '\"4186\"', '2026-09-10 11:46:32', 86, NULL, 0.0000, NULL, NULL, '[]'),
-(566, 9, 2029, '{\"2033\":\"4173\",\"2034\":\"4181\",\"2035\":\"4186\"}', '2026-09-10 11:46:34', 86, NULL, 0.3333, NULL, NULL, NULL);
+(569, 9, 2133, '\"function hasDuplicates(A){\\r\\n    A.sort()\\r\\n    return true\\r\\n}\"', '2026-09-14 19:23:20', 88, NULL, 0.4000, NULL, NULL, '[{\"id\":2596,\"titolo\":\"Controllo funzioni native vietate\",\"passato\":false,\"risultato\":\"Uso di funzioni native non consentito in questo esercizio: sort.\\nImplementa l\'algoritmo da zero, senza queste funzioni predefinite di JavaScript.\"},{\"id\":2597,\"titolo\":\"hasDuplicates – caso base\",\"passato\":false,\"risultato\":\"true == false\"},{\"id\":2598,\"titolo\":\"hasDuplicates – singolo elemento\",\"passato\":false,\"risultato\":\"true == false\"},{\"id\":2599,\"titolo\":\"hasDuplicates – duplicati agli estremi\",\"passato\":true},{\"id\":2600,\"titolo\":\"hasDuplicates – valori negativi duplicati\",\"passato\":true}]');
 INSERT INTO `risposte_utente` (`id`, `id_utente`, `id_esercizio`, `risposta`, `data_ora`, `id_esercitazione`, `id_partecipazione_esame`, `punteggio`, `test_case_passati`, `test_case_totali`, `esito_test_case`) VALUES
-(569, 9, 2133, '\"function hasDuplicates(A){\\r\\n    A.sort()\\r\\n    return true\\r\\n}\"', '2026-09-14 19:23:20', 88, NULL, 0.4000, NULL, NULL, '[{\"id\":2596,\"titolo\":\"Controllo funzioni native vietate\",\"passato\":false,\"risultato\":\"Uso di funzioni native non consentito in questo esercizio: sort.\\nImplementa l\'algoritmo da zero, senza queste funzioni predefinite di JavaScript.\"},{\"id\":2597,\"titolo\":\"hasDuplicates – caso base\",\"passato\":false,\"risultato\":\"true == false\"},{\"id\":2598,\"titolo\":\"hasDuplicates – singolo elemento\",\"passato\":false,\"risultato\":\"true == false\"},{\"id\":2599,\"titolo\":\"hasDuplicates – duplicati agli estremi\",\"passato\":true},{\"id\":2600,\"titolo\":\"hasDuplicates – valori negativi duplicati\",\"passato\":true}]'),
 (572, 9, 2115, '\"function trovaGiunzione(a, p=0, r=a.length-1){\\r\\n    if(p>=r) return p\\r\\n\\r\\n    let q = Math.trunc((p+r)/2)\\r\\n\\r\\n    if(q == 0){\\r\\n        if(A[q+1])\\r\\n    }\\r\\n}\"', '2026-09-14 19:28:08', 89, NULL, NULL, NULL, NULL, '[]'),
 (573, 9, 2153, '\"function sommaK(A, k){\\r\\n    let i=0\\r\\n    let j=A.length-1\\r\\n\\r\\n    while(i < j){\\r\\n        let somma = A[i]+A[j]\\r\\n\\r\\n        if(somma > k) j--\\r\\n        else if(somma < k) i++\\r\\n        else return true\\r\\n    }\\r\\n\\r\\n    return false\\r\\n}\"', '2026-09-14 19:37:01', 90, NULL, 1.0000, NULL, NULL, '[{\"id\":2432,\"titolo\":\"Complessità sommaK – lineare O(n)\",\"passato\":true},{\"id\":2433,\"titolo\":\"sommaK – caso base\",\"passato\":true},{\"id\":2434,\"titolo\":\"sommaK – array con due elementi\",\"passato\":true},{\"id\":2435,\"titolo\":\"sommaK – stesso elemento non riusabile due volte\",\"passato\":true},{\"id\":2436,\"titolo\":\"sommaK – somma agli estremi dell\'array\",\"passato\":true}]');
 
@@ -10885,7 +10922,7 @@ CREATE TABLE `sessions` (
 --
 
 INSERT INTO `sessions` (`session_id`, `expires`, `data`) VALUES
-('t5f_r98b-8o4XFS1FmreJl3ta1rLqsPD', 1792690573, '{\"cookie\":{\"originalMaxAge\":604800000,\"expires\":\"2026-10-22T17:09:54.160Z\",\"secure\":false,\"httpOnly\":true,\"path\":\"/\",\"sameSite\":\"lax\"},\"user\":{\"id\":9,\"nome\":\"Giulio\",\"cognome\":\"Palombo\",\"email\":\"giuni19giu@gmail.com\",\"loginMethod\":\"local\"}}');
+('t5f_r98b-8o4XFS1FmreJl3ta1rLqsPD', 1792760038, '{\"cookie\":{\"originalMaxAge\":604800000,\"expires\":\"2026-10-22T17:09:54.160Z\",\"secure\":false,\"httpOnly\":true,\"path\":\"/\",\"sameSite\":\"lax\"},\"user\":{\"id\":9,\"nome\":\"Giulio\",\"cognome\":\"Palombo\",\"email\":\"giuni19giu@gmail.com\",\"loginMethod\":\"local\"}}');
 
 -- --------------------------------------------------------
 
@@ -11071,21 +11108,29 @@ INSERT INTO `tag` (`id`, `nome_tag`, `id_materia`, `tipo`) VALUES
 (605, 'ordinamento', 3, 'PUBBLICO'),
 (606, 'Ordinamento Topologico', 3, 'ESAME'),
 (607, 'Divide-et-Impera', 3, 'ESAME'),
-(608, 'Insiemi', 4, 'PUBBLICO'),
-(609, 'Relazioni su instemi', 4, 'PUBBLICO'),
-(610, 'Induzione Matematica', 4, 'PUBBLICO'),
-(611, 'Relazioni su un insieme', 4, 'PUBBLICO'),
-(612, 'Grafi', 4, 'PUBBLICO'),
-(613, 'Combinatoria', 4, 'PUBBLICO'),
-(614, 'Induzione Strutturale', 4, 'PUBBLICO'),
-(615, 'Linguaggi formali', 4, 'PUBBLICO'),
-(616, 'Logica matematica', 4, 'PUBBLICO'),
-(617, 'Insiemi, Relazioni su insiemi, Induzione matematic', 4, 'ESAME'),
-(618, 'Relazioni su un insieme, Grafi, Combinatoria', 4, 'ESAME'),
-(619, 'Induzione strutturale, Linguaggi formali e Logica', 4, 'ESAME'),
+(617, 'Insiemi e Relazioni, Proprietà TUSI', 4, 'ESAME'),
+(618, 'Relazioni su un insieme, Proprietà RATSO', 4, 'ESAME'),
+(619, 'Induzione Strutturale, Ricorsione', 4, 'ESAME'),
 (620, 'Ordinamenti', 3, 'ESAME'),
 (621, 'problem solving', 3, 'PUBBLICO'),
-(622, 'programmazione-dinamica', 3, 'PUBBLICO');
+(622, 'programmazione-dinamica', 3, 'PUBBLICO'),
+(623, 'Induzione matematica', 4, 'ESAME'),
+(624, 'Grafi Orientati', 4, 'ESAME'),
+(625, 'Grafi non orientati e Combinatoria', 4, 'ESAME'),
+(627, 'Linguaggi formali: grammatiche e automi', 4, 'ESAME'),
+(628, 'Logica matematica: proposizionale e dei predicati', 4, 'ESAME'),
+(629, 'insiemi', 4, 'PUBBLICO'),
+(630, 'proprietà di relazioni, proprietà TUSI', 4, 'PUBBLICO'),
+(631, 'operazioni su relazioni', 4, 'PUBBLICO'),
+(632, 'induzione sui naturali', 4, 'PUBBLICO'),
+(633, 'relazioni su un insieme', 4, 'PUBBLICO'),
+(634, 'grafi', 4, 'PUBBLICO'),
+(635, 'grafi 2', 4, 'PUBBLICO'),
+(636, 'combinatoria', 4, 'PUBBLICO'),
+(637, 'induzione strutturale e ricorsione', 4, 'PUBBLICO'),
+(638, 'automi e grammatiche', 4, 'PUBBLICO'),
+(639, 'logica e calcolo proposizionale', 4, 'PUBBLICO'),
+(640, 'logica dei predicati', 4, 'PUBBLICO');
 
 -- --------------------------------------------------------
 
@@ -13622,6 +13667,14 @@ ALTER TABLE `esercizi_tag`
   ADD KEY `id_esercizio` (`id_esercizio`);
 
 --
+-- Indici per le tabelle `immagini_uploads`
+--
+ALTER TABLE `immagini_uploads`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `id_utente` (`id_utente`),
+  ADD KEY `immagini_uploads_ibfk_3` (`id_materia`);
+
+--
 -- Indici per le tabelle `materie`
 --
 ALTER TABLE `materie`
@@ -13732,6 +13785,12 @@ ALTER TABLE `esercizi`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2173;
 
 --
+-- AUTO_INCREMENT per la tabella `immagini_uploads`
+--
+ALTER TABLE `immagini_uploads`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
+
+--
 -- AUTO_INCREMENT per la tabella `materie`
 --
 ALTER TABLE `materie`
@@ -13777,7 +13836,7 @@ ALTER TABLE `storico_punti`
 -- AUTO_INCREMENT per la tabella `tag`
 --
 ALTER TABLE `tag`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=623;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=641;
 
 --
 -- AUTO_INCREMENT per la tabella `test_case`
@@ -13830,6 +13889,13 @@ ALTER TABLE `esercizi_esercitazioni`
 ALTER TABLE `esercizi_tag`
   ADD CONSTRAINT `esercizi_tag_ibfk_1` FOREIGN KEY (`id_esercizio`) REFERENCES `esercizi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `esercizi_tag_ibfk_2` FOREIGN KEY (`id_tag`) REFERENCES `tag` (`id`);
+
+--
+-- Limiti per la tabella `immagini_uploads`
+--
+ALTER TABLE `immagini_uploads`
+  ADD CONSTRAINT `immagini_uploads_ibfk_2` FOREIGN KEY (`id_utente`) REFERENCES `utenti` (`id`),
+  ADD CONSTRAINT `immagini_uploads_ibfk_3` FOREIGN KEY (`id_materia`) REFERENCES `materie` (`id`);
 
 --
 -- Limiti per la tabella `opzioni_risposta`
