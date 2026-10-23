@@ -838,8 +838,11 @@ send
     </div>
   </div>
   
-  {/* Se l'esercizio è di tipo 5 o 6, nascondiamo il testo con i tag grezzi in alto */}
-  {activeExercise.id_tipo_domanda === 5 || activeExercise.id_tipo_domanda === 7 ? (
+  {/* Se l'esercizio è di tipo 5 o 7 (domanda singola) o il testo contiene i tag grezzi [select]/[input],
+      il testo viene mostrato nel pannello inferiore. Il testo del padre di un esercizio composito
+      (contesto comune, immagini) va invece mostrato qui. */}
+  {((activeExercise.id_tipo_domanda === 5 || activeExercise.id_tipo_domanda === 7) && !(activeExercise.figli && activeExercise.figli.length > 0))
+    || /\[(select|input)\]/.test(activeExercise.testo || "") ? (
     <div className="exercise-description" style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
       Completa il testo direttamente nel pannello inferiore inserendo o selezionando le opzioni mancanti.
     </div>

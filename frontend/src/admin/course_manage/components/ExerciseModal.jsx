@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import RichTextEditor from "./RichTextEditor";
+import ImagePickerModal from "./ImagePickerModal";
+import MathText from "./MathText.jsx";
+import { imageRef } from "./imageApi";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Mappa tipi domanda (id DB → metadati UI)
@@ -96,6 +99,10 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   const [isComposito, setIsComposito] = useState(false);
   const [modalitaPunteggio, setModalitaPunteggio] = useState("PROPORZIONALE");
   const [figli, setFigli] = useState([]);
+
+  // Immagini nelle sotto-domande: indice della sotto-domanda per cui è aperto il selettore
+  const [imagePickerFiglio, setImagePickerFiglio] = useState(null);
+  const figliTextareaRefs = useRef({});
 
 
   // ── Carica dettaglio in modalità modifica ─────────────────────────────────
@@ -214,6 +221,21 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
       ? { ...f, opzioni: f.opzioni.filter((_, oi) => oi !== j) }
       : f
     ));
+  }
+
+  // Inserisce <img src="image:ID" /> nel testo della sotto-domanda, nella posizione del cursore
+  function insertImageInFiglio(i, img) {
+    const ta = figliTextareaRefs.current[i];
+    const testoAttuale = figli[i]?.testo || "";
+    const start = ta ? ta.selectionStart : testoAttuale.length;
+    const end = ta ? ta.selectionEnd : testoAttuale.length;
+    const ref = imageRef(img.id);
+    updateFiglio(i, "testo", testoAttuale.slice(0, start) + ref + testoAttuale.slice(end));
+    requestAnimationFrame(() => {
+      if (!ta) return;
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = start + ref.length;
+    });
   }
 
 
@@ -468,6 +490,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
               <RichTextEditor
   value={testo}
   onChange={setTesto}
+  materiaId={materiaId}
   placeholder={
     isCompletamento
       ? "Es: Un oggetto è una [input] da chiavi a valori."
@@ -656,12 +679,42 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                       </select>
 
                       <textarea
+                        ref={el => { figliTextareaRefs.current[i] = el; }}
                         className="form-input"
                         style={{ width: "100%", minHeight: 60, marginBottom: 8 }}
                         placeholder="Testo della sotto-domanda"
                         value={f.testo}
                         onChange={e => updateFiglio(i, "testo", e.target.value)}
                       />
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: "4px 10px", fontSize: ".8rem" }}
+                          onClick={() => setImagePickerFiglio(i)}
+                          title="Inserisce <img src=&quot;image:ID&quot; /> nella posizione del cursore"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: "middle", marginRight: 4 }}>image</span>
+                          Immagine
+                        </button>
+                        <span style={{ fontSize: ".75rem", color: "var(--text-muted)" }}>
+                          Inserisce il riferimento all'immagine nella posizione del cursore.
+                        </span>
+                      </div>
+
+                      {/* Anteprima quando il testo contiene immagini */}
+                      {/<img\b/i.test(f.testo || "") && (
+                        <div style={{
+                          border: "1px dashed var(--border-color)", borderRadius: "var(--radius-sm)",
+                          padding: "8px 10px", marginBottom: 8, fontSize: ".9rem",
+                        }}>
+                          <div style={{ fontSize: ".7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".5px", color: "var(--text-muted)", marginBottom: 4 }}>
+                            Anteprima
+                          </div>
+                          <MathText html={f.testo} />
+                        </div>
+                      )}
 
                       {USES_OPTIONS.includes(f.id_tipo_domanda) && (
                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -801,6 +854,18 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
             )}
 
           </div>
+        )}
+
+        {/* ── Selettore immagini per le sotto-domande ── */}
+        {imagePickerFiglio !== null && (
+          <ImagePickerModal
+            materiaId={materiaId}
+            onClose={() => setImagePickerFiglio(null)}
+            onSelect={img => {
+              insertImageInFiglio(imagePickerFiglio, img);
+              setImagePickerFiglio(null);
+            }}
+          />
         )}
 
         {/* ── Footer ── */}

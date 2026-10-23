@@ -4,6 +4,7 @@ import TriggerNotificationContext from "../../global_components/triggerNotificat
 import UserProfile, { getUserInfo } from "../../global_components/userProfile/UserProfile";
 import Loader from "../../global_components/loader/Loader";
 import ExerciseModal from "./components/ExerciseModal";
+import ImageLibrary from "./components/ImageLibrary";
 import MathText from './components/MathText.jsx';
 
 import { Helmet } from 'react-helmet-async'
@@ -119,7 +120,7 @@ function CollapsibleSection({ title, badge, open, onToggle, headerExtra, childre
 // ─────────────────────────────────────────────────────────────────────────────
 export default function App() {
 
-  const { openModal }          = useContext(ModalContext);
+  const { openModal, closeModal } = useContext(ModalContext);
   const { triggerNotification } = useContext(TriggerNotificationContext);
 
   // ── Tema ──────────────────────────────────────────────────────────────────
@@ -138,12 +139,14 @@ export default function App() {
   const [esercizi, setEsercizi] = useState([]);
   const [tags,     setTags]     = useState([]);
   const [risorse,  setRisorse]  = useState([]);
+  const [immagini, setImmagini] = useState([]);
   const [loading,  setLoading]  = useState(true);
 
   // ── Sezioni espandibili/comprimibili (chiuse di default) ────────────────────
   const [tagsSectionOpen,     setTagsSectionOpen]     = useState(false);
   const [eserciziSectionOpen, setEserciziSectionOpen] = useState(false);
   const [risorseSectionOpen,  setRisorseSectionOpen]  = useState(false);
+  const [immaginiSectionOpen, setImmaginiSectionOpen] = useState(false);
 
   useEffect(() => {
     if (!materiaId) { setLoading(false); return; }
@@ -152,11 +155,21 @@ export default function App() {
       fetch(`/api/manager/materia/${materiaId}/esercizi`).then(r => r.json()),
       fetch(`/api/manager/materia/${materiaId}/tag`).then(r => r.json()),
       fetch(`/api/manager/materia/${materiaId}/risorse`).then(r => r.json()),
+      fetch(`/api/manager/materia/${materiaId}/immagini`).then(r => r.json()),
     ])
-      .then(([mat, eser, tg, ris]) => { setMateria(mat); setEsercizi(eser); setTags(tg); setRisorse(ris); })
+      .then(([mat, eser, tg, ris, img]) => {
+        setMateria(mat); setEsercizi(eser); setTags(tg); setRisorse(ris);
+        setImmagini(Array.isArray(img) ? img : []);
+      })
       .catch(err => console.error("Errore caricamento dati:", err))
       .finally(() => setLoading(false));
   }, []);
+
+  // Ricarica la libreria immagini (i conteggi d'uso cambiano quando si salvano/eliminano esercizi)
+  function reloadImmagini() {
+    fetch(`/api/manager/materia/${materiaId}/immagini`)
+      .then(r => r.json()).then(img => { if (Array.isArray(img)) setImmagini(img); });
+  }
 
   // Ricarica solo esercizi (dopo create/update/delete)
   function reloadEsercizi() {
@@ -302,14 +315,18 @@ export default function App() {
     setEditingEsercizioId(null);
   }
 
-  function handleExerciseSaved() {
+  function handleExerciseSaved(data) {
     closeExerciseModal();
     reloadEsercizi();
     reloadTags(); // un nuovo tag potrebbe essere stato creato inline
+    reloadImmagini(); // aggiornati i collegamenti immagini ↔ esercizi
+    const mancanti = data?.immagini_mancanti || [];
     triggerNotification(
       editingEsercizioId ? "Esercizio aggiornato" : "Esercizio creato",
-      "Operazione completata con successo.",
-      "success"
+      mancanti.length
+        ? `Salvato, ma il testo fa riferimento a immagini inesistenti: ${mancanti.map(id => "image:" + id).join(", ")}.`
+        : "Operazione completata con successo.",
+      mancanti.length ? "error" : "success"
     );
   }
 
@@ -334,6 +351,7 @@ export default function App() {
           const data = await r.json();
           if (!r.ok) { triggerNotification("Errore", data.error, "error"); return; }
           setEsercizi(prev => prev.filter(ex => ex.id !== e.id));
+          reloadImmagini(); // le immagini dell'esercizio restano in libreria, ma senza quel collegamento
           triggerNotification("Esercizio eliminato", "Eliminato con successo.", "success");
         } catch {
           triggerNotification("Errore", "Errore di rete.", "error");
@@ -681,6 +699,7 @@ export default function App() {
                 { label: "Esercizi", value: esercizi.length },
                 { label: "Tag",      value: tags.length },
                 { label: "Risorse",  value: risorse.length },
+                { label: "Immagini", value: immagini.length },
               ].map(({ label, value }) => (
                 <div key={label} style={{
                   background: "rgba(255,255,255,.12)", backdropFilter: "blur(8px)",
@@ -1162,7 +1181,27 @@ export default function App() {
 
 
 
-          {/* ══ 4. GESTIONE RISORSE UTILI ═════════════════════════════════════════ */}
+          {/* ══ 4. LIBRERIA IMMAGINI ═════════════════════════════════════════════ */}
+          <CollapsibleSection
+            title="Immagini"
+            badge={`${immagini.length} ${immagini.length === 1 ? "immagine" : "immagini"}${
+              immagini.length ? ` · ${immagini.filter(i => !i.uso).length} inutilizzate` : ""}`}
+            open={immaginiSectionOpen}
+            onToggle={() => setImmaginiSectionOpen(o => !o)}
+          >
+            <ImageLibrary
+              materiaId={materiaId}
+              immagini={immagini}
+              setImmagini={setImmagini}
+              openModal={openModal}
+              closeModal={closeModal}
+              triggerNotification={triggerNotification}
+              onOpenEsercizio={openEditModal}
+            />
+          </CollapsibleSection>
+
+
+          {/* ══ 5. GESTIONE RISORSE UTILI ═════════════════════════════════════════ */}
           <CollapsibleSection
             title="Risorse Utili"
             badge={`${risorse.length} ${risorse.length === 1 ? "risorsa" : "risorse"}`}

@@ -729,3 +729,10 @@
 }
 
 .timer.timer-danger {color: var(--timer-danger-text); background-color: var(--timer-danger-bg);}
+
+/* Immagini degli esercizi (<img src="image:ID">): sfondo chiaro, perché molte sono
+   diagrammi neri su sfondo trasparente e sarebbero illeggibili con il tema scuro */
+.exercise-description img {
+    background-color: #ffffff;
+    border-radius: var(--radius-sm);
+}

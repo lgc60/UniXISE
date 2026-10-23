@@ -279,6 +279,143 @@ window.Nexus.Modal = (function() {
     };
 })();
 
+/**
+ * Immagini degli esercizi.
+ * Nei testi le immagini sono salvate come riferimento all'id della tabella
+ * immagini_uploads: <img src="image:31">. Questo modulo sostituisce, in qualsiasi
+ * pagina, il riferimento con il percorso reale del file (/uploads/images/<nome_file>).
+ *  - resolveHtml(html): sostituzione su una stringa HTML (usata dai componenti React
+ *    prima di inserire il testo nella pagina);
+ *  - ensure(ids): recupera dal server i percorsi non ancora noti;
+ *  - un MutationObserver risolve automaticamente ogni <img src="image:ID"> che compare
+ *    nel DOM (anche se inserito da codice che non usa resolveHtml).
+ */
+window.Nexus.Images = (function() {
+    const IMG_REF = /(<img\b[^>]*?\bsrc\s*=\s*)(["'])image:(\d+)\2/gi;
+    const cache = new Map();     // id -> url (string) | null se inesistente
+    const waiting = new Map();   // id -> Promise in corso
+    let queue = new Set();
+    let flushTimer = null;
+    let flushResolvers = [];
+
+    const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="70" viewBox="0 0 260 70">' +
+        '<rect x="1" y="1" width="258" height="68" rx="8" fill="none" stroke="#94a3b8" stroke-dasharray="6 4"/>' +
+        '<text x="130" y="41" font-family="sans-serif" font-size="14" fill="#94a3b8" text-anchor="middle">Immagine non disponibile</text></svg>'
+    );
+
+    function idFromSrc(src) {
+        const m = /^\s*image:(\d+)\s*$/.exec(src || '');
+        return m ? Number(m[1]) : null;
+    }
+
+    function idsInHtml(html) {
+        const ids = new Set();
+        for (const m of String(html || '').matchAll(IMG_REF)) ids.add(Number(m[3]));
+        return [...ids];
+    }
+
+    function url(id) {
+        return cache.get(Number(id));
+    }
+
+    function flush() {
+        flushTimer = null;
+        const ids = [...queue];
+        const resolvers = flushResolvers;
+        queue = new Set();
+        flushResolvers = [];
+
+        fetch('/api/immagini/risolvi?ids=' + ids.join(','), { credentials: 'same-origin' })
+            .then(r => (r.ok ? r.json() : { immagini: [] }))
+            .catch(() => ({ immagini: [] }))
+            .then(data => {
+                for (const img of (data.immagini || [])) cache.set(Number(img.id), img.url);
+                for (const id of ids) if (!cache.has(id)) cache.set(id, null);
+            })
+            .finally(() => {
+                ids.forEach(id => waiting.delete(id));
+                resolvers.forEach(res => res());
+            });
+    }
+
+    // Recupera i percorsi degli id non ancora in cache (richieste raggruppate)
+    function ensure(ids) {
+        const missing = [...new Set((ids || []).map(Number))].filter(id => Number.isInteger(id) && !cache.has(id));
+        if (!missing.length) return Promise.resolve();
+        const pending = [];
+        let batched = false;
+        for (const id of missing) {
+            if (waiting.has(id)) { pending.push(waiting.get(id)); continue; }
+            queue.add(id);
+            batched = true;
+        }
+        if (batched) {
+            const p = new Promise(res => flushResolvers.push(res));
+            for (const id of missing) if (!waiting.has(id)) waiting.set(id, p);
+            pending.push(p);
+            if (!flushTimer) flushTimer = setTimeout(flush, 10);
+        }
+        return Promise.all(pending).then(() => undefined);
+    }
+
+    // Sostituisce in una stringa HTML i riferimenti già noti; gli altri restano invariati
+    function resolveHtml(html) {
+        if (!html || String(html).indexOf('image:') === -1) return html;
+        return String(html).replace(IMG_REF, (match, before, quote, id) => {
+            const u = cache.get(Number(id));
+            if (u === undefined) return match;
+            const src = u === null ? PLACEHOLDER : u;
+            return before + quote + src + quote + ' data-image-id=' + quote + id + quote;
+        });
+    }
+
+    function applyToImg(img) {
+        if (!img || img.closest('[contenteditable="true"]')) return; // l'editor gestisce da sé le sue immagini
+        const id = idFromSrc(img.getAttribute('src'));
+        if (id === null) return;
+        img.setAttribute('data-image-id', id);
+        const u = cache.get(id);
+        if (u) {
+            img.setAttribute('src', u);
+        } else if (u === null) {
+            img.setAttribute('src', PLACEHOLDER);
+            img.setAttribute('alt', 'Immagine non disponibile (#' + id + ')');
+        } else {
+            ensure([id]).then(() => applyToImg(img));
+        }
+    }
+
+    function scan(root) {
+        const base = root || document;
+        if (base.nodeType === 1 && base.tagName === 'IMG') { applyToImg(base); return; }
+        if (base.querySelectorAll) base.querySelectorAll('img[src^="image:"]').forEach(applyToImg);
+    }
+
+    function observe() {
+        scan(document);
+        const observer = new MutationObserver(mutations => {
+            for (const m of mutations) {
+                if (m.type === 'attributes') { applyToImg(m.target); continue; }
+                m.addedNodes.forEach(n => { if (n.nodeType === 1) scan(n); });
+            }
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observe);
+    else observe();
+
+    return {
+        resolveHtml,
+        ensure,
+        url,
+        idsInHtml,
+        scan,
+        placeholder: PLACEHOLDER
+    };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     // Inizializza automaticamente il tema e i form
     window.Nexus.Theme.init();

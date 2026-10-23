@@ -43,6 +43,10 @@ router.get("/stats", async (req, res) => {
     const [[{ totale_esercitazioni }]]= await db.query("SELECT COUNT(*) AS totale_esercitazioni FROM esercitazioni WHERE tipo = 'ESERCITAZIONE'");
     const [[{ totale_simulazioni }]]  = await db.query("SELECT COUNT(*) AS totale_simulazioni  FROM esercitazioni WHERE tipo = 'ESAME'");
     const [[{ punti_distribuiti }]]   = await db.query("SELECT COALESCE(SUM(punti), 0) AS punti_distribuiti FROM storico_punti WHERE tipo = 'AGGIUNTA'");
+    const [[{ totale_immagini }]]     = await db.query("SELECT COUNT(*) AS totale_immagini FROM immagini_uploads");
+    const [[{ immagini_inutilizzate }]] = await db.query(
+      "SELECT COUNT(*) AS immagini_inutilizzate FROM immagini_uploads iu WHERE NOT EXISTS (SELECT 1 FROM immagini_esercizi ie WHERE ie.id_immagine = iu.id)"
+    );
 
     // Ultime 8 operazioni punti (per la dashboard)
     const [attivita_recente] = await db.query(`
@@ -55,7 +59,7 @@ router.get("/stats", async (req, res) => {
       LIMIT 8
     `);
 
-    res.json({ totale_utenti, totale_corsi, totale_esercizi, totale_esercitazioni, totale_simulazioni, punti_distribuiti, attivita_recente });
+    res.json({ totale_utenti, totale_corsi, totale_esercizi, totale_esercitazioni, totale_simulazioni, punti_distribuiti, totale_immagini, immagini_inutilizzate, attivita_recente });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Errore server." });

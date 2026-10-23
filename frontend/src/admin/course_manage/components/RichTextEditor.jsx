@@ -1,5 +1,5 @@
-import React, { useCallback } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import React, { useCallback, useState } from "react";
+import { EditorContent, useEditor, Node, mergeAttributes } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -9,6 +9,69 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
+import ImagePickerModal from "./ImagePickerModal";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Immagine dell'esercizio. Nel testo salvato resta il riferimento alla libreria
+// del corso, <img src="image:ID">; nell'editor viene mostrata l'immagine reale,
+// risolta dallo script globale (window.Nexus.Images, /js/global.js).
+// Nodo inline: le immagini restano dentro il paragrafo in cui sono inserite.
+// ─────────────────────────────────────────────────────────────────────────────
+const ExerciseImage = Node.create({
+  name: "exerciseImage",
+  group: "inline",
+  inline: true,
+  atom: true,
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      src: { default: null },
+      alt: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: "img[src]" }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["img", mergeAttributes(HTMLAttributes)];
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      const img = document.createElement("img");
+      img.className = "exercise-image";
+
+      const render = (n) => {
+        const src = n.attrs.src || "";
+        const match = /^image:(\d+)$/.exec(src);
+        if (!match) { img.src = src; img.alt = n.attrs.alt || ""; return; }
+
+        const id = Number(match[1]);
+        const images = window.Nexus?.Images;
+        img.alt = n.attrs.alt || `Immagine #${id}`;
+        img.title = `Immagine #${id} — ${src}`;
+        if (!images) return;
+        const show = () => { const url = images.url(id); img.src = url || images.placeholder; };
+        if (images.url(id) !== undefined) show();
+        else images.ensure([id]).then(show);
+      };
+
+      render(node);
+      return {
+        dom: img,
+        update: (updated) => {
+          if (updated.type.name !== "exerciseImage") return false;
+          render(updated);
+          return true;
+        },
+      };
+    };
+  },
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Pulsante toolbar
@@ -50,7 +113,10 @@ export default function RichTextEditor({
   onChange,
   placeholder = "Scrivi il testo dell'esercizio...",
   maxCharacters = MAX_CHARACTERS,
+  materiaId = null, // se indicato, abilita l'inserimento di immagini dalla libreria del corso
 }) {
+  const [imagePickerOpen, setImagePickerOpen] = useState(false);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -70,6 +136,7 @@ export default function RichTextEditor({
       Superscript,
       Placeholder.configure({ placeholder }),
       CharacterCount.configure({ limit: maxCharacters }),
+      ExerciseImage,
     ],
 
     content: value || "<p></p>",
@@ -334,6 +401,16 @@ export default function RichTextEditor({
           </ToolbarButton>
         )}
 
+        {materiaId && (
+          <ToolbarButton
+            active={editor.isActive("exerciseImage")}
+            command={() => setImagePickerOpen(true)}
+            title="Inserisci immagine dalla libreria del corso"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>image</span>
+          </ToolbarButton>
+        )}
+
         <ToolbarDivider />
 
         <ToolbarButton
@@ -390,6 +467,18 @@ export default function RichTextEditor({
           {chars}{maxCharacters ? ` / ${maxCharacters}` : ""} caratteri
         </span>
       </div>
+
+      {/* Selettore immagini: inserisce <img src="image:ID"> nella posizione del cursore */}
+      {imagePickerOpen && (
+        <ImagePickerModal
+          materiaId={materiaId}
+          onClose={() => setImagePickerOpen(false)}
+          onSelect={img => {
+            setImagePickerOpen(false);
+            editor.chain().focus().insertContent({ type: "exerciseImage", attrs: { src: `image:${img.id}` } }).run();
+          }}
+        />
+      )}
 
       {/* Stili prodotti dalle estensioni Tiptap (placeholder, link, quote, ecc.) */}
       <style>{`

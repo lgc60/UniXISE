@@ -217,6 +217,15 @@ app.use("/api/admin", admin_router);
 
 
 
+// =========================================================================
+// IMMAGINI: risoluzione dei riferimenti image:ID nei testi degli esercizi
+// (la gestione della libreria immagini del corso è in /api/manager)
+// =========================================================================
+const immagini_router = require('./routes/immagini/immagini');
+app.use("/api/immagini", immagini_router);
+
+
+
 //#endregion
 
 

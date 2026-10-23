@@ -110,6 +110,8 @@ export default function App() {
     { label: "Esercitazioni", value: stats?.totale_esercitazioni,icon: "fitness_center" },
     { label: "Simulazioni",   value: stats?.totale_simulazioni,  icon: "assignment"    },
     { label: "Punti distrib.",value: stats?.punti_distribuiti,   icon: "stars"         },
+    { label: "Immagini",      value: stats?.totale_immagini,     icon: "image"         },
+    { label: "Immagini inutilizzate", value: stats?.immagini_inutilizzate, icon: "hide_image" },
   ];
 
   return (

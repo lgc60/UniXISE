@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require("../../conn/db");
 
 const { requireAuth, unipiParamGuard, getIdMateriaDaEsercizio } = require("../middleware/authorization");
+const { risolviImmaginiInRighe } = require("../../services/immagini");
 router.use(requireAuth());
 router.param("id", unipiParamGuard(getIdMateriaDaEsercizio)); // copre /:id/opzioni e /:id
 
@@ -57,6 +58,9 @@ router.get("/:id", async (req, res) => {
             `,
             [idEsercizio]
         );
+
+        // <img src="image:ID"> → percorso reale in /uploads/images
+        await risolviImmaginiInRighe([esercizio, ...figli]);
 
         if (figli.length) {
             for (const figlio of figli) {

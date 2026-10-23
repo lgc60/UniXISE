@@ -7,6 +7,7 @@ router.use(requireAuth());
 router.param("id", unipiParamGuard(getIdMateriaDaEsercitazione)); // copre /:id/info e /:id/consegna
 
 const { executeJS, executeTS } = require("./executecode");
+const { risolviImmaginiInRighe } = require("../../services/immagini");
 
 
 
@@ -999,6 +1000,9 @@ router.get("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.query.id)), as
                     es.figli = figliDiQuestoEsercizio;
                 }
             });
+
+            // <img src="image:ID"> → percorso reale in /uploads/images (testi di esercizi e sotto-domande)
+            await risolviImmaginiInRighe([...results, ...figli]);
         }
 
         const [esame_params] = await db.execute(

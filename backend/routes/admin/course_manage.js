@@ -8,6 +8,7 @@ const router = express.Router();
 const db = require("../../conn/db");
 
 const { requireAuth } = require("../middleware/authorization");
+const immagini = require("../../services/immagini");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MIDDLEWARE: verifica che l'utente sia SUPERUSER (ruolo 3) oppure
@@ -177,6 +178,9 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
     );
     const esercizioId = result.insertId;
 
+    // Collegamenti alle immagini presenti nel testo (<img src="image:ID">)
+    const immaginiMancanti = await immagini.sincronizzaImmaginiEsercizio(conn, esercizioId, testo);
+
     // Gestione tag: eventuale creazione nuovo
     let allTagIds = [...tag_ids];
     let nuovoTagId = null;
@@ -227,11 +231,12 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
       for (const figlio of figli) {
         const [figlioResult] = await conn.query(
           `INSERT INTO esercizi
-             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, id_esercizio_padre, ordine_nel_gruppo)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, evaluate_complexity, id_esercizio_padre, ordine_nel_gruppo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
           [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, req.params.id, req.session.user.id, figlio.id_tipo_domanda, esercizioId, ordine++]
         );
         const figlioId = figlioResult.insertId;
+        immaginiMancanti.push(...await immagini.sincronizzaImmaginiEsercizio(conn, figlioId, figlio.testo));
         for (const op of (figlio.opzioni || []).filter(o => o.testo_opzione?.trim())) {
           await conn.query(
             'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
@@ -242,7 +247,7 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
     }
 
     await conn.commit();
-    res.json({ id: esercizioId, nuovo_tag_id: nuovoTagId });
+    res.json({ id: esercizioId, nuovo_tag_id: nuovoTagId, immagini_mancanti: [...new Set(immaginiMancanti)] });
   } catch (err) {
     await conn.rollback();
     console.error(err);
@@ -282,6 +287,9 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
       'UPDATE esercizi SET titolo = ?, testo = ?, tipo = ?, lang = ? WHERE id = ?',
       [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id]
     );
+
+    // Collegamenti alle immagini presenti nel testo (<img src="image:ID">)
+    const immaginiMancanti = await immagini.sincronizzaImmaginiEsercizio(conn, req.params.id, testo);
 
     // Tag
     await conn.query('DELETE FROM esercizi_tag WHERE id_esercizio = ?', [req.params.id]);
@@ -329,17 +337,20 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
         throw new Error("modalita_punteggio obbligatoria per esercizi compositi.");
       }
       await conn.query('UPDATE esercizi SET modalita_punteggio = ? WHERE id = ?', [modalita_punteggio, req.params.id]);
+      // immagini_esercizi non ha ON DELETE CASCADE: prima si rimuovono i collegamenti delle vecchie sotto-domande
+      await immagini.scollegaImmaginiEsercizio(conn, req.params.id, true);
       await conn.query('DELETE FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
 
       let ordine = 1;
       for (const figlio of figli) {
         const [figlioResult] = await conn.query(
           `INSERT INTO esercizi
-             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, id_esercizio_padre, ordine_nel_gruppo)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, evaluate_complexity, id_esercizio_padre, ordine_nel_gruppo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
           [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, existing[0].id_materia, req.session.user.id, figlio.id_tipo_domanda, req.params.id, ordine++]
         );
         const figlioId = figlioResult.insertId;
+        immaginiMancanti.push(...await immagini.sincronizzaImmaginiEsercizio(conn, figlioId, figlio.testo));
         for (const op of (figlio.opzioni || []).filter(o => o.testo_opzione?.trim())) {
           await conn.query(
             'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
@@ -352,7 +363,7 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
     }
 
     await conn.commit();
-    res.json({ success: true });
+    res.json({ success: true, immagini_mancanti: [...new Set(immaginiMancanti)] });
   } catch (err) {
     await conn.rollback();
     console.error(err);
@@ -374,6 +385,10 @@ router.delete('/esercizi/:id', requireAuth(), async (req, res) => {
 
     const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
     if (!ok) return;
+
+    // immagini_esercizi non ha ON DELETE CASCADE: si rimuovono prima i collegamenti
+    // dell'esercizio e delle sue sotto-domande (le immagini restano nella libreria del corso)
+    await immagini.scollegaImmaginiEsercizio(db, req.params.id);
 
     const [figliRows] = await db.query('SELECT id FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
     for (const f of figliRows) {
@@ -736,6 +751,9 @@ router.get('/sessioni/:id', requireAuth(), async (req, res) => {
         ))[0]
       : [];
 
+    // image:ID → /uploads/images/<file> nei testi mostrati nella revisione della sessione
+    await immagini.risolviImmaginiInRighe([...esercizi, ...figli]);
+
     const idsFigli = figli.map(f => f.id);
     const opzioniFigli = idsFigli.length
       ? (await db.query(
@@ -786,6 +804,198 @@ router.delete('/sessioni/:id', requireAuth(), async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. IMMAGINI (immagini_uploads + immagini_esercizi)
+//    I file stanno in backend/uploads/images; nei testi degli esercizi si usano
+//    con <img src="image:ID">.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Righe "esercizio in cui compare l'immagine", raggruppate per immagine
+async function eserciziPerImmagini(idImmagini) {
+  if (!idImmagini.length) return new Map();
+  const [rows] = await db.query(`
+    SELECT ie.id_immagine, e.id, e.titolo, e.tipo, e.id_esercizio_padre, e.ordine_nel_gruppo,
+           p.titolo AS titolo_padre
+      FROM immagini_esercizi ie
+      JOIN esercizi e      ON e.id = ie.id_esercizio
+      LEFT JOIN esercizi p ON p.id = e.id_esercizio_padre
+     WHERE ie.id_immagine IN (?)
+     ORDER BY COALESCE(e.id_esercizio_padre, e.id), e.ordine_nel_gruppo
+  `, [idImmagini]);
+  const mappa = new Map();
+  for (const r of rows) {
+    const { id_immagine, ...es } = r;
+    if (!mappa.has(id_immagine)) mappa.set(id_immagine, []);
+    mappa.get(id_immagine).push(es);
+  }
+  return mappa;
+}
+
+// Arricchisce una riga di immagini_uploads con url, dimensione del file ed esercizi collegati
+async function dettaglioImmagine(img, esercizi = []) {
+  const dimensione = await immagini.dimensioneFile(img.nome_file);
+  // "esercizi_principali": esercizi di primo livello coinvolti (una sotto-domanda conta come il suo padre)
+  const principali = new Set(esercizi.map(e => e.id_esercizio_padre || e.id));
+  return {
+    ...img,
+    url: immagini.urlImmagine(img.nome_file),
+    dimensione,
+    file_presente: dimensione !== null,
+    esercizi,
+    uso: principali.size,
+  };
+}
+
+
+// GET /api/manager/materia/:id/immagini
+// Libreria immagini del corso, con gli esercizi in cui ciascuna compare
+router.get('/materia/:id/immagini', requireAuth(), checkManagerAccess, async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT iu.id, iu.nome_file, iu.id_utente, iu.id_materia, u.nome AS nome_utente, u.cognome AS cognome_utente
+        FROM immagini_uploads iu
+        LEFT JOIN utenti u ON u.id = iu.id_utente
+       WHERE iu.id_materia = ?
+       ORDER BY iu.id DESC
+    `, [req.params.id]);
+
+    const perImmagine = await eserciziPerImmagini(rows.map(r => r.id));
+    const lista = await Promise.all(rows.map(r => dettaglioImmagine(r, perImmagine.get(r.id) || [])));
+    res.json(lista);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// POST /api/manager/materia/:id/immagini
+// Carica una o più immagini. Body JSON: { immagini: [{ nome, dati }] } dove "dati" è il
+// contenuto del file come data URL (base64). Ogni immagine riceve un id univoco e viene
+// salvata come <id>.<estensione> (es. 133.png) in uploads/images.
+router.post('/materia/:id/immagini', requireAuth(), checkManagerAccess, async (req, res) => {
+  const elenco = Array.isArray(req.body?.immagini) ? req.body.immagini : [];
+  if (!elenco.length) return res.status(400).json({ error: 'Nessuna immagine ricevuta.' });
+  if (elenco.length > 10) return res.status(400).json({ error: 'Puoi caricare al massimo 10 immagini per volta.' });
+
+  const caricate = [];
+  const errori = [];
+
+  for (const item of elenco) {
+    const nomeOriginale = String(item?.nome || 'immagine').slice(0, 200);
+
+    let file;
+    try {
+      file = immagini.decodificaImmagine(item?.dati);
+    } catch (e) {
+      errori.push({ nome: nomeOriginale, error: e.message });
+      continue;
+    }
+
+    // Riga e file vengono creati insieme: se la scrittura del file fallisce la riga
+    // viene annullata (rollback), così non restano record senza file.
+    const conn = await db.getConnection();
+    let nomeFile = null;
+    let fileScritto = false;
+    try {
+      await conn.beginTransaction();
+      const [r] = await conn.query(
+        'INSERT INTO immagini_uploads (id_utente, id_materia, nome_file) VALUES (?, ?, ?)',
+        [req.session.user.id, req.params.id, '']
+      );
+      nomeFile = `${r.insertId}.${file.ext}`;
+      await immagini.salvaFileImmagine(nomeFile, file.buffer);
+      fileScritto = true;
+      await conn.query('UPDATE immagini_uploads SET nome_file = ? WHERE id = ?', [nomeFile, r.insertId]);
+      await conn.commit();
+
+      caricate.push(await dettaglioImmagine({
+        id: r.insertId, nome_file: nomeFile, id_utente: req.session.user.id, id_materia: Number(req.params.id),
+      }));
+    } catch (e) {
+      await conn.rollback().catch(() => {});
+      if (fileScritto) await immagini.eliminaFileImmagine(nomeFile).catch(() => {});
+      console.error('Caricamento immagine:', e);
+      errori.push({ nome: nomeOriginale, error: 'Errore durante il salvataggio del file.' });
+    } finally {
+      conn.release();
+    }
+  }
+
+  const status = caricate.length ? 200 : 400;
+  res.status(status).json({ caricate, errori, ...(caricate.length ? {} : { error: errori[0]?.error || 'Nessuna immagine caricata.' }) });
+});
+
+
+// GET /api/manager/immagini/:id
+// Dettaglio di un'immagine con l'elenco degli esercizi in cui compare
+router.get('/immagini/:id', requireAuth(), async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM immagini_uploads WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Immagine non trovata.' });
+
+    const ok = await checkAccessByMateria(req.session.user.id, rows[0].id_materia, res);
+    if (!ok) return;
+
+    res.json(await dettaglioImmagine(rows[0], await immagini.eserciziConImmagine(rows[0].id)));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  }
+});
+
+
+// DELETE /api/manager/immagini/:id[?forza=1]
+// Elimina l'immagine: record in immagini_uploads, collegamenti in immagini_esercizi e file
+// in uploads/images. Se l'immagine compare in qualche esercizio serve la conferma esplicita
+// (forza=1), altrimenti risponde 409 con l'elenco degli esercizi coinvolti.
+router.delete('/immagini/:id', requireAuth(), async (req, res) => {
+  const forza = req.query.forza === '1' || req.query.forza === 'true';
+  let conn;
+  try {
+    const [rows] = await db.query('SELECT * FROM immagini_uploads WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Immagine non trovata.' });
+    const img = rows[0];
+
+    const ok = await checkAccessByMateria(req.session.user.id, img.id_materia, res);
+    if (!ok) return;
+
+    const esercizi = await immagini.eserciziConImmagine(img.id);
+    if (esercizi.length && !forza) {
+      return res.status(409).json({
+        error: `L'immagine compare in ${esercizi.length} esercizi: conferma l'eliminazione.`,
+        esercizi,
+      });
+    }
+
+    // 1) database (transazione): collegamenti + record
+    conn = await db.getConnection();
+    await conn.beginTransaction();
+    await conn.query('DELETE FROM immagini_esercizi WHERE id_immagine = ?', [img.id]);
+    await conn.query('DELETE FROM immagini_uploads WHERE id = ?', [img.id]);
+    await conn.commit();
+
+    // 2) file su disco: dopo il commit, così un errore del database non lascia
+    //    un record che punta a un file già cancellato
+    let avviso = null;
+    try {
+      await immagini.eliminaFileImmagine(img.nome_file);
+    } catch (e) {
+      console.error('Eliminazione file immagine:', e);
+      avviso = `Record eliminato, ma il file "${img.nome_file}" non è stato rimosso dal server.`;
+    }
+
+    res.json({ success: true, esercizi_scollegati: esercizi.length, avviso });
+  } catch (err) {
+    if (conn) await conn.rollback().catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'Errore server.' });
+  } finally {
+    if (conn) conn.release();
   }
 });
 

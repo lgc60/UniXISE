@@ -4,6 +4,7 @@ import MultipleChoicePanel from './MultipleChoicePanel.jsx';
 import OpenAnswerPanel from './OpenAnswerPanel.jsx';
 import CompletionPanel from './CompletionPanel.jsx';
 import SelectChoicePanel from './SelectChoicePanel.jsx';
+import MathText from './MathText.jsx';
 
 // exercise: il container, con exercise.figli = [{ id, id_tipo_domanda, testo, opzioni_risposta, ... }]
 // savedAnswers: oggetto { [idFiglio]: risposta }
@@ -24,8 +25,17 @@ export default function MultiQuestionPanel({ exercise, savedAnswers, onChange, o
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: 8 }}>
-            {idx + 1}. {figlio.titolo}
+            {/* le sotto-domande ereditano di norma il titolo del padre: lo si ripete solo se diverso */}
+            Domanda {idx + 1}{figlio.titolo && figlio.titolo !== exercise.titolo ? ` — ${figlio.titolo}` : ''}
           </div>
+
+          {/* Testo della sotto-domanda per i tipi i cui pannelli mostrano solo le opzioni
+              (per completamento e select il testo è già nel pannello, con il campo inserito) */}
+          {[2, 3, 4].includes(figlio.id_tipo_domanda) && figlio.testo && (
+            <div style={{ marginBottom: 8 }}>
+              <MathText html={figlio.testo} />
+            </div>
+          )}
 
           {figlio.id_tipo_domanda === 2 && (
             <SingleChoicePanel

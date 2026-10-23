@@ -4,6 +4,21 @@ export default function MathText({ html }) {
     const ref = useRef(null);
     const [mathJaxReady, setMathJaxReady] = useState(false);
 
+    // Immagini degli esercizi: <img src="image:ID"> → /uploads/images/<file>
+    // (risoluzione fornita dallo script globale /js/global.js → window.Nexus.Images)
+    const [, setImagesVersion] = useState(0);
+    const images = typeof window !== "undefined" && window.Nexus ? window.Nexus.Images : null;
+    const resolvedHtml = images ? images.resolveHtml(html) : html;
+
+    useEffect(() => {
+        if (!images) return;
+        const ids = images.idsInHtml(html).filter(id => images.url(id) === undefined);
+        if (!ids.length) return;
+        let active = true;
+        images.ensure(ids).then(() => { if (active) setImagesVersion(v => v + 1); });
+        return () => { active = false; };
+    }, [html, images]);
+
     // 1. Questo useEffect serve SOLO a caricare lo script di MathJax al boot (gira una volta sola)
     useEffect(() => {
         if (window.MathJax && window.MathJax.typesetPromise) {
@@ -72,7 +87,7 @@ export default function MathText({ html }) {
             ref={ref}
             className="exercise-description"
             dangerouslySetInnerHTML={{
-                __html: html,
+                __html: resolvedHtml,
             }}
         />
     );
