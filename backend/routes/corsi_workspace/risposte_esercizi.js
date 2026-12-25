@@ -27,6 +27,27 @@ router.post("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.body.idEserci
 
         await conn.beginTransaction();
 
+        // FOR UPDATE: una consegna contemporanea attende la fine del salvataggio
+        const [[esercitazione]] = await conn.execute(
+            `
+            SELECT consegnata
+            FROM esercitazioni
+            WHERE id = ? AND id_utente = ?
+            FOR UPDATE
+            `,
+            [idEsercitazione, idUtente]
+        );
+
+        if (!esercitazione) {
+            await conn.rollback();
+            return res.status(404).json({ errore: "Esercitazione non trovata." });
+        }
+
+        if (esercitazione.consegnata) {
+            await conn.rollback();
+            return res.status(409).json({ errore: "Esercitazione già consegnata." });
+        }
+
         if (idEsercizioPadre && Array.isArray(risposteGruppo)) {
             const punteggiFigli = [];
 

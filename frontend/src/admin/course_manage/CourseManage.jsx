@@ -59,9 +59,9 @@ function VisibilitaBadge({ tipo }) {
   const isEsame = tipo === "ESAME";
   return (
     <span style={{
-      background: isEsame ? "var(--accent-warning)20" : "var(--accent-success)20",
+      background: isEsame ? "color-mix(in srgb, var(--accent-warning) 13%, transparent)" : "color-mix(in srgb, var(--accent-success) 13%, transparent)",
       color:      isEsame ? "var(--accent-warning)"   : "var(--accent-success)",
-      border:     `1px solid ${isEsame ? "var(--accent-warning)44" : "var(--accent-success)44"}`,
+      border:     `1px solid ${isEsame ? "color-mix(in srgb, var(--accent-warning) 27%, transparent)" : "color-mix(in srgb, var(--accent-success) 27%, transparent)"}`,
       padding: "3px 10px", borderRadius: "999px",
       fontSize: ".73rem", fontWeight: 700, whiteSpace: "nowrap",
     }}>

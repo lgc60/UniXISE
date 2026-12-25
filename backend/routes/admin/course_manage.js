@@ -258,11 +258,29 @@ router.post('/materia/:id/esercizi', requireAuth(), checkManagerAccess, async (r
 });
 
 
+// Allinea le opzioni di un esercizio a quelle ricevute, mantenendo gli id esistenti:
+// le risposte degli studenti contengono l'id dell'opzione scelta.
+async function sincronizzaOpzioni(conn, idEsercizio, opzioni) {
+  const [rows] = await conn.query('SELECT id FROM opzioni_risposta WHERE id_esercizio = ?', [idEsercizio]);
+  const daEliminare = new Set(rows.map(r => r.id));
+  for (const op of (opzioni || []).filter(o => o.testo_opzione?.trim())) {
+    const valori = [op.testo_opzione.trim(), op.corretta ? 1 : 0];
+    if (daEliminare.delete(Number(op.id))) {
+      await conn.query('UPDATE opzioni_risposta SET testo_opzione = ?, corretta = ? WHERE id = ?', [...valori, op.id]);
+    } else {
+      await conn.query('INSERT INTO opzioni_risposta (testo_opzione, corretta, id_esercizio) VALUES (?, ?, ?)', [...valori, idEsercizio]);
+    }
+  }
+  if (daEliminare.size) await conn.query('DELETE FROM opzioni_risposta WHERE id IN (?)', [[...daEliminare]]);
+}
+
+
 // PUT /api/manager/esercizi/:id
-// Aggiorna un esercizio esistente (rimpiazza opzioni, test case e tag)
+// Aggiorna un esercizio esistente (rimpiazza test case e tag; opzioni e
+// sotto-domande mantengono il proprio id, a cui sono legate le risposte date)
 router.put('/esercizi/:id', requireAuth(), async (req, res) => {
   const {
-    titolo, testo, tipo = 'PUBBLICO', lang,
+    titolo, testo, tipo = 'PUBBLICO', lang, evaluate_complexity,
     tag_ids = [], nuovo_tag,
     opzioni = [], test_case: testCases = [],
     figli = [], modalita_punteggio = null,
@@ -284,8 +302,8 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
     await conn.beginTransaction();
 
     await conn.query(
-      'UPDATE esercizi SET titolo = ?, testo = ?, tipo = ?, lang = ? WHERE id = ?',
-      [titolo.trim(), testo.trim(), tipo, lang || null, req.params.id]
+      'UPDATE esercizi SET titolo = ?, testo = ?, tipo = ?, lang = ?, evaluate_complexity = COALESCE(?, evaluate_complexity) WHERE id = ?',
+      [titolo.trim(), testo.trim(), tipo, lang || null, evaluate_complexity == null ? null : (evaluate_complexity ? 1 : 0), req.params.id]
     );
 
     // Collegamenti alle immagini presenti nel testo (<img src="image:ID">)
@@ -313,14 +331,7 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
       await conn.query('INSERT INTO esercizi_tag (id_esercizio, id_tag) VALUES (?, ?)', [req.params.id, tagId]);
     }
 
-    // Opzioni (rimpiazza)
-    await conn.query('DELETE FROM opzioni_risposta WHERE id_esercizio = ?', [req.params.id]);
-    for (const op of opzioni.filter(o => o.testo_opzione?.trim())) {
-      await conn.query(
-        'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
-        [req.params.id, op.testo_opzione.trim(), op.corretta ? 1 : 0]
-      );
-    }
+    await sincronizzaOpzioni(conn, req.params.id, opzioni);
 
     // Test case (rimpiazza; CASCADE non copre questo caso perché non stiamo eliminando l'esercizio)
     await conn.query('DELETE FROM test_case WHERE id_esercizio = ?', [req.params.id]);
@@ -331,33 +342,40 @@ router.put('/esercizi/:id', requireAuth(), async (req, res) => {
       );
     }
 
-    // Sotto-domande (rimpiazza)
+    // Sotto-domande: aggiorna quelle esistenti, aggiunge le nuove, elimina quelle tolte
+    // (eliminare una sotto-domanda elimina a cascata anche le risposte degli studenti)
     if (figli.length) {
       if (!['TUTTO_O_NIENTE', 'PROPORZIONALE'].includes(modalita_punteggio)) {
         throw new Error("modalita_punteggio obbligatoria per esercizi compositi.");
       }
       await conn.query('UPDATE esercizi SET modalita_punteggio = ? WHERE id = ?', [modalita_punteggio, req.params.id]);
-      // immagini_esercizi non ha ON DELETE CASCADE: prima si rimuovono i collegamenti delle vecchie sotto-domande
+      // immagini_esercizi non ha ON DELETE CASCADE: i collegamenti si tolgono qui e si ricreano sotto
       await immagini.scollegaImmaginiEsercizio(conn, req.params.id, true);
-      await conn.query('DELETE FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
+      const [vecchi] = await conn.query('SELECT id FROM esercizi WHERE id_esercizio_padre = ?', [req.params.id]);
+      const daEliminare = new Set(vecchi.map(v => v.id));
 
       let ordine = 1;
       for (const figlio of figli) {
-        const [figlioResult] = await conn.query(
-          `INSERT INTO esercizi
-             (titolo, testo, tipo, lang, id_materia, id_autore, id_tipo_domanda, evaluate_complexity, id_esercizio_padre, ordine_nel_gruppo)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-          [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, existing[0].id_materia, req.session.user.id, figlio.id_tipo_domanda, req.params.id, ordine++]
-        );
-        const figlioId = figlioResult.insertId;
-        immaginiMancanti.push(...await immagini.sincronizzaImmaginiEsercizio(conn, figlioId, figlio.testo));
-        for (const op of (figlio.opzioni || []).filter(o => o.testo_opzione?.trim())) {
+        const valori = [figlio.titolo?.trim() || titolo.trim(), figlio.testo.trim(), tipo, figlio.lang || null, figlio.id_tipo_domanda, ordine++];
+        let figlioId = Number(figlio.id);
+        if (daEliminare.delete(figlioId)) {
           await conn.query(
-            'INSERT INTO opzioni_risposta (id_esercizio, testo_opzione, corretta) VALUES (?, ?, ?)',
-            [figlioId, op.testo_opzione.trim(), op.corretta ? 1 : 0]
+            'UPDATE esercizi SET titolo = ?, testo = ?, tipo = ?, lang = ?, id_tipo_domanda = ?, ordine_nel_gruppo = ? WHERE id = ?',
+            [...valori, figlioId]
           );
+        } else {
+          const [nuovo] = await conn.query(
+            `INSERT INTO esercizi
+               (titolo, testo, tipo, lang, id_tipo_domanda, ordine_nel_gruppo, id_materia, id_autore, evaluate_complexity, id_esercizio_padre)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+            [...valori, existing[0].id_materia, req.session.user.id, req.params.id]
+          );
+          figlioId = nuovo.insertId;
         }
+        immaginiMancanti.push(...await immagini.sincronizzaImmaginiEsercizio(conn, figlioId, figlio.testo));
+        await sincronizzaOpzioni(conn, figlioId, figlio.opzioni);
       }
+      if (daEliminare.size) await conn.query('DELETE FROM esercizi WHERE id IN (?)', [[...daEliminare]]);
     } else {
       await conn.query('UPDATE esercizi SET modalita_punteggio = NULL WHERE id = ?', [req.params.id]);
     }

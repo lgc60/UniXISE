@@ -31,7 +31,7 @@ function RuoloBadge({ nome_ruolo }) {
   const { color } = map[nome_ruolo] ?? { color: "var(--text-muted)" };
   return (
     <span style={{
-      background: color + "22", color, border: `1px solid ${color}44`,
+      background: `color-mix(in srgb, ${color} 13%, transparent)`, color, border: `1px solid color-mix(in srgb, ${color} 27%, transparent)`,
       padding: "2px 8px", borderRadius: "999px", fontSize: ".72rem", fontWeight: 700,
     }}>
       {nome_ruolo}
@@ -247,7 +247,7 @@ export default function App() {
 
             {errore && (
               <div style={{
-                background: "var(--accent-danger)18", border: "1px solid var(--accent-danger)44",
+                background: "color-mix(in srgb, var(--accent-danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--accent-danger) 27%, transparent)",
                 borderLeft: "4px solid var(--accent-danger)", borderRadius: "var(--radius-sm)",
                 padding: "8px 12px", color: "var(--accent-danger)", fontSize: ".88rem", marginBottom: 12,
               }}>{errore}</div>

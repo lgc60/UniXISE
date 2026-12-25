@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import RichTextEditor from "./RichTextEditor";
 import ImagePickerModal from "./ImagePickerModal";
 import MathText from "./MathText.jsx";
+import LatexFieldTools from "./latex/LatexFieldTools";
 import { imageRef } from "./imageApi";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -212,6 +213,14 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
   function updateOpzioneFiglio(i, j, field, value) {
     setFigli(prev => prev.map((f, idx) => idx === i
       ? { ...f, opzioni: f.opzioni.map((o, oi) => oi === j ? { ...o, [field]: value } : o) }
+      : f
+    ));
+  }
+
+  // Come setUnicaCorretta, ma per le opzioni di una sotto-domanda
+  function setUnicaCorrettaFiglio(i, j) {
+    setFigli(prev => prev.map((f, idx) => idx === i
+      ? { ...f, opzioni: f.opzioni.map((o, oi) => ({ ...o, corretta: oi === j })) }
       : f
     ));
   }
@@ -453,11 +462,10 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
       <option value="typescript">TypeScript</option>
     </select>
 
-    <br /><br />
-
-    <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: ".85rem", color: "var(--text-secondary)", flexShrink: 0 }}>
+    <label className="form-check">
       <input
         type="checkbox"
+        className="form-check-input"
         checked={evalComplex === 1}
         onChange={e => setEvalComplex(e.target.checked ? 1 : 0)}
       />
@@ -570,6 +578,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                   </button>
                 </div>
 
+                <LatexFieldTools>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {opzioni.map((op, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -581,7 +590,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                           checked={!!op.corretta}
                           onChange={e => updateOpzione(i, "corretta", e.target.checked)}
                           title="Corretta"
-                          style={{ width: 17, height: 17, flexShrink: 0, cursor: "pointer" }}
+                          className="form-check-input"
                         />
                       ) : (
                         <input
@@ -589,7 +598,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                           checked={!!op.corretta}
                           onChange={() => setUnicaCorretta(i)}
                           title="Corretta"
-                          style={{ width: 17, height: 17, flexShrink: 0, cursor: "pointer" }}
+                          className="form-check-input"
                         />
                       )}
 
@@ -617,13 +626,14 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                     </div>
                   ))}
                 </div>
+                </LatexFieldTools>
 
                 <div style={{ fontSize: ".78rem", color: "var(--text-muted)", marginTop: 8, display: "flex", alignItems: "center", gap: 4 }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 14 }}>info</span>
                   {isMultipla
                     ? "Spunta tutte le risposte corrette."
                     : isCompletamento
-                    ? "Spunta le risposte attese (case-sensitive)."
+                    ? "Spunta la risposta attesa (maiuscole e spazi in più non contano)."
                     : "Seleziona l'unica risposta corretta con il radio."}
                 </div>
               </div>
@@ -631,12 +641,12 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
 
             {/* ── Esercizio composito (sotto-domande) ── */}
             <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: 16, marginTop: 4 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <label className="form-check">
                 <input
                   type="checkbox"
+                  className="form-check-input"
                   checked={isComposito}
                   onChange={e => setIsComposito(e.target.checked)}
-                  style={{ width: 17, height: 17 }}
                 />
                 <span className="form-label" style={{ margin: 0 }}>
                   Esercizio composito (più sotto-domande in un unico esercizio)
@@ -678,6 +688,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                         ))}
                       </select>
 
+                      <LatexFieldTools>
                       <textarea
                         ref={el => { figliTextareaRefs.current[i] = el; }}
                         className="form-input"
@@ -703,8 +714,8 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                         </span>
                       </div>
 
-                      {/* Anteprima quando il testo contiene immagini */}
-                      {/<img\b/i.test(f.testo || "") && (
+                      {/* Anteprima quando il testo contiene immagini o formule */}
+                      {/<img\b|\$/i.test(f.testo || "") && (
                         <div style={{
                           border: "1px dashed var(--border-color)", borderRadius: "var(--radius-sm)",
                           padding: "8px 10px", marginBottom: 8, fontSize: ".9rem",
@@ -721,10 +732,13 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                           {(f.opzioni || []).map((op, j) => (
                             <div key={j} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <input
-                                type="checkbox"
+                                type={SINGLE_CORRECT.includes(f.id_tipo_domanda) ? "radio" : "checkbox"}
+                                className="form-check-input"
                                 checked={!!op.corretta}
-                                onChange={e => updateOpzioneFiglio(i, j, "corretta", e.target.checked)}
-                                style={{ width: 16, height: 16 }}
+                                onChange={e => SINGLE_CORRECT.includes(f.id_tipo_domanda)
+                                  ? setUnicaCorrettaFiglio(i, j)
+                                  : updateOpzioneFiglio(i, j, "corretta", e.target.checked)}
+                                title="Corretta"
                               />
                               <input
                                 className="form-input"
@@ -747,6 +761,7 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                           </button>
                         </div>
                       )}
+                      </LatexFieldTools>
                     </div>
                   ))}
 
@@ -797,9 +812,10 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
                           onChange={e => updateTestCase(i, "nome_test", e.target.value)}
                           placeholder="Nome del test (es: Caso base)"
                         />
-                        <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: ".85rem", color: "var(--text-secondary)", flexShrink: 0 }}>
+                        <label className="form-check">
                           <input
                             type="checkbox"
+                            className="form-check-input"
                             checked={!!tc.visibile}
                             onChange={e => updateTestCase(i, "visibile", e.target.checked)}
                           />
@@ -839,8 +855,8 @@ export default function ExerciseModal({ materiaId, esercizioId, tags, onClose, o
             {/* ── Errore ── */}
             {error && (
               <div style={{
-                background: "var(--accent-danger)18",
-                border: "1px solid var(--accent-danger)44",
+                background: "color-mix(in srgb, var(--accent-danger) 9%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--accent-danger) 27%, transparent)",
                 borderLeft: "4px solid var(--accent-danger)",
                 borderRadius: "var(--radius-sm)",
                 padding: "10px 14px",

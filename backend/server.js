@@ -38,9 +38,9 @@ app.use(
                 defaultSrc: ["'self'"],
                 scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "https://accounts.google.com/gsi/client"],
                 workerSrc: ["'self'", "blob:"],
-                styleSrc: ["'self'", "'unsafe-inline'"],
+                styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
                 imgSrc: ["'self'", "data:", "https:"],
-                fontSrc: ["'self'", "data:"],
+                fontSrc: ["'self'", "data:", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
                 connectSrc: ["'self'", "https://accounts.google.com", "https://oauth2.googleapis.com"],
                 frameSrc: ["'self'", "https://accounts.google.com"]
             }

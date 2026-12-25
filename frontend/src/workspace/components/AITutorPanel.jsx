@@ -53,8 +53,8 @@ const formatMessage = (content) => {
     // Normalizza i delimitatori alternativi del LaTeX in $ / $$, PRIMA di
     // isolare i blocchi (altrimenti \[ \] non verrebbero riconosciuti)
     const cleanContent = content
-        .replace(/\\\[/g, "$$")
-        .replace(/\\\]/g, "$$")
+        .replace(/\\\[/g, "$$$$")
+        .replace(/\\\]/g, "$$$$")
         .replace(/\\\(/g, "$")
         .replace(/\\\)/g, "$");
 

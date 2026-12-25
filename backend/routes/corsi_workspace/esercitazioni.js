@@ -33,81 +33,86 @@ router.get("/:id/info", async (req, res) => {
 
 
 
+// Salva le risposte inviate con la consegna, solo per gli esercizi dell'esercitazione.
+// La risposta di un esercizio composito è un oggetto { idSottoDomanda: risposta }:
+// ogni sotto-domanda va salvata anche singolarmente, perché è lì che viene corretta.
+async function salvaRisposteConsegna(idEsercitazione, idUtente, risposte) {
+
+    const [esercizi] = await db.execute(
+        `
+        SELECT ee.id_esercizio, figli.id AS id_figlio
+        FROM esercizi_esercitazioni ee
+        LEFT JOIN esercizi figli ON figli.id_esercizio_padre = ee.id_esercizio
+        WHERE ee.id_esercitazione = ?
+        `,
+        [idEsercitazione]
+    );
+
+    const daSalvare = new Map();
+
+    for (const { id_esercizio, id_figlio } of esercizi) {
+        const risposta = risposte[id_esercizio];
+        if (risposta === undefined) continue;
+
+        daSalvare.set(id_esercizio, risposta);
+
+        // sotto-domanda senza risposta: stringa vuota, come nel salvataggio dal workspace
+        if (id_figlio !== null) {
+            daSalvare.set(id_figlio, risposta?.[id_figlio] ?? "");
+        }
+    }
+
+    for (const [idEsercizio, risposta] of daSalvare) {
+        await db.execute(
+            `
+            INSERT INTO risposte_utente
+            (
+                id_utente,
+                id_esercitazione,
+                id_esercizio,
+                risposta
+            )
+            VALUES (?, ?, ?, ?)
+
+            ON DUPLICATE KEY UPDATE
+                risposta = VALUES(risposta),
+                data_ora = CURRENT_TIMESTAMP
+            `,
+            [
+                idUtente,
+                idEsercitazione,
+                idEsercizio,
+                JSON.stringify(risposta)
+            ]
+        );
+    }
+}
+
+
 // FUNZIONE PER CONSEGNA
+// Restituisce false se l'esercitazione era già stata consegnata (o non è dell'utente).
+// risposte = null: valuta solo le risposte già salvate (consegna automatica).
 
 async function consegnaEsercitazione(idEsercitazione, idUtente, risposte = null) {
 
-
-    // prima salva le risposte, se ci sono
-    if (risposte) {
-
-        const vociRisposte = Object.entries(risposte);
-
-        for (const [idEsercizio, valoreRisposta] of vociRisposte) {
-
-            await db.execute(
-                `
-                INSERT INTO risposte_utente
-                (
-                    id_utente,
-                    id_esercitazione,
-                    id_esercizio,
-                    risposta
-                )
-                VALUES (?, ?, ?, ?)
-
-                ON DUPLICATE KEY UPDATE
-                    risposta = VALUES(risposta),
-                    data_ora = CURRENT_TIMESTAMP
-                `,
-                [
-                    idUtente,
-                    idEsercitazione,
-                    idEsercizio,
-                    JSON.stringify(valoreRisposta)
-                ]
-            );
-
-        }
-
-    }
-
-
-    const vociRisposte = Object.entries(risposte);
-        for (const [idEsercizio, valoreRisposta] of vociRisposte) {
-            await db.execute(
-                `
-                INSERT INTO risposte_utente
-                (
-                    id_utente,
-                    id_esercitazione,
-                    id_esercizio,
-                    risposta
-                )
-                VALUES (?, ?, ?, ?)
-
-                ON DUPLICATE KEY UPDATE
-                    risposta = VALUES(risposta),
-                    data_ora = CURRENT_TIMESTAMP
-                `,
-                [
-                    idUtente,
-                    idEsercitazione,
-                    idEsercizio,
-                    JSON.stringify(valoreRisposta)
-                ]
-            );
-        }
-
         /* CHIUSURA ESERCITAZIONE */
-        await db.execute(
+        // La condizione su "consegnata" fa passare una sola richiesta, anche se ne
+        // arrivano due insieme: i punti non possono essere accreditati due volte.
+        const [chiusura] = await db.execute(
             `
             UPDATE esercitazioni
             SET data_ora_fine = NOW(), consegnata = 1
-            WHERE id = ?
+            WHERE id = ? AND id_utente = ? AND consegnata = 0
             `,
-            [idEsercitazione]
+            [idEsercitazione, idUtente]
         );
+
+        if (chiusura.affectedRows === 0) return false;
+
+        /* SALVATAGGIO RISPOSTE */
+        if (risposte) {
+            await salvaRisposteConsegna(idEsercitazione, idUtente, risposte);
+        }
 
         /* RECUPERO RISPOSTE */
         const [risultati] = await db.execute(
@@ -417,10 +422,16 @@ for (const risposta of risultati) {
         );
 
 
-        const selezionate =
+        // una sotto-domanda senza risposta è salvata come stringa vuota
+        const rispostaMultipla =
             JSON.parse(
                 risposta.risposta
-            ).map(Number);
+            );
+
+        const selezionate =
+            Array.isArray(rispostaMultipla)
+                ? rispostaMultipla.map(Number)
+                : [];
 
 
         const corretteIds =
@@ -485,6 +496,12 @@ for (const risposta of risultati) {
             JSON.parse(
                 risposta.esito_test_case
             );
+
+
+        // senza test case l'esercizio non è valutabile: il punteggio resta NULL
+        if (esiti.length === 0) {
+            continue;
+        }
 
 
         let superati = 0;
@@ -761,9 +778,7 @@ if (
 
 //#endregion
 
-
-
-
+    return true;
 
 }
 
@@ -783,18 +798,25 @@ router.post("/:id/consegna", async (req, res) => {
 
     try {
 
-        const [gia_consegnata] = await db.execute(
+        const [righe] = await db.execute(
         `
-        SELECT *
+        SELECT consegnata
         FROM esercitazioni
         WHERE id = ?
         AND id_utente = ?
-        AND consegnata = 1
         `,
         [idEsercitazione, idUtente]
     );
 
-        if(gia_consegnata.length > 0){
+        // l'esercitazione non esiste o appartiene a un altro utente
+        if(righe.length === 0){
+            return res.status(404).json({
+                success: false,
+                message: "Esercitazione non trovata."
+            });
+        }
+
+        if(righe[0].consegnata){
             // esercitazione già consegnata: non ri-esegue consegna
             console.log("esercitazione già consegnata!");
             res.status(409).json({
@@ -804,7 +826,15 @@ router.post("/:id/consegna", async (req, res) => {
         } else {
             // non ancora consegnata: può consegnare
 
-            await consegnaEsercitazione(idEsercitazione, idUtente, risposte);
+            const consegnaEseguita = await consegnaEsercitazione(idEsercitazione, idUtente, risposte);
+
+            // un'altra richiesta l'ha consegnata nel frattempo
+            if (!consegnaEseguita) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Esercitazione già consegnata."
+                });
+            }
 
         res.json({
             success: true
@@ -1009,6 +1039,11 @@ router.get("/", unipiGuard(req => getIdMateriaDaEsercitazione(req.query.id)), as
             'SELECT esercitazioni.data_ora_scadenza, esercitazioni.tipo, esercitazioni.consegnata FROM esercitazioni, utenti WHERE esercitazioni.id_utente = utenti.id AND utenti.id = ? AND esercitazioni.id = ?',
             [idUtente, id]
         )
+
+        // l'esercitazione non esiste o appartiene a un altro utente
+        if (esame_params.length === 0) {
+            return res.status(404).json({ errore: "Esercitazione non trovata." });
+        }
 
         const scadenza_esercitazione = new Date(esame_params[0].data_ora_scadenza)
         const tipo_esercitazione = esame_params[0].tipo

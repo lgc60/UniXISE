@@ -23,7 +23,7 @@ function VisibilitaMini({ tipo }) {
   return (
     <span style={{
       color: esame ? "var(--accent-warning)" : "var(--accent-success)",
-      border: `1px solid ${esame ? "var(--accent-warning)44" : "var(--accent-success)44"}`,
+      border: `1px solid ${esame ? "color-mix(in srgb, var(--accent-warning) 27%, transparent)" : "color-mix(in srgb, var(--accent-success) 27%, transparent)"}`,
       padding: "2px 8px", borderRadius: 999, fontSize: ".7rem", fontWeight: 700, whiteSpace: "nowrap",
     }}>
       {esame ? "Esame" : "Pubblico"}
@@ -192,7 +192,7 @@ export default function ImageLibrary({ materiaId, immagini, setImmagini, openMod
           {usata ? (
             <>
               <div style={{
-                background: "var(--accent-warning)18", border: "1px solid var(--accent-warning)44",
+                background: "color-mix(in srgb, var(--accent-warning) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--accent-warning) 27%, transparent)",
                 borderLeft: "4px solid var(--accent-warning)", borderRadius: "var(--radius-sm)",
                 padding: "10px 14px", fontSize: ".9rem",
               }}>

@@ -155,7 +155,8 @@ async function executeTS(testCases, codice, withComplexity = false) {
     }));
 
 
-    const foundMethods = withComplexity ? findMethodCalls(codice) : [];
+    // sul codice transpilato: acorn non riconosce la sintassi TypeScript
+    const foundMethods = withComplexity ? findMethodCalls(codiceJs) : [];
 
     const helperCode = withComplexity
         ? ts.transpileModule(

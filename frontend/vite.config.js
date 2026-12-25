@@ -4,12 +4,16 @@ import path from "path";
 import fs from "fs";
 
 const dirSrc = path.resolve("./src");
+const dirDist = path.join(dirSrc, "dist");
 
 function trovaIndex(dir) {
     const risultati = {};
 
     for (const elemento of fs.readdirSync(dir, { withFileTypes: true })) {
         const percorso = path.join(dir, elemento.name);
+
+        // esclude le pagine generate dalla build precedente
+        if (percorso === dirDist) continue;
 
         if (elemento.isDirectory()) {
             Object.assign(risultati, trovaIndex(percorso));

@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from "react";
-import { EditorContent, useEditor, Node, mergeAttributes } from "@tiptap/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EditorContent, useEditor, useEditorState, Node, mergeAttributes } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
@@ -9,7 +9,12 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
+import { TextStyleKit } from "@tiptap/extension-text-style";
+import { TableKit } from "@tiptap/extension-table";
 import ImagePickerModal from "./ImagePickerModal";
+import MathText from "./MathText.jsx";
+import LatexPanel from "./latex/LatexPanel";
+import { formulaAt, insertTemplate, toggleDollars } from "./latex/latexEdit";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Immagine dell'esercizio. Nel testo salvato resta il riferimento alla libreria
@@ -74,107 +79,229 @@ const ExerciseImage = Node.create({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Pulsante toolbar
+// Configurazione
 // ─────────────────────────────────────────────────────────────────────────────
-function ToolbarButton({ command, active, disabled, children, title }) {
+const MAX_CHARACTERS = 5000;
+
+// Colori leggibili sia sul tema scuro che su quello chiaro
+const TEXT_COLORS = [
+  ["Rosso", "#ef4444"], ["Arancione", "#ea7317"], ["Verde", "#16a34a"],
+  ["Azzurro", "#0891b2"], ["Blu", "#3b82f6"], ["Viola", "#8b5cf6"], ["Grigio", "#7c8798"],
+];
+const HIGHLIGHT_COLORS = [
+  ["Giallo", "#fde047"], ["Verde", "#86efac"], ["Azzurro", "#93c5fd"], ["Rosa", "#f9a8d4"], ["Arancione", "#fdba74"],
+];
+const FONT_SIZES = [["", "Normale"], ["0.8em", "Piccolo"], ["1.25em", "Grande"], ["1.5em", "Molto grande"]];
+
+const EXTENSIONS = [
+  StarterKit.configure({
+    heading: { levels: [1, 2, 3, 4] },
+    link: false, // usiamo l'estensione Link configurata sotto, con più opzioni
+  }),
+  Link.configure({
+    openOnClick: false,
+    autolink: true,
+    linkOnPaste: true,
+    HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+  }),
+  Highlight.configure({ multicolor: true }),
+  TextAlign.configure({ types: ["heading", "paragraph"] }),
+  TextStyleKit.configure({ fontFamily: false, lineHeight: false }),
+  TableKit.configure({ table: { resizable: false } }),
+  Subscript,
+  Superscript,
+  // senza limite rigido: l'editor taglierebbe i testi già salvati più lunghi
+  CharacterCount,
+  ExerciseImage,
+];
+
+// Nei testi importati il colore è spesso su <strong>, <em> o <u>; l'editor lo
+// riconosce solo sugli <span>: lo sposta lì, altrimenti andrebbe perso.
+function prepareHtml(html) {
+  if (!html) return "<p></p>";
+  if (!/<(strong|b|em|i|u)\b[^>]*style=/i.test(html)) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("strong[style], b[style], em[style], i[style], u[style]").forEach(el => {
+    const { color, backgroundColor } = el.style;
+    if (!color && !backgroundColor) return;
+    const span = doc.createElement("span");
+    span.style.color = color;
+    span.style.backgroundColor = backgroundColor;
+    span.append(...el.childNodes);
+    el.removeAttribute("style");
+    el.append(span);
+  });
+  return doc.body.innerHTML;
+}
+
+// Il browser riscrive i colori salvati come rgb(…): li riporta al formato della tavolozza
+function toHex(color) {
+  const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color || "");
+  return rgb ? "#" + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, "0")).join("") : color || null;
+}
+
+// Testo del blocco in cui si trova il cursore, con posizioni allineate al documento
+// (ogni nodo inline non testuale, come un'immagine, vale un carattere).
+function currentBlock(state) {
+  const { $from, $to, from, to } = state.selection;
+  const same = $from.sameParent($to);
+  const $pos = same ? $from : $to; // selezione su più blocchi: si usa solo la fine
+  if (!$pos.parent.isTextblock) return null;
+  const base = $pos.start();
+  return {
+    base,
+    text: $pos.parent.textBetween(0, $pos.parent.content.size, undefined, "\ufffc"),
+    a: (same ? from : to) - base,
+    b: to - base,
+  };
+}
+
+// Stato della barra: ricalcolato a ogni transazione, quindi anche quando
+// cambia solo la selezione (useEditor da solo non ridisegna il componente).
+function toolbarState({ editor }) {
+  if (!editor) return null;
+  const align = ["center", "right", "justify"].find(v => editor.isActive({ textAlign: v })) || "left";
+  const block = currentBlock(editor.state);
+  const formula = block && formulaAt(block.text, block.a);
+  const textStyle = editor.getAttributes("textStyle");
+  return {
+    bold: editor.isActive("bold"),
+    italic: editor.isActive("italic"),
+    underline: editor.isActive("underline"),
+    strike: editor.isActive("strike"),
+    code: editor.isActive("code"),
+    superscript: editor.isActive("superscript"),
+    subscript: editor.isActive("subscript"),
+    link: editor.isActive("link"),
+    highlight: editor.isActive("highlight"),
+    highlightColor: toHex(editor.getAttributes("highlight").color),
+    color: toHex(textStyle.color),
+    fontSize: textStyle.fontSize || "",
+    heading: [1, 2, 3, 4].find(level => editor.isActive("heading", { level })) || 0,
+    bulletList: editor.isActive("bulletList"),
+    orderedList: editor.isActive("orderedList"),
+    blockquote: editor.isActive("blockquote"),
+    codeBlock: editor.isActive("codeBlock"),
+    table: editor.isActive("table"),
+    image: editor.isActive("exerciseImage"),
+    align,
+    canIndent: editor.can().sinkListItem("listItem"),
+    canOutdent: editor.can().liftListItem("listItem"),
+    canUndo: editor.can().undo(),
+    canRedo: editor.can().redo(),
+    formulaSize: formula ? formula.size : 0,
+    chars: editor.storage.characterCount.characters(),
+    words: editor.storage.characterCount.words(),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Elementi della toolbar
+// ─────────────────────────────────────────────────────────────────────────────
+const Icon = ({ name }) => <span className="material-symbols-outlined">{name}</span>;
+
+function ToolbarButton({ command, active, disabled, children, title, className = "" }) {
   return (
     <button
       type="button"
       title={title}
+      aria-label={title}
+      aria-pressed={active === undefined ? undefined : !!active}
       disabled={disabled}
-      onMouseDown={e => {
-        e.preventDefault();
-        if (!disabled) command();
-      }}
-      className="btn btn-secondary"
-      style={{
-        minWidth: 34,
-        padding: "6px 9px",
-        fontWeight: active ? 800 : 500,
-        background: active ? "var(--primary-light)" : undefined,
-        borderColor: active ? "var(--primary)" : undefined,
-        opacity: disabled ? .45 : 1,
-        cursor: disabled ? "not-allowed" : "pointer",
-      }}
+      onMouseDown={e => e.preventDefault()} // non toglie il focus (e la selezione) al testo
+      onClick={command}
+      className={`rte-btn ${active ? "active" : ""} ${className}`}
     >
       {children}
     </button>
   );
 }
 
-function ToolbarDivider() {
-  return <span style={{ width: 1, height: 24, background: "var(--border-color)", margin: "0 3px" }} />;
+const ToolbarDivider = () => <span className="rte-divider" />;
+
+/** Bottone con tavolozza di colori. onPick(null) rimuove il colore. */
+function ColorButton({ title, colors, current, active, onPick, children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = e => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const pick = color => { setOpen(false); onPick(color); };
+
+  return (
+    <span className="rte-color" ref={ref}>
+      <ToolbarButton title={title} active={active} command={() => setOpen(o => !o)}>
+        {children}
+        <span className="rte-color-bar" style={{ background: current || "transparent" }} />
+      </ToolbarButton>
+      {open && (
+        <span className="rte-popover">
+          {colors.map(([name, color]) => (
+            <button key={color} type="button" title={name} aria-label={name}
+              className={`rte-swatch ${current === color ? "active" : ""}`} style={{ background: color }}
+              onMouseDown={e => e.preventDefault()} onClick={() => pick(color)} />
+          ))}
+          <button type="button" title="Nessun colore" aria-label="Nessun colore" className="rte-swatch none"
+            onMouseDown={e => e.preventDefault()} onClick={() => pick(null)}>
+            <Icon name="format_color_reset" />
+          </button>
+        </span>
+      )}
+    </span>
+  );
 }
 
-const MAX_CHARACTERS = 5000;
-
+// ─────────────────────────────────────────────────────────────────────────────
+// Editor
+// ─────────────────────────────────────────────────────────────────────────────
 export default function RichTextEditor({
   value = "",
   onChange,
   placeholder = "Scrivi il testo dell'esercizio...",
-  maxCharacters = MAX_CHARACTERS,
+  maxCharacters = MAX_CHARACTERS, // soglia di avviso
   materiaId = null, // se indicato, abilita l'inserimento di immagini dalla libreria del corso
 }) {
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
+  const [latexOpen, setLatexOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState("");
 
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        link: false, // usiamo l'estensione Link configurata sotto, con più opzioni
-      }),
-      Underline,
-      Link.configure({
-        openOnClick: false,
-        autolink: true,
-        linkOnPaste: true,
-        HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
-      }),
-      Highlight.configure({ multicolor: false }),
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Subscript,
-      Superscript,
-      Placeholder.configure({ placeholder }),
-      CharacterCount.configure({ limit: maxCharacters }),
-      ExerciseImage,
-    ],
-
-    content: value || "<p></p>",
-
+    extensions: [...EXTENSIONS, Placeholder.configure({ placeholder })],
+    content: prepareHtml(value),
     onUpdate: ({ editor }) => {
       onChange?.(editor.getHTML());
     },
-
     editorProps: {
-      attributes: {
-        class: "rich-text-editor-content",
-        style: `
-          min-height: 140px;
-          padding: 12px;
-          outline: none;
-          border: none;
-          color: var(--text-primary);
-          background: var(--bg-primary);
-          font-family: inherit;
-          font-size: 0.95rem;
-          line-height: 1.5;
-          overflow-y: auto;
-          box-sizing: border-box;
-        `,
-      },
+      attributes: { class: "rich-text-editor-content" },
     },
   });
+
+  const state = useEditorState({ editor, selector: toolbarState });
 
   // Sincronizza il contenuto quando arriva dall'esterno (es. caricamento di un
   // esercizio da modificare), solo se il valore è realmente diverso, per non
   // interrompere la digitazione o resettare la history di undo/redo.
-  React.useEffect(() => {
+  // emitUpdate: false → aprire un esercizio non ne riscrive il testo.
+  useEffect(() => {
     if (!editor) return;
     const newValue = value || "<p></p>";
     if (editor.getHTML() !== newValue) {
-      editor.commands.setContent(newValue, false);
+      editor.commands.setContent(prepareHtml(newValue), { emitUpdate: false });
     }
   }, [editor, value]);
+
+  // Anteprima: aggiornata poco dopo l'ultima modifica, per non ricomporre le formule a ogni tasto
+  useEffect(() => {
+    if (!previewOpen) return;
+    const timer = setTimeout(() => setPreviewHtml(value), 300);
+    return () => clearTimeout(timer);
+  }, [previewOpen, value]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
@@ -193,279 +320,158 @@ export default function RichTextEditor({
     editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   }, [editor]);
 
-  if (!editor) {
+  if (!editor || !state) {
     return null;
   }
 
-  const run = command => command();
-  const chars = editor.storage.characterCount.characters();
-  const words = editor.storage.characterCount.words();
-  const overLimit = maxCharacters && chars > maxCharacters;
+  // esegue un comando sull'editor riportandoci il focus
+  const cmd = build => () => build(editor.chain().focus()).run();
+
+  // applica una modifica calcolata sul testo del blocco corrente (vedi latexEdit.js)
+  function applyLatex(action) {
+    const block = currentBlock(editor.state);
+    if (!block) return;
+    const { base, text, a, b } = block;
+    const { changes, start, end } = action(text, a, b);
+    const { tr } = editor.state;
+    for (const c of [...changes].reverse()) tr.insertText(c.text, base + c.from, base + c.to);
+    tr.setSelection(TextSelection.create(tr.doc, base + start, base + end)).scrollIntoView();
+    editor.view.dispatch(tr);
+    editor.view.focus();
+  }
+
+  const overLimit = maxCharacters && state.chars > maxCharacters;
 
   return (
-    <div
-      className="rich-text-editor"
-      style={{
-        border: "1px solid var(--border-color)",
-        borderRadius: "var(--radius-md)",
-        overflow: "hidden",
-        background: "var(--bg-primary)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          flexWrap: "wrap",
-          padding: 8,
-          borderBottom: "1px solid var(--border-color)",
-          background: "var(--bg-secondary)",
-        }}
-      >
-        <ToolbarButton
-          active={editor.isActive("bold")}
-          command={() => run(() => editor.chain().focus().toggleBold().run())}
-          title="Grassetto (Ctrl+B)"
+    <div className="rich-text-editor">
+      <div className="rte-toolbar">
+        <select
+          className="rte-select"
+          title="Tipo di paragrafo"
+          value={state.heading}
+          onChange={e => {
+            const level = Number(e.target.value);
+            cmd(c => level ? c.setHeading({ level }) : c.setParagraph())();
+          }}
         >
-          <strong>B</strong>
-        </ToolbarButton>
+          <option value={0}>Paragrafo</option>
+          <option value={1}>Titolo 1</option>
+          <option value={2}>Titolo 2</option>
+          <option value={3}>Titolo 3</option>
+          <option value={4}>Titolo 4</option>
+        </select>
 
-        <ToolbarButton
-          active={editor.isActive("italic")}
-          command={() => run(() => editor.chain().focus().toggleItalic().run())}
-          title="Corsivo (Ctrl+I)"
+        <select
+          className="rte-select"
+          title="Dimensione del testo"
+          value={state.fontSize}
+          onChange={e => {
+            const size = e.target.value;
+            cmd(c => size ? c.setFontSize(size) : c.unsetFontSize())();
+          }}
         >
-          <em>I</em>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("underline")}
-          command={() => run(() => editor.chain().focus().toggleUnderline().run())}
-          title="Sottolineato (Ctrl+U)"
-        >
-          <u>U</u>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("strike")}
-          command={() => run(() => editor.chain().focus().toggleStrike().run())}
-          title="Barrato"
-        >
-          <s>S</s>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("highlight")}
-          command={() => run(() => editor.chain().focus().toggleHighlight().run())}
-          title="Evidenzia"
-        >
-          <span style={{ background: "#fde047", color: "#111", padding: "0 3px", borderRadius: 2 }}>H</span>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("code")}
-          command={() => run(() => editor.chain().focus().toggleCode().run())}
-          title="Codice inline"
-        >
-          <span style={{ fontFamily: "monospace" }}>{"</>"}</span>
-        </ToolbarButton>
+          {FONT_SIZES.map(([size, label]) => <option key={size} value={size}>{label}</option>)}
+          {!FONT_SIZES.some(([size]) => size === state.fontSize) && (
+            <option value={state.fontSize}>{state.fontSize}</option>
+          )}
+        </select>
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          active={editor.isActive("heading", { level: 1 })}
-          command={() => run(() => editor.chain().focus().toggleHeading({ level: 1 }).run())}
-          title="Titolo 1"
-        >
-          H1
-        </ToolbarButton>
+        <ToolbarButton active={state.bold} command={cmd(c => c.toggleBold())} title="Grassetto (Ctrl+B)"><Icon name="format_bold" /></ToolbarButton>
+        <ToolbarButton active={state.italic} command={cmd(c => c.toggleItalic())} title="Corsivo (Ctrl+I)"><Icon name="format_italic" /></ToolbarButton>
+        <ToolbarButton active={state.underline} command={cmd(c => c.toggleUnderline())} title="Sottolineato (Ctrl+U)"><Icon name="format_underlined" /></ToolbarButton>
+        <ToolbarButton active={state.strike} command={cmd(c => c.toggleStrike())} title="Barrato"><Icon name="strikethrough_s" /></ToolbarButton>
 
-        <ToolbarButton
-          active={editor.isActive("heading", { level: 2 })}
-          command={() => run(() => editor.chain().focus().toggleHeading({ level: 2 }).run())}
-          title="Titolo 2"
-        >
-          H2
-        </ToolbarButton>
+        <ColorButton title="Colore del testo" colors={TEXT_COLORS} current={state.color} active={!!state.color}
+          onPick={color => cmd(c => color ? c.setColor(color) : c.unsetColor())()}>
+          <Icon name="format_color_text" />
+        </ColorButton>
+        <ColorButton title="Evidenzia" colors={HIGHLIGHT_COLORS} active={state.highlight}
+          current={state.highlight ? state.highlightColor || "#fde047" : null}
+          onPick={color => cmd(c => color ? c.setHighlight({ color }) : c.unsetHighlight())()}>
+          <Icon name="ink_highlighter" />
+        </ColorButton>
 
-        <ToolbarButton
-          active={editor.isActive("heading", { level: 3 })}
-          command={() => run(() => editor.chain().focus().toggleHeading({ level: 3 }).run())}
-          title="Titolo 3"
-        >
-          H3
-        </ToolbarButton>
+        <ToolbarButton active={state.superscript} command={cmd(c => c.unsetSubscript().toggleSuperscript())} title="Apice"><Icon name="superscript" /></ToolbarButton>
+        <ToolbarButton active={state.subscript} command={cmd(c => c.unsetSuperscript().toggleSubscript())} title="Pedice"><Icon name="subscript" /></ToolbarButton>
+        <ToolbarButton active={state.code} command={cmd(c => c.toggleCode())} title="Codice in riga"><Icon name="code" /></ToolbarButton>
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          active={editor.isActive("bulletList")}
-          command={() => run(() => editor.chain().focus().toggleBulletList().run())}
-          title="Elenco puntato"
-        >
-          ••
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("orderedList")}
-          command={() => run(() => editor.chain().focus().toggleOrderedList().run())}
-          title="Elenco numerato"
-        >
-          1.
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("blockquote")}
-          command={() => run(() => editor.chain().focus().toggleBlockquote().run())}
-          title="Citazione"
-        >
-          ❝
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("codeBlock")}
-          command={() => run(() => editor.chain().focus().toggleCodeBlock().run())}
-          title="Blocco di codice"
-        >
-          {"{ }"}
-        </ToolbarButton>
-
-        <ToolbarButton
-          command={() => run(() => editor.chain().focus().setHorizontalRule().run())}
-          title="Linea orizzontale"
-        >
-          ―
-        </ToolbarButton>
+        <ToolbarButton active={state.align === "left"} command={cmd(c => c.unsetTextAlign())} title="Allinea a sinistra"><Icon name="format_align_left" /></ToolbarButton>
+        <ToolbarButton active={state.align === "center"} command={cmd(c => c.setTextAlign("center"))} title="Allinea al centro"><Icon name="format_align_center" /></ToolbarButton>
+        <ToolbarButton active={state.align === "right"} command={cmd(c => c.setTextAlign("right"))} title="Allinea a destra"><Icon name="format_align_right" /></ToolbarButton>
+        <ToolbarButton active={state.align === "justify"} command={cmd(c => c.setTextAlign("justify"))} title="Giustifica"><Icon name="format_align_justify" /></ToolbarButton>
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          active={editor.isActive({ textAlign: "left" })}
-          command={() => run(() => editor.chain().focus().setTextAlign("left").run())}
-          title="Allinea a sinistra"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>format_align_left</span>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive({ textAlign: "center" })}
-          command={() => run(() => editor.chain().focus().setTextAlign("center").run())}
-          title="Allinea al centro"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>format_align_center</span>
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive({ textAlign: "right" })}
-          command={() => run(() => editor.chain().focus().setTextAlign("right").run())}
-          title="Allinea a destra"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>format_align_right</span>
-        </ToolbarButton>
+        <ToolbarButton active={state.bulletList} command={cmd(c => c.toggleBulletList())} title="Elenco puntato"><Icon name="format_list_bulleted" /></ToolbarButton>
+        <ToolbarButton active={state.orderedList} command={cmd(c => c.toggleOrderedList())} title="Elenco numerato"><Icon name="format_list_numbered" /></ToolbarButton>
+        <ToolbarButton disabled={!state.canOutdent} command={cmd(c => c.liftListItem("listItem"))} title="Riduci livello dell'elenco (Shift+Tab)"><Icon name="format_indent_decrease" /></ToolbarButton>
+        <ToolbarButton disabled={!state.canIndent} command={cmd(c => c.sinkListItem("listItem"))} title="Aumenta livello dell'elenco (Tab)"><Icon name="format_indent_increase" /></ToolbarButton>
+        <ToolbarButton active={state.blockquote} command={cmd(c => c.toggleBlockquote())} title="Citazione"><Icon name="format_quote" /></ToolbarButton>
+        <ToolbarButton active={state.codeBlock} command={cmd(c => c.toggleCodeBlock())} title="Blocco di codice"><Icon name="code_blocks" /></ToolbarButton>
+        <ToolbarButton active={state.table} disabled={state.table} title="Inserisci tabella"
+          command={cmd(c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}><Icon name="table" /></ToolbarButton>
+        <ToolbarButton command={cmd(c => c.setHorizontalRule())} title="Linea orizzontale"><Icon name="horizontal_rule" /></ToolbarButton>
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          active={editor.isActive("superscript")}
-          command={() => run(() => editor.chain().focus().toggleSuperscript().run())}
-          title="Apice"
-        >
-          x²
-        </ToolbarButton>
-
-        <ToolbarButton
-          active={editor.isActive("subscript")}
-          command={() => run(() => editor.chain().focus().toggleSubscript().run())}
-          title="Pedice"
-        >
-          x₂
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          active={editor.isActive("link")}
-          command={setLink}
-          title="Inserisci/modifica link"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>link</span>
-        </ToolbarButton>
-
-        {editor.isActive("link") && (
-          <ToolbarButton
-            command={() => run(() => editor.chain().focus().unsetLink().run())}
-            title="Rimuovi link"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>link_off</span>
-          </ToolbarButton>
+        <ToolbarButton active={state.link} command={setLink} title="Inserisci o modifica link"><Icon name="link" /></ToolbarButton>
+        {state.link && (
+          <ToolbarButton command={cmd(c => c.extendMarkRange("link").unsetLink())} title="Rimuovi link"><Icon name="link_off" /></ToolbarButton>
         )}
-
         {materiaId && (
-          <ToolbarButton
-            active={editor.isActive("exerciseImage")}
-            command={() => setImagePickerOpen(true)}
-            title="Inserisci immagine dalla libreria del corso"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>image</span>
-          </ToolbarButton>
+          <ToolbarButton active={state.image} command={() => setImagePickerOpen(true)} title="Inserisci immagine dalla libreria del corso"><Icon name="image" /></ToolbarButton>
         )}
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          command={() => run(() => editor.chain().focus().unsetAllMarks().clearNodes().run())}
-          title="Rimuovi formattazione"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>format_clear</span>
-        </ToolbarButton>
+        <ToolbarButton command={cmd(c => c.unsetAllMarks().clearNodes())} title="Rimuovi formattazione"><Icon name="format_clear" /></ToolbarButton>
+        <ToolbarButton disabled={!state.canUndo} command={cmd(c => c.undo())} title="Annulla (Ctrl+Z)"><Icon name="undo" /></ToolbarButton>
+        <ToolbarButton disabled={!state.canRedo} command={cmd(c => c.redo())} title="Ripristina (Ctrl+Y)"><Icon name="redo" /></ToolbarButton>
 
         <ToolbarDivider />
 
-        <ToolbarButton
-          disabled={!editor.can().undo()}
-          command={() => run(() => editor.chain().focus().undo().run())}
-          title="Annulla (Ctrl+Z)"
-        >
-          ↶
-        </ToolbarButton>
-
-        <ToolbarButton
-          disabled={!editor.can().redo()}
-          command={() => run(() => editor.chain().focus().redo().run())}
-          title="Ripristina (Ctrl+Y)"
-        >
-          ↷
-        </ToolbarButton>
+        <ToolbarButton active={latexOpen} command={() => setLatexOpen(o => !o)} title="Simboli e formule LaTeX">∑ LaTeX</ToolbarButton>
+        <ToolbarButton active={previewOpen} command={() => setPreviewOpen(o => !o)} title="Mostra il testo come lo vedrà lo studente"><Icon name="visibility" /> Anteprima</ToolbarButton>
       </div>
 
-      <div
-        style={{
-          position: "relative",
-          minHeight: 140,
-          background: "var(--bg-primary)",
-        }}
-      >
-        <EditorContent editor={editor} style={{ minHeight: 140 }} />
-      </div>
+      {state.table && (
+        <div className="rte-toolbar rte-toolbar-table">
+          <span className="rte-toolbar-label">Tabella</span>
+          <ToolbarButton command={cmd(c => c.addRowAfter())} title="Aggiungi una riga sotto">+ Riga</ToolbarButton>
+          <ToolbarButton command={cmd(c => c.addColumnAfter())} title="Aggiungi una colonna a destra">+ Colonna</ToolbarButton>
+          <ToolbarButton command={cmd(c => c.deleteRow())} title="Elimina la riga corrente">− Riga</ToolbarButton>
+          <ToolbarButton command={cmd(c => c.deleteColumn())} title="Elimina la colonna corrente">− Colonna</ToolbarButton>
+          <ToolbarButton command={cmd(c => c.toggleHeaderRow())} title="Attiva o disattiva la riga di intestazione">Intestazione</ToolbarButton>
+          <ToolbarButton className="danger" command={cmd(c => c.deleteTable())} title="Elimina la tabella">Elimina</ToolbarButton>
+        </div>
+      )}
+
+      {latexOpen && (
+        <LatexPanel
+          formulaSize={state.formulaSize}
+          onInsert={(template, auto) => applyLatex((t, a, b) => insertTemplate(t, a, b, template, auto))}
+          onDollars={size => applyLatex((t, a, b) => toggleDollars(t, a, b, size))}
+        />
+      )}
+
+      <EditorContent editor={editor} />
+
+      {previewOpen && (
+        <div className="rte-preview">
+          <div className="rte-preview-title">Anteprima</div>
+          <MathText html={previewHtml} />
+        </div>
+      )}
 
       {/* Footer: conteggio caratteri/parole */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 14,
-          padding: "6px 12px",
-          borderTop: "1px solid var(--border-color)",
-          background: "var(--bg-secondary)",
-          fontSize: ".72rem",
-          color: overLimit ? "var(--accent-danger)" : "var(--text-muted)",
-        }}
-      >
-        <span>{words} {words === 1 ? "parola" : "parole"}</span>
-        <span>
-          {chars}{maxCharacters ? ` / ${maxCharacters}` : ""} caratteri
-        </span>
+      <div className={`rte-footer ${overLimit ? "over" : ""}`}>
+        {overLimit && <span>Testo molto lungo</span>}
+        <span>{state.words} {state.words === 1 ? "parola" : "parole"}</span>
+        <span>{state.chars}{maxCharacters ? ` / ${maxCharacters}` : ""} caratteri</span>
       </div>
 
       {/* Selettore immagini: inserisce <img src="image:ID"> nella posizione del cursore */}
@@ -479,46 +485,6 @@ export default function RichTextEditor({
           }}
         />
       )}
-
-      {/* Stili prodotti dalle estensioni Tiptap (placeholder, link, quote, ecc.) */}
-      <style>{`
-        .rich-text-editor-content p.is-editor-empty:first-child::before {
-          content: attr(data-placeholder);
-          float: left;
-          color: var(--text-muted);
-          pointer-events: none;
-          height: 0;
-        }
-        .rich-text-editor-content a {
-          color: var(--primary);
-          text-decoration: underline;
-        }
-        .rich-text-editor-content blockquote {
-          border-left: 3px solid var(--border-color);
-          margin: 8px 0;
-          padding-left: 12px;
-          color: var(--text-secondary);
-        }
-        .rich-text-editor-content pre {
-          background: var(--bg-secondary);
-          border-radius: var(--radius-sm);
-          padding: 10px 12px;
-          overflow-x: auto;
-          font-family: monospace;
-          font-size: .85rem;
-        }
-        .rich-text-editor-content mark {
-          background: #fde047;
-          color: #111;
-          border-radius: 2px;
-          padding: 0 2px;
-        }
-        .rich-text-editor-content hr {
-          border: none;
-          border-top: 1px solid var(--border-color);
-          margin: 12px 0;
-        }
-      `}</style>
     </div>
   );
 }

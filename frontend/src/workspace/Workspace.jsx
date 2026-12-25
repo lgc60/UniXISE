@@ -110,7 +110,7 @@ useEffect(() => {
       // controllo qui, appena arrivano i dati, invece di aspettare
       // il render successivo (evita che il Timer si monti su un
       // esame già scaduto/consegnato e richiami onExpire di nuovo)
-      if (data.consegnata === true) {
+      if (data.consegnata) {
         window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
       }
     })
@@ -478,7 +478,8 @@ const consegna = async () => {
             }
         );
 
-    if (!response.ok) {
+    // 409: già consegnata (es. esame scaduto chiuso dal server), si va alla revisione
+    if (!response.ok && response.status !== 409) {
       triggerNotification(
             "Errore nella consegna",
             "Consegna non avvenuta correttamente",
@@ -497,7 +498,7 @@ const consegna = async () => {
         // navigo direttamente alla revisione invece di fare reload:
         // un reload rilancerebbe il fetch di /info, e se nel frattempo
         // il Timer (già scaduto) si rimontasse prima che arrivi la
-        // risposta con consegnata:true, richiamerebbe di nuovo onExpire
+        // risposta con consegnata:1, richiamerebbe di nuovo onExpire
         // -> consegna() -> reload, creando un loop
         window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
     }
@@ -599,7 +600,7 @@ const handleRunCode = async () => {
 
 
   // se l'esercitazione è già stata consegnata, reindirizza automaticamente alla revisione
-if(infoEsercitazione.consegnata === true){
+if(infoEsercitazione.consegnata){
     window.location.href = 'rev/?id=' + idEsercitazione + '&idcorso=' + idCorso;
   }
 
@@ -674,7 +675,7 @@ if(infoEsercitazione.consegnata === true){
 
 
 
-{(infoEsercitazione.tipo === "ESAME" && infoEsercitazione.data_ora_scadenza != null && infoEsercitazione.consegnata !== true) && 
+{(infoEsercitazione.tipo === "ESAME" && infoEsercitazione.data_ora_scadenza != null && !infoEsercitazione.consegnata) && 
 
     <Timer
     dataInizio={infoEsercitazione.data_ora_inizio}

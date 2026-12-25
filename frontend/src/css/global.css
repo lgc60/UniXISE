@@ -139,6 +139,31 @@ body.workspace-body-layout {
     filter: brightness(1.1);
 }
 
+.btn-secondary {
+    background-color: var(--bg-primary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    border-color: var(--primary);
+}
+
+.btn-ghost {
+    background-color: transparent;
+    color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+    background-color: var(--primary-light);
+    color: var(--text-primary);
+}
+
+.btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
 .btn-outline {
     background-color: transparent;
     border-color: var(--border-color);
@@ -197,6 +222,149 @@ body.workspace-body-layout {
 
 .form-input:focus {
     border-color: var(--primary);
+}
+
+/* --- Checkbox e radio --- */
+.form-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.form-check:hover {
+    color: var(--text-primary);
+}
+
+.form-check-input {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border: 2px solid var(--text-muted);
+    border-radius: 5px;
+    background: var(--bg-primary) center / 13px no-repeat;
+    cursor: pointer;
+}
+
+.form-check-input[type="radio"] {
+    border-radius: 50%;
+}
+
+.form-check-input:hover,
+.form-check:hover .form-check-input {
+    border-color: var(--primary);
+}
+
+.form-check-input:checked {
+    border-color: var(--primary);
+    background-color: var(--primary);
+}
+
+.form-check-input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.form-check-input[type="radio"]:checked {
+    background-image: radial-gradient(circle, #ffffff 0 4px, transparent 4.5px);
+}
+
+.form-check-input:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.form-check-input:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* --- Testi formattati: stesso aspetto nell'editor e per lo studente --- */
+:is(.exercise-description, .rich-text-editor-content) :is(ul, ol) {
+    margin: 8px 0;
+    padding-left: 26px;
+}
+
+:is(.exercise-description, .rich-text-editor-content) :is(h1, h2, h3, h4) {
+    margin: 14px 0 6px;
+    line-height: 1.3;
+    color: var(--text-primary);
+}
+
+:is(.exercise-description, .rich-text-editor-content) h1 { font-size: 1.6em; }
+:is(.exercise-description, .rich-text-editor-content) h2 { font-size: 1.35em; }
+:is(.exercise-description, .rich-text-editor-content) h3 { font-size: 1.17em; }
+:is(.exercise-description, .rich-text-editor-content) h4 { font-size: 1em; }
+
+:is(.exercise-description, .rich-text-editor-content) a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+:is(.exercise-description, .rich-text-editor-content) blockquote {
+    margin: 8px 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+:is(.exercise-description, .rich-text-editor-content) pre {
+    margin: 8px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-secondary);
+    font-family: var(--font-mono);
+    font-size: .85rem;
+    overflow-x: auto;
+}
+
+:is(.exercise-description, .rich-text-editor-content) pre code {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+}
+
+/* !important: il colore dell'evidenziatore è scritto nel testo con "color: inherit" */
+:is(.exercise-description, .rich-text-editor-content) mark {
+    padding: 0 2px;
+    border-radius: 2px;
+    background-color: #fde047;
+    color: #111111 !important;
+}
+
+:is(.exercise-description, .rich-text-editor-content) hr {
+    margin: 12px 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+}
+
+:is(.exercise-description, .rich-text-editor-content) table {
+    margin: 10px 0;
+    max-width: 100%;
+    border-collapse: collapse;
+}
+
+:is(.exercise-description, .rich-text-editor-content) :is(th, td) {
+    min-width: 50px;
+    padding: 6px 10px;
+    border: 1px solid var(--text-muted);
+    text-align: left;
+    vertical-align: top;
+}
+
+:is(.exercise-description, .rich-text-editor-content) th {
+    background-color: var(--primary-light);
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+:is(.exercise-description, .rich-text-editor-content) :is(th, td) p {
+    margin: 0;
 }
 
 /* ==========================================================================

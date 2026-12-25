@@ -610,8 +610,8 @@ async function handleDeleteAccount() {
 
               {pwError && (
                 <div style={{
-                  background: "var(--accent-danger)18",
-                  border: "1px solid var(--accent-danger)44",
+                  background: "color-mix(in srgb, var(--accent-danger) 9%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--accent-danger) 27%, transparent)",
                   borderLeft: "4px solid var(--accent-danger)",
                   borderRadius: "var(--radius-sm)",
                   padding: "10px 14px",
@@ -650,7 +650,7 @@ async function handleDeleteAccount() {
     <h2 className="section-title">Zona pericolosa</h2>
   </div>
 
-  <div className="practice-creator-box" style={{ borderColor: "var(--accent-danger)44" }}>
+  <div className="practice-creator-box" style={{ borderColor: "color-mix(in srgb, var(--accent-danger) 27%, transparent)" }}>
     <p className="practice-subtitle" style={{ marginBottom: 20 }}>
       L'eliminazione dell'account è <strong>irreversibile</strong>: tutti i tuoi dati,
       esercitazioni e punti verranno cancellati definitivamente.
@@ -672,8 +672,8 @@ async function handleDeleteAccount() {
 
     {deleteError && (
       <div style={{
-        background: "var(--accent-danger)18",
-        border: "1px solid var(--accent-danger)44",
+        background: "color-mix(in srgb, var(--accent-danger) 9%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--accent-danger) 27%, transparent)",
         borderLeft: "4px solid var(--accent-danger)",
         borderRadius: "var(--radius-sm)",
         padding: "10px 14px",

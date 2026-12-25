@@ -47,17 +47,18 @@ The project started as a traditional web application and was progressively migra
 
 - Single-choice questions
 - Multiple-choice questions
-- Select/completion questions
-- Open-answer questions
+- Select questions (choice from a drop-down)
+- Completion questions (free text, compared with the expected answer)
+- Open-answer questions (stored for review, not scored automatically)
 - Programming exercises (JavaScript/TypeScript)
 
-Each type has its own evaluation logic.
+Each type has its own evaluation logic. Several questions can also be grouped into one composite exercise, scored either proportionally or all-or-nothing.
 
 ## 🏷️ Tags & Exercise Selection
 
 Exercises aren't picked one by one when starting an exercise set or exam — they're **generated from tags**. Each tag belongs to a course (`materia`) and is linked to any number of exercises (`esercizi_tag`, many-to-many). To start an `ESERCITAZIONE` or `ESAME`, the student picks a course and a list of `{ tag, quantita }` pairs — "N exercises tagged with X, M tagged with Y", and so on.
 
-The backend then, per tag, randomly picks the requested quantity of `PUBBLICO` exercises carrying that tag, merges the results across all requested tags (deduplicating any exercise matched by more than one tag), and persists the final, ordered list as rows in `esercizi_esercitazioni` — this table is what actually defines "this exercise set contains these exercises, in this order", decoupling the *selection logic* (tags) from the *fixed content* of the resulting session. Exam simulations follow the exact same selection mechanism, with a server-side expiration timestamp layered on top (see below).
+The backend then, per tag, randomly picks up to the requested quantity of exercises carrying that tag (type `PUBBLICO` for exercise sets, `ESAME` for exam simulations), merges the results across all requested tags (deduplicating any exercise matched by more than one tag), and persists the final, ordered list as rows in `esercizi_esercitazioni` — this table is what actually defines "this exercise set contains these exercises, in this order", decoupling the *selection logic* (tags) from the *fixed content* of the resulting session. Exam simulations follow the same mechanism, with a server-side expiration timestamp layered on top (see below) and a limit of one simulation per course per day.
 
 ## 💻 Programming Workspace
 
@@ -73,7 +74,7 @@ For exercises with `evaluate_complexity = 1`, test cases can empirically check t
 
 An integrated AI assistant, powered by Groq, is available directly from the exercise workspace to support students with contextual, on-demand help.
 
-- **During an exercise session:** the tutor guides the student step by step instead of giving the answer away. It provides progressive hints, and only reveals the full worked solution after a set number of attempts — encouraging genuine problem-solving rather than answer-copying.
+- **During an exercise session:** the tutor guides the student step by step instead of giving the answer away. It provides progressive hints, and only reveals the full worked solution after three hints — encouraging genuine problem-solving rather than answer-copying.
 - **During review of a submitted exercise set or exam:** the tutor switches to a free Q&A mode, answering questions about the exercises, the student's own answers, and the correct solutions — with no hint restrictions.
 - **During a live exam simulation:** the tutor is disabled entirely, to preserve exam integrity.
 
@@ -93,7 +94,7 @@ UniXISE includes a point-based progression system. Rather than storing only a fi
 
 ## 🛠️ Administration
 
-A dedicated administration panel lets admins manage users, courses, sessions, exercises and their content, tags, answer options, and programming test cases. Administrative routes are protected by server-side authorization middleware — frontend visibility is never relied on for security.
+A dedicated administration panel lets admins manage users, courses, sessions, exercises and their content, images, tags, answer options, and programming test cases. A `SUPERUSER` manages the whole platform; a `MANAGER` manages only the courses assigned to them. Administrative routes are protected by server-side authorization middleware — frontend visibility is never relied on for security.
 
 ---
 
@@ -107,11 +108,11 @@ The frontend has a separate entry point per functional area and shares global co
 
 **Frontend:** React, Vite, JavaScript/JSX, HTML5, CSS3, Monaco Editor, TipTap
 
-**Backend:** Node.js, Express.js, REST API, `express-session`, `bcrypt`, `dotenv`
+**Backend:** Node.js, Express.js, REST API, `express-session`, `express-mysql-session`, `express-rate-limit`, `helmet`, `bcrypt`, `google-auth-library`, `dotenv`
 
 **Database:** MySQL, `mysql2`, parameterized SQL queries
 
-**Code Execution:** separate Node.js child processes, Permission Model, `node:vm`, execution timeouts, memory/output limits
+**Code Execution:** separate Node.js child processes, Permission Model, `node:vm`, execution timeouts, memory/output limits, TypeScript compiler, `acorn` (AST analysis)
 
 **AI Tutor:** Groq API (LLM inference), server-side rate limiting
 
@@ -149,55 +150,94 @@ The frontend has a separate entry point per functional area and shares global co
 
 ```text
 UniXISE/
+├── package.json                      # backend and shared dependencies
+├── README.md
+├── RELEASE_NOTES.md
 │
-├── server.js
-├── package.json
+├── backend/
+│   ├── server.js                     # Express entry point
+│   ├── .env                          # backend configuration (not committed)
+│   ├── conn/
+│   │   └── db.js                     # MySQL connection pool
+│   ├── routes/
+│   │   ├── middleware/
+│   │   │   └── authorization.js      # authentication, roles, course access
+│   │   ├── auth/
+│   │   │   └── utenti.js             # login, registration, profile
+│   │   ├── home/
+│   │   │   └── home.js
+│   │   ├── immagini/
+│   │   │   └── immagini.js           # resolves image references in exercises
+│   │   ├── admin/
+│   │   │   ├── admin.js              # platform administration
+│   │   │   └── course_manage.js      # course management
+│   │   └── corsi_workspace/
+│   │       ├── materie.js            # courses
+│   │       ├── esercitazioni.js      # exercise sets, submission, scoring
+│   │       ├── simulazioni_esami.js  # exam simulations
+│   │       ├── esercizi.js
+│   │       ├── risposte_esercizi.js
+│   │       ├── revisione_esercitazione.js
+│   │       ├── testcase.js
+│   │       ├── executecode.js        # runs JavaScript/TypeScript solutions
+│   │       ├── tutor.js              # AI Tutor
+│   │       ├── complexity/
+│   │       │   ├── _helpers.js           # assertions injected into the sandbox
+│   │       │   └── complexityHelpers.js  # helper loader, AST method finder
+│   │       └── sandbox/
+│   │           ├── processExecutor.js    # spawns the restricted process
+│   │           └── runner.js             # runs the test cases in node:vm
+│   ├── services/
+│   │   ├── groqClient.js
+│   │   ├── immagini.js
+│   │   └── tutorRateLimiter.js
+│   └── uploads/                      # uploaded images (not committed)
 │
-├── conn/
-│   └── db.js
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js                # one entry point per index.html
+│   ├── .env                          # frontend configuration (not committed)
+│   └── src/
+│       ├── home/                     # home page and overall ranking
+│       ├── login_page/
+│       ├── register_page/
+│       ├── user_manage/              # user profile
+│       ├── course_page/              # course page and course ranking
+│       ├── workspace/
+│       │   ├── components/           # question panels, timer, AITutorPanel.jsx
+│       │   └── rev/                  # review of submitted work
+│       ├── admin/
+│       │   ├── corsi/
+│       │   ├── utenti/
+│       │   └── course_manage/
+│       │       ├── components/       # exercise editor, image library
+│       │       └── course_sessioni/
+│       ├── error_page/
+│       ├── work_in_progress_page/
+│       ├── global_components/        # modal, notifications, loader, user profile
+│       ├── css/
+│       ├── js/
+│       ├── public/images/            # logos, icons, favicon
+│       └── dist/                     # production build (generated)
 │
-├── routes/
-│   ├── middleware/
-│   ├── home/
-│   ├── auth/
-│   ├── corsi_workspace/
-│   │   ├── complexity/
-│   │   ├── sandbox/
-│   │   └── tutor.js
-│   └── admin/
-│
-├── services/
-│   ├── groqClient.js
-│   └── tutorRateLimiter.js
-│
-└── frontend/
-    ├── vite.config.js
-    ├── public/
-    └── src/
-        ├── home/
-        ├── login_page/
-        ├── register_page/
-        ├── workspace/
-        │   └── components/
-        │       └── AITutorPanel.jsx
-        ├── course_page/
-        ├── admin/
-        ├── user_manage/
-        ├── error_page/
-        └── global_components/
+├── docs/
+│   └── complexity.md                 # complexity assertions reference
+├── example_db/
+│   └── unixise.sql                   # schema and sample data
+└── screenshots/
 ```
 
 ---
 
 # 🗄️ Database
 
-MySQL entities cover users, roles, courses, course sessions, exercises, exercise types, tags, exam simulations, exercise/exam relationships, user answers, test cases, answer options, and point movements. The backend communicates with MySQL exclusively through parameterized queries.
+MySQL entities cover users, roles, courses, course sessions, exercises, exercise types, tags, exam simulations, exercise/exam relationships, user answers, test cases, answer options, course resources, uploaded images, AI Tutor progress, and point movements. The backend communicates with MySQL exclusively through parameterized queries.
 
 ## Setting up the database
 
-A full schema dump (`unixise.sql`) is provided, including table structure, foreign keys, and reference/seed data.
+An example dump ([example_db/unixise.sql](example_db/unixise.sql)) is provided, including table structure, foreign keys, reference data, and a small set of sample content.
 
-**Requirements:** MySQL 5.7+ or MariaDB 10.4+, InnoDB, `utf8mb4`.
+**Requirements:** MySQL 8.0+ or MariaDB 10.4+, InnoDB, `utf8mb4`.
 
 **1. Create the database**
 
@@ -208,7 +248,7 @@ CREATE DATABASE unixise CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 **2. Import the dump**
 
 ```bash
-mysql -u root -p unixise < unixise.sql
+mysql -u root -p unixise < example_db/unixise.sql
 ```
 
 (or import the file through phpMyAdmin/another MySQL client — same effect.)
@@ -220,7 +260,7 @@ This creates every table with its foreign keys and auto-increment primary keys. 
 The dump ships with sample content (courses, exercises, exam sessions, etc.) meant for local development — feel free to replace it with your own. Two tables, however, are **reference/lookup data referenced by ID in the application code**, not sample content, and must stay consistent with what the backend expects:
 
 - `tipi_domanda` — exercise-type IDs (`CODICE`, `SCELTA_SINGOLA`, `SCELTA_MULTIPLA`, `RISPOSTA_APERTA`, `COMPLETAMENTO`, `SCELTA_SELECT`) are hardcoded by ID across frontend and backend logic.
-- `ruoli` — role IDs used by the authorization middleware for administrative access.
+- `ruoli` — role IDs used by the authorization middleware for administrative access (`2` = `MANAGER`, `3` = `SUPERUSER`).
 
 **4. Create an administrator**
 
@@ -231,25 +271,17 @@ INSERT INTO permessi_ruoli_utenti (id_utente, id_ruolo, id_materia)
 SELECT id, 3, NULL FROM utenti WHERE email = 'you@example.com';
 ```
 
+The sample courses have `unipi_restricted = 1`: only a `SUPERUSER`, a `MANAGER` of that course, or a user signed in with a `unipi.it` Google account can see them. Set the column to `0` to open a course to everyone.
+
 **5. Persistent session storage**
 
-The schema includes a `sessions` table matching the format expected by [`express-mysql-session`](https://www.npmjs.com/package/express-mysql-session) (`session_id`, `expires`, `data`). `server.js` uses `express-session`'s in-memory store by default, which is explicitly unsuitable for production (sessions are lost on restart and don't work across multiple processes). For any real deployment, install `express-mysql-session` and point it at this table instead:
-
-```js
-const MySQLStore = require("express-mysql-session")(session);
-const sessionStore = new MySQLStore({}, db); // reuses the existing mysql2 pool
-
-app.use(session({
-    // ...existing options...
-    store: sessionStore
-}));
-```
+Sessions are stored in the MySQL `sessions` table through [`express-mysql-session`](https://www.npmjs.com/package/express-mysql-session), so they survive a restart of the server. The store is already configured in `backend/server.js`: it reuses the application's connection pool, creates the table if it is missing, and removes expired sessions every 15 minutes. Sessions last 7 days.
 
 ---
 
 # 🔐 Authentication and Authorization
 
-Authentication uses server-side sessions with HTTP-only cookies. Authorization is handled independently: administrative endpoints use dedicated server-side middleware, and ownership checks are enforced on the backend for user-specific data (answers, submissions, AI Tutor requests) — the frontend is never trusted as the security boundary.
+Users sign in with email and password (hashed with `bcrypt`) or with Google. Authentication uses server-side sessions with HTTP-only cookies. Authorization is handled independently: administrative endpoints use dedicated server-side middleware, and ownership checks are enforced on the backend for user-specific data (answers, submissions, AI Tutor requests) — the frontend is never trusted as the security boundary.
 
 ---
 
@@ -257,19 +289,56 @@ Authentication uses server-side sessions with HTTP-only cookies. Authorization i
 
 Environment variables are used for sensitive/environment-specific configuration (session secret, DB credentials, Groq API key, rate-limit thresholds). The `.env` file is never committed to Git; the same variables are configured through the hosting provider in production.
 
-Create a `.env` file in the project root with these settings:
+Two files are needed.
 
-<!-- TODO: replace the placeholder names with the ones read by the code (process.env.*) -->
+**`backend/.env`**
 
 ```ini
+# required
 SESSION_SECRET=
-DB_HOST=
+DB_HOST=localhost
 DB_USER=
 DB_PASSWORD=
 DB_NAME=unixise
+
+# required for Google sign-in
+GOOGLE_CLIENT_ID=
+
+# required for the AI Tutor
 GROQ_API_KEY=
-# rate-limit thresholds for the AI Tutor
 ```
+
+The server does not start without `SESSION_SECRET` or a working database connection.
+
+**`frontend/.env`**
+
+```ini
+# same value as GOOGLE_CLIENT_ID
+VITE_GOOGLE_CLIENT_ID=
+```
+
+Vite reads this value at build time, so rebuild the frontend after changing it.
+
+**Optional backend variables**
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | HTTP port |
+| `DB_PORT` | `3306` | MySQL port |
+| `NODE_ENV` | – | `production` sends the session cookie over HTTPS only |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Model used by the tutor |
+| `GROQ_MAX_TOKENS` | `500` | Maximum tokens per reply |
+| `GROQ_TEMPERATURE` | `0.4` | Sampling temperature |
+| `GROQ_REASONING_EFFORT` | `low` | Reasoning effort, for models that support it |
+| `TUTOR_GLOBAL_MAX_REQUESTS_PER_MIN` | `20` | Requests per minute, all users |
+| `TUTOR_GLOBAL_MAX_TOKENS_PER_MIN` | `6000` | Tokens per minute, all users |
+| `TUTOR_GLOBAL_MAX_REQUESTS_PER_DAY` | `800` | Requests per day, all users |
+| `TUTOR_GLOBAL_MAX_TOKENS_PER_DAY` | `160000` | Tokens per day, all users |
+| `TUTOR_PER_USER_MAX_REQUESTS` | `15` | Requests per user in each time window |
+| `TUTOR_PER_USER_WINDOW_MS` | `600000` | Length of that window (10 minutes) |
+| `TUTOR_PER_USER_MAX_REQUESTS_PER_DAY` | `20` | Requests per user per day |
+| `TUTOR_MAX_MESSAGGI_UTENTE_PER_SESSIONE` | `5` | User messages per exercise, or per review |
+| `TUTOR_MAX_MESSAGGI_PER_ESERCIZIO` | `16` | Chat messages sent to the model as context |
 
 ---
 
@@ -279,7 +348,7 @@ GROQ_API_KEY=
 
 - Node.js **22.13.0 or newer**
 - npm
-- MySQL
+- MySQL 8.0+ or MariaDB 10.4+
 
 ## Steps
 
@@ -294,27 +363,34 @@ npm install
 cd ..
 ```
 
+Both installs are needed: some frontend libraries are declared in the root `package.json`.
+
 Import the database schema (see [Database](#️-database) above) before starting the backend.
 
-Create the `.env` file (see [Configuration](#️-configuration)), then:
+Create the two `.env` files (see [Configuration](#️-configuration)), then start the backend from the project root:
 
 ```bash
-npm start
+node backend/server.js
 ```
 
-In another terminal:
+In another terminal, start the Vite development server:
 
 ```bash
 cd frontend
 npm run dev
 ```
 
+Open `http://localhost:5173/home/`. Vite forwards API requests to the backend on port 3000, so change the proxy in `frontend/vite.config.js` if you set a different `PORT`.
+
 ## Production build
 
+From the project root:
+
 ```bash
-cd frontend
-npm run build
+npm start
 ```
+
+This builds the frontend into `frontend/src/dist` and starts Express, which serves it, so the whole application is available at `http://localhost:3000`.
 
 ---
 
@@ -324,7 +400,9 @@ npm run build
 - Server-side authorization and ownership checks
 - Parameterized SQL queries
 - Programming code executed in a separate, resource-limited process
+- Rate limiting on login, registration, and code execution
 - Per-user and global rate limiting on the AI Tutor
+- HTTP security headers through `helmet`
 - Sensitive configuration supplied via environment variables
 
 ---

@@ -61,7 +61,7 @@ function PunteggioChip({ punteggio }) {
   const color = perc >= 80 ? "var(--accent-success)" : perc >= 50 ? "var(--accent-warning)" : "var(--accent-danger)";
   return (
     <span style={{
-      background: color + "18", color, border: `1px solid ${color}44`,
+      background: `color-mix(in srgb, ${color} 9%, transparent)`, color, border: `1px solid color-mix(in srgb, ${color} 27%, transparent)`,
       padding: "2px 10px", borderRadius: "999px", fontSize: ".8rem", fontWeight: 800,
     }}>
       {perc}%
@@ -86,16 +86,16 @@ function TypeBadge({ tipo }) {
 function StatoBadge({ consegnata }) {
   return consegnata ? (
     <span style={{
-      background: "var(--accent-success)18", color: "var(--accent-success)",
-      border: "1px solid var(--accent-success)44",
+      background: "color-mix(in srgb, var(--accent-success) 9%, transparent)", color: "var(--accent-success)",
+      border: "1px solid color-mix(in srgb, var(--accent-success) 27%, transparent)",
       padding: "2px 10px", borderRadius: "999px", fontSize: ".72rem", fontWeight: 700,
     }}>
       Consegnata
     </span>
   ) : (
     <span style={{
-      background: "var(--accent-warning)18", color: "var(--accent-warning)",
-      border: "1px solid var(--accent-warning)44",
+      background: "color-mix(in srgb, var(--accent-warning) 9%, transparent)", color: "var(--accent-warning)",
+      border: "1px solid color-mix(in srgb, var(--accent-warning) 27%, transparent)",
       padding: "2px 10px", borderRadius: "999px", fontSize: ".72rem", fontWeight: 700,
     }}>
       In corso
@@ -147,7 +147,7 @@ function SessioneDetailContent({ sessioneId }) {
 
   if (errore) return (
     <div style={{
-      background: "var(--accent-danger)18", border: "1px solid var(--accent-danger)44",
+      background: "color-mix(in srgb, var(--accent-danger) 9%, transparent)", border: "1px solid color-mix(in srgb, var(--accent-danger) 27%, transparent)",
       borderLeft: "4px solid var(--accent-danger)", borderRadius: "var(--radius-sm)",
       padding: "10px 14px", color: "var(--accent-danger)",
     }}>{errore}</div>
@@ -281,9 +281,9 @@ function SessioneDetailContent({ sessioneId }) {
                         borderRadius: "var(--radius-sm)",
                         border: "1px solid var(--border-color)",
                         background: op.corretta
-                          ? "var(--accent-success)12"
+                          ? "color-mix(in srgb, var(--accent-success) 7%, transparent)"
                           : "var(--bg-primary)",
-                        borderColor: op.corretta ? "var(--accent-success)44" : "var(--border-color)",
+                        borderColor: op.corretta ? "color-mix(in srgb, var(--accent-success) 27%, transparent)" : "var(--border-color)",
                         fontSize: ".88rem",
                       }}>
                         <span className="material-symbols-outlined" style={{
