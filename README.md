@@ -16,7 +16,7 @@ The platform combines a React/Vite frontend, a Node.js/Express backend, and a My
 - 🏷️ Tag-driven, randomized exercise-set and exam generation
 - 📝 Multiple exercise types
 - 💻 Integrated JavaScript/TypeScript programming workspace
-- 🧪 Automatic test-case evaluation in a sandboxed environment
+- 🧪 Automatic test-case evaluation in a separate, restricted process
 - 📈 Empirical algorithmic complexity verification
 - 🎓 Timed exam simulations
 - 🤖 AI Tutor for guided help and review Q&A
@@ -33,35 +33,15 @@ The platform combines a React/Vite frontend, a Node.js/Express backend, and a My
 
 ## 📖 Overview
 
-UniXISE provides a single environment where students can:
+The project started as a traditional web application and was progressively migrated to React, with a Node.js/Express backend.
 
-- practice exercises organized by university course and topic;
-- complete timed exam simulations;
-- submit and review their answers, with optional AI Tutor support;
-- solve programming exercises directly in the browser;
-- receive automatic scores;
-- track their points and statistics;
-- compare their progress through course and overall rankings.
+![Home page](screenshots/home.png)
 
-The platform also includes a dedicated administration area for managing users, courses, exercises, sessions, tags, answer options, and programming test cases.
-
-The project originally started as a traditional web application and was progressively migrated to React while the backend was developed with Node.js and Express.
+![Exercise workspace](screenshots/workspace.png)
 
 ---
 
 # 🚀 Main Features
-
-## 👤 User Management
-
-- Registration, login, logout
-- Session-based authentication
-- Account management and user profiles
-- Role-based access control
-- Protected administrative functionality
-
-## 📚 Courses and Exercises
-
-Exercises are organized around university courses and can be associated with topics and tags. The platform supports course/session management, exercise tagging, multiple exercise types, dynamic exercise workspaces, and both mathematical and programming content.
 
 ## 📝 Exercise Types
 
@@ -81,40 +61,13 @@ The backend then, per tag, randomly picks the requested quantity of `PUBBLICO` e
 
 ## 💻 Programming Workspace
 
-Students write code directly in the browser, run it against predefined test cases, inspect individual results, and submit for an automatically calculated score. Exercises can also include algorithmic complexity requirements. Submitted code runs in an isolated sandbox (separate Node.js process, Permission Model, `node:vm`, timeouts and resource limits) so untrusted code execution never touches the main Express process.
+Students write code directly in the browser, run it against predefined test cases, inspect individual results, and submit for an automatically calculated score. Exercises can also include algorithmic complexity requirements. Submitted code runs in a separate Node.js process, using the Permission Model, `node:vm`, timeouts and resource limits, so it does not run inside the main Express process.
+
+> **Note:** according to the Node.js documentation, neither `node:vm` nor the Permission Model is a security boundary against malicious code. They reduce risk; a public deployment should add OS-level isolation (container or dedicated unprivileged user).
 
 ## 🧮 Complexity Assertions
 
-For exercises with `evaluate_complexity = 1`, a helper library (`_helpers.js`) is injected into the sandboxed VM before the test cases run. It lets test cases **empirically verify** that a student's solution actually has the declared time complexity, instead of only checking correctness — catching, for example, a "binary search" that's secretly O(n).
-
-The core idea: the student's function is called on inputs of growing size (default scale ×10), while a `Proxy` counts how many times the algorithm touches the data structure (array indices, tree fields, graph/matrix cells). The observed growth ratio between consecutive sizes is then compared — with a ±55% tolerance — against the ratio expected for the declared complexity class.
-
-**Supported complexity classes** (`classKey`): `O(1)`, `O(log n)` (`LOGN`), `O(n)` (`N`), `O(n log n)` (`NLOGN`), `O(n^2)` (`N2`), `O(V+E)` (`V_E`).
-
-**Available assertions**, one per data structure:
-
-| Function | Use for | `generator(n)` returns |
-|---|---|---|
-| `assertArrayComplexity(fn, classKey, generator, sizes?)` | array-based algorithms | an array of length ≈ n |
-| `assertTreeComplexity(fn, classKey, generator, sizes?)` | binary trees (`{val, sx, dx}`) | the root of a tree with ≈ n nodes |
-| `assertGraphComplexity(fn, classKey, generator, sizes?)` | adjacency-list graphs | `G`, an array of n adjacency arrays |
-| `assertMatrixComplexity(fn, classKey, generator, sizes)` | 2D matrices | an n×n (or n×m) array of arrays |
-
-All four throw an `Error` with a detailed pass/fail breakdown per size if the growth doesn't match — that error becomes the failed test case's message, shown to the student in the workspace.
-
-**Example test case** (checking that a search is truly `O(log n)`):
-
-```js
-assertArrayComplexity(
-    (arr) => binarySearch(arr, arr[Math.floor(arr.length / 2)]),
-    "O(log n)",
-    (n) => Array.from({ length: n }, (_, i) => i) // sorted array generator
-);
-```
-
-`sizes` defaults to `[100, 1000, 10000, 100000]` for arrays/graphs and `[50, 500, 5000, 50000]` for trees (matrices require it explicitly) — override it only if the default range is impractical for the exercise (e.g. a very slow O(n²) reference generator).
-
-**Forbidding native methods:** call `avoidNative__()` in a test case to reject solutions that rely on built-ins like `sort`, `map`, `filter`, `indexOf`, `includes`, etc. (full default list in `_helpers.js`), useful for "implement it from scratch" exercises (sorting, searching). Pass a custom array to override the default forbidden-methods list. Detection is AST-based (via `acorn`) on the student's submitted code, done by the executor before the VM runs — omit this call entirely for exercises that legitimately require native structures (e.g. `Map`/`Set` for a hash-table exercise).
+For exercises with `evaluate_complexity = 1`, test cases can empirically check the time complexity of a solution (for example, catching a "binary search" that is actually O(n)) and can forbid native methods. See [docs/complexity.md](docs/complexity.md).
 
 ## 🤖 AI Tutor
 
@@ -146,14 +99,7 @@ A dedicated administration panel lets admins manage users, courses, sessions, ex
 
 # 🧩 Modularity & Responsiveness
 
-UniXISE is built as a set of independent, composable modules rather than a monolithic application:
-
-- **Frontend:** separate entry points per functional area (home, auth, workspace, course page, admin, user management, etc.), each built from small, reusable components and shared global components/contexts (modals, notifications, user profile, loaders). The AI Tutor itself is a good example: a fully self-contained panel component that plugs into both the live workspace and the review workspace without duplicating logic.
-- **Backend:** functionality is split into focused route modules by domain (auth, courses, exercises, code execution, review, exams, admin), each with a single responsibility and communicating through a shared DB connection layer.
-
-This modularity keeps features independently maintainable and testable, and made it straightforward to add entirely new capabilities (like the AI Tutor) without touching unrelated parts of the codebase.
-
-The UI is designed mobile-first and is fully responsive across desktop, tablet, and mobile viewports — every core flow (exercises, exams, review, AI Tutor panel) is fully usable regardless of screen size.
+The frontend has a separate entry point per functional area and shares global components and contexts; the backend is split into route modules by domain over a common database layer. The UI is mobile-first and responsive.
 
 ---
 
@@ -165,7 +111,7 @@ The UI is designed mobile-first and is fully responsive across desktop, tablet, 
 
 **Database:** MySQL, `mysql2`, parameterized SQL queries
 
-**Code Execution:** isolated Node.js child processes, Permission Model, `node:vm`, execution timeouts, memory/output limits
+**Code Execution:** separate Node.js child processes, Permission Model, `node:vm`, execution timeouts, memory/output limits
 
 **AI Tutor:** Groq API (LLM inference), server-side rate limiting
 
@@ -267,7 +213,7 @@ mysql -u root -p unixise < unixise.sql
 
 (or import the file through phpMyAdmin/another MySQL client — same effect.)
 
-This creates every table with its foreign keys (`ON DELETE CASCADE` on most relations, e.g. deleting a course cascades to its exercises and exam sessions) and auto-increment primary keys already configured.
+This creates every table with its foreign keys and auto-increment primary keys. Many relations use `ON DELETE CASCADE` (deleting a course also deletes its exercise sets, exam simulations and course resources), but a course that still has exercises, tags, uploaded images, role assignments or point records cannot be deleted until those are removed.
 
 **3. Reference data you should keep**
 
@@ -276,7 +222,16 @@ The dump ships with sample content (courses, exercises, exam sessions, etc.) mea
 - `tipi_domanda` — exercise-type IDs (`CODICE`, `SCELTA_SINGOLA`, `SCELTA_MULTIPLA`, `RISPOSTA_APERTA`, `COMPLETAMENTO`, `SCELTA_SELECT`) are hardcoded by ID across frontend and backend logic.
 - `ruoli` — role IDs used by the authorization middleware for administrative access.
 
-**4. Persistent session storage**
+**4. Create an administrator**
+
+The sample user has no password. Register a new account from the app, then grant it the `SUPERUSER` role:
+
+```sql
+INSERT INTO permessi_ruoli_utenti (id_utente, id_ruolo, id_materia)
+SELECT id, 3, NULL FROM utenti WHERE email = 'you@example.com';
+```
+
+**5. Persistent session storage**
 
 The schema includes a `sessions` table matching the format expected by [`express-mysql-session`](https://www.npmjs.com/package/express-mysql-session) (`session_id`, `expires`, `data`). `server.js` uses `express-session`'s in-memory store by default, which is explicitly unsuitable for production (sessions are lost on restart and don't work across multiple processes). For any real deployment, install `express-mysql-session` and point it at this table instead:
 
@@ -302,6 +257,20 @@ Authentication uses server-side sessions with HTTP-only cookies. Authorization i
 
 Environment variables are used for sensitive/environment-specific configuration (session secret, DB credentials, Groq API key, rate-limit thresholds). The `.env` file is never committed to Git; the same variables are configured through the hosting provider in production.
 
+Create a `.env` file in the project root with these settings:
+
+<!-- TODO: replace the placeholder names with the ones read by the code (process.env.*) -->
+
+```ini
+SESSION_SECRET=
+DB_HOST=
+DB_USER=
+DB_PASSWORD=
+DB_NAME=unixise
+GROQ_API_KEY=
+# rate-limit thresholds for the AI Tutor
+```
+
 ---
 
 # 🚀 Running Locally
@@ -325,9 +294,9 @@ npm install
 cd ..
 ```
 
-Import the database schema (see [Database Setup](#-database) above) before starting the backend.
+Import the database schema (see [Database](#️-database) above) before starting the backend.
 
-Create a `.env` file in the project root with your database, session, and Groq credentials, then:
+Create the `.env` file (see [Configuration](#️-configuration)), then:
 
 ```bash
 npm start
@@ -354,7 +323,7 @@ npm run build
 - Session-based authentication with HTTP-only cookies
 - Server-side authorization and ownership checks
 - Parameterized SQL queries
-- Isolated, resource-limited programming-code execution
+- Programming code executed in a separate, resource-limited process
 - Per-user and global rate limiting on the AI Tutor
 - Sensitive configuration supplied via environment variables
 
@@ -369,9 +338,6 @@ npm run build
 # 🖼️ Screenshots
 
 ## Home
-
-![Home page](screenshots/home.png)
-*The landing/home page after login, with an overview of courses and quick access to the main platform sections.*
 
 ![Home page — mobile](screenshots/home_phone.png)
 *The same home page on a mobile viewport, showing the platform's fully responsive layout.*
@@ -388,9 +354,6 @@ npm run build
 *Course-specific ranking, showing students' relative standing based on the points system.*
 
 ## Exercise Workspace
-
-![Exercise workspace](screenshots/workspace.png)
-*The main exercise workspace, with the exercise text and its answer panel side by side.*
 
 ![Single-choice exercise](screenshots/workspace_singlechoice.png)
 *A single-choice exercise type rendered in the workspace.*
@@ -443,7 +406,7 @@ Some educational material contained in the database may originate from universit
 
 # 📄 License
 
-The source code of this project is currently intended primarily for personal and educational use. No separate open-source license is currently granted for third-party educational content contained in the project, which remains subject to the rights of its respective owners.
+Copyright © 2026 Giulio Palombo. All rights reserved: no open-source license is currently granted for the source code. Third-party educational content remains subject to the rights of its respective owners.
 
 ---
 
